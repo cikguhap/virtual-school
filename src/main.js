@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { binaDunia } from './dunia.js';
-import { buatAvatar } from './avatar.js';
+import { buatAvatar, buatPemilihWatak } from './avatar.js';
 import { buatKawalan } from './kawalan.js';
 import { buatUI } from './ui.js';
 import { buatJam } from './jam.js';
@@ -89,6 +89,10 @@ export async function mula() {
       ? { pos: new THREE.Vector3(p.x, 5.6, p.z + 11.5), lihat: new THREE.Vector3(p.x, 0.9, p.z - 3), fov: fovJalan() }
       : { pos: new THREE.Vector3(p.x, 4.6, p.z + 6.5), lihat: new THREE.Vector3(p.x, 1.4, p.z - 1.5), fov: fovJalan() }; },
     fp(p) { return { pos: new THREE.Vector3(p.x, 1.62, p.z), lihat: new THREE.Vector3(p.x, 1.5, p.z - 6), fov: fovFP() }; },
+    // Pemilih watak: kamera rapat di hadapan; avatar di bahagian atas skrin (tidak dilindungi panel)
+    watak(p) { return tegak()
+      ? { pos: new THREE.Vector3(p.x, 1.5, p.z + 3.6), lihat: new THREE.Vector3(p.x, 0.25, p.z), fov: 62 }
+      : { pos: new THREE.Vector3(p.x - 0.9, 1.6, p.z + 3.4), lihat: new THREE.Vector3(p.x - 0.9, 1.0, p.z), fov: 50 }; },
     holo(p) { return { pos: new THREE.Vector3(p.x + 1.3, 2.3, p.z + 4), lihat: new THREE.Vector3(p.x, 1.05, p.z), fov: fovJalan() }; },
   };
   const letakKamera = (a, b, t) => {
@@ -164,6 +168,23 @@ export async function mula() {
     location.assign(url);
   }
 
+  // ---------- Pemilih watak ----------
+  const pemilih = buatPemilihWatak(avatar, {
+    async buka() {
+      setMod('watak-masuk'); kawalan.set_semula(); ui.dekat(null);
+      const dari = semasa(); avatar.objek.rotation.y = 0;
+      await animasi(masaGerak(500), (t) => letakKamera(dari, pose.watak(avatar.objek.position), t));
+      setMod('watak');
+    },
+    async tutup() {
+      setMod('watak-keluar');
+      const dari = semasa(); avatar.objek.rotation.y = Math.PI;
+      await animasi(masaGerak(500), (t) => letakKamera(dari, pose.jalan(avatar.objek.position), t));
+      setMod('jalan');
+    },
+  });
+  document.getElementById('butang-watak').addEventListener('click', (e) => { e.currentTarget.blur(); if (mod === 'jalan' && !ui.terbuka()) pemilih.buka(); });
+
   const jam = buatJam(kamera, bilik, {
     pilih: (b, url) => ui.semak(b, () => pindah(url)),
     tutup: tutupJam,
@@ -236,7 +257,7 @@ export async function mula() {
         dunia.gerak(p, a.x * LAJU * dt, a.z * LAJU * dt);
         avatar.objek.rotation.y = Math.atan2(a.x, a.z);
       }
-      avatar.animasi(dt, kelajuan);
+      avatar.animasi(dt, kelajuan * LAJU);
       ui.dekat(pintu.find((d) => Math.hypot(p.x - d.x, p.z - d.z) < JARAK_MASUK) ?? null);
       ikut(1 - Math.exp(-6 * dt));
     } else {

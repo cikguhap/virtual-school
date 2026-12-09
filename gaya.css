@@ -1,6 +1,6 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
-html, body { height: 100%; overflow: hidden; background: #bcd7f0; font-family: system-ui, sans-serif; color: #14233b; }
+html, body { height: 100%; overflow: hidden; background: #050b16; font-family: system-ui, sans-serif; color: #14233b; }
 body { touch-action: none; user-select: none; -webkit-user-select: none; }
 canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
 button { font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: 12px; padding: 12px 18px; }
@@ -69,3 +69,38 @@ body:not([data-mod="jalan"]) #butang-jam { visibility: hidden; }
   #jam-menu .jam-muka { width: min(92vw, 400px); height: auto; max-height: 90vh; border-radius: 44px; padding: 24px 18px; }
   #jam-senarai button { padding: 7px 10px; }
 }
+
+/* ---------- Pemilih watak ---------- */
+#butang-watak { background: #ffffffd9; color: inherit; font-size: .85rem; padding: 8px 12px; }
+body:not([data-mod="jalan"]) #butang-watak { visibility: hidden; }
+#watak-dialog { position: fixed; z-index: 4; right: 16px; top: 50%; transform: translateY(-50%); width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow-y: auto;
+  background: #06182af2; color: #e8feff; border: 2px solid #5ef3ff; border-radius: 18px; padding: 16px; box-shadow: 0 0 30px #5ef3ff55; }
+#watak-dialog h2 { font-size: 1.05rem; margin-bottom: 10px; color: #9ff7ff; letter-spacing: .05em; }
+.wk-baris { margin-bottom: 10px; }
+.wk-baris > span { display: block; font-size: .75rem; color: #9fb3c8; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .08em; }
+.wk-pilih { display: flex; flex-wrap: wrap; gap: 6px; }
+.wk-pilih button { padding: 7px 11px; font-size: .82rem; border-radius: 10px; background: #0b2a3d; color: #e8feff; border: 2px solid #5ef3ff44; }
+.wk-pilih button.aktif { border-color: #5ef3ff; background: #0e4a5f; box-shadow: 0 0 10px #5ef3ff66; }
+.wk-pilih button.warna { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 3px solid #ffffff33; }
+.wk-pilih button.warna.aktif { border-color: #fff; }
+.wk-nota { font-size: .72rem; color: #9fb3c8; margin: 4px 0 10px; }
+.wk-tindakan { display: flex; gap: 8px; justify-content: flex-end; }
+.wk-tindakan button { background: #5ef3ff; color: #04202b; padding: 9px 18px; }
+.wk-tindakan button.kedua { background: transparent; color: #e8feff; border: 2px solid #5ef3ff77; }
+#watak-dialog button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* Skrin tegak: panel di bawah, avatar di bahagian atas skrin */
+.wk-tindakan { position: sticky; bottom: -16px; background: #06182a; padding: 8px 0 4px; }
+@media (max-aspect-ratio: 1/1) {
+  #watak-dialog { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); transform: none; width: auto; max-height: 56vh; padding: 10px 12px 12px; }
+  #watak-dialog h2 { font-size: .95rem; margin-bottom: 6px; }
+  .wk-baris { margin-bottom: 6px; }
+  .wk-baris > span { font-size: .66rem; margin-bottom: 3px; }
+  .wk-pilih { gap: 5px; }
+  .wk-pilih button { padding: 5px 9px; font-size: .76rem; }
+  .wk-pilih button.warna { width: 28px; height: 28px; }
+  .wk-warna { display: flex; gap: 14px; }
+  .wk-nota { display: none; }
+  .wk-tindakan { bottom: -12px; padding-top: 6px; }
+  .wk-tindakan button { padding: 8px 16px; }
+}
+@media (max-width: 430px) { header strong { display: none; } header { justify-content: flex-end; } }

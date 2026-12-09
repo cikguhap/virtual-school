@@ -1,40 +1,83 @@
-// Avatar low-poly daripada bentuk asas.
-import * as THREE from 'three';
+// Avatar gaya Bilik PBS/e-RPH (watak.js) + pemilih "Watak". Pilihan disimpan dalam peranti sahaja.
+import { buatWatak, KULIT, BAJU, GAYA_RAMBUT_L, GAYA_RAMBUT_P, GAYA_TUDUNG } from './watak.js';
+
+const SIMPAN = 'sekolah-maya-watak';
+const ASAL = { peranan: 'murid', jantina: 'L', gaya: 'rambut', fesyen: 0, baju: BAJU[0], kulit: KULIT[1] };
+
+function baca() {
+  try { return { ...ASAL, ...JSON.parse(localStorage.getItem(SIMPAN) || '{}') }; } catch { return { ...ASAL }; }
+}
+const opsi = (w) => ({
+  jantina: w.jantina, gaya: w.jantina === 'P' && w.gaya === 'tudung' ? 'tudung' : 'rambut', fesyen: w.fesyen | 0,
+  usia: w.peranan === 'guru' ? 'dewasa' : 'menengah', baju: w.baju, kulit: w.kulit, nama: 'Saya',
+});
 
 export function buatAvatar() {
-  const kumpulan = new THREE.Group();
-  const bahan = (w) => new THREE.MeshLambertMaterial({ color: w });
-  const bahagian = (geo, warna, x, y, z, induk = kumpulan) => {
-    const m = new THREE.Mesh(geo, bahan(warna));
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    induk.add(m);
-    return m;
+  let pilihan = baca();
+  const w = buatWatak(opsi(pilihan));
+  const bayangKan = () => w.g.traverse((m) => { if (m.isMesh && !m.material.transparent) m.castShadow = true; });
+  w.tunjukLabel(false);
+  bayangKan();
+
+  let masa = 0;
+  return {
+    objek: w.g,
+    animasi(dt, laju) { masa += dt; w.anim(dt, laju, masa); },
+    get pilihan() { return { ...pilihan }; },
+    tukar(baru) {
+      pilihan = { ...pilihan, ...baru };
+      if (pilihan.jantina === 'L') pilihan.gaya = 'rambut';
+      const had = pilihan.gaya === 'tudung' ? GAYA_TUDUNG : pilihan.jantina === 'P' ? GAYA_RAMBUT_P : GAYA_RAMBUT_L;
+      pilihan.fesyen = Math.min(pilihan.fesyen | 0, had.length - 1);
+      w.set(opsi(pilihan)); w.tunjukLabel(false); bayangKan();
+    },
+    simpan() { try { localStorage.setItem(SIMPAN, JSON.stringify(pilihan)); } catch { /* storan penuh/disekat */ } },
   };
+}
 
-  bahagian(new THREE.BoxGeometry(0.6, 0.7, 0.34), '#ffffff', 0, 1.05, 0);          // baju
-  bahagian(new THREE.SphereGeometry(0.28, 12, 10), '#d9a577', 0, 1.7, 0);          // kepala
-  bahagian(new THREE.SphereGeometry(0.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#23180f', 0, 1.74, -0.02);
-  for (const x of [-0.1, 0.1]) bahagian(new THREE.SphereGeometry(0.035, 6, 6), '#111111', x, 1.69, 0.265);
+// ---------- Pemilih watak (dialog HTML) ----------
+const el = (id) => document.getElementById(id);
+const butang = (teks, aktif, klik, gaya = '') => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = teks; b.className = aktif ? 'aktif' : '';
+  if (gaya) { b.style.cssText = gaya; b.setAttribute('aria-label', teks); b.textContent = ''; b.classList.add('warna'); }
+  b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+  b.addEventListener('click', klik);
+  return b;
+};
 
-  // Anggota berputar pada sendi atas
-  const anggota = (x, y, panjang, warna) => {
-    const sendi = new THREE.Group();
-    sendi.position.set(x, y, 0);
-    kumpulan.add(sendi);
-    bahagian(new THREE.BoxGeometry(0.2, panjang, 0.22), warna, 0, -panjang / 2, 0, sendi);
-    return sendi;
-  };
-  const kaki = [anggota(-0.15, 0.7, 0.7, '#1e3a6e'), anggota(0.15, 0.7, 0.7, '#1e3a6e')];
-  const tangan = [anggota(-0.42, 1.38, 0.62, '#d9a577'), anggota(0.42, 1.38, 0.62, '#d9a577')];
+export function buatPemilihWatak(avatar, { buka: bilaBuka, tutup: bilaTutup }) {
+  const dialog = el('watak-dialog');
+  let terbuka = false, sandaran = null;
 
-  let fasa = 0;
-  const animasi = (dt, kelajuan) => {
-    fasa += dt * 9 * kelajuan;
-    const ayun = kelajuan > 0 ? Math.sin(fasa) * 0.7 : 0;
-    kaki[0].rotation.x = ayun; kaki[1].rotation.x = -ayun;
-    tangan[0].rotation.x = -ayun; tangan[1].rotation.x = ayun;
-  };
+  function lukis() {
+    const p = avatar.pilihan;
+    const baris = (id, anak) => el(id).replaceChildren(...anak);
+    const tukar = (o) => () => { avatar.tukar(o); lukis(); };
+    baris('wk-peranan', [['murid', 'Murid'], ['guru', 'Guru']].map(([v, t]) => butang(t, p.peranan === v, tukar({ peranan: v }))));
+    baris('wk-jantina', [['L', 'Lelaki'], ['P', 'Perempuan']].map(([v, t]) => butang(t, p.jantina === v, tukar({ jantina: v, fesyen: 0 }))));
+    el('wk-gaya-baris').hidden = p.jantina !== 'P';
+    baris('wk-gaya', [['rambut', 'Rambut'], ['tudung', 'Tudung']].map(([v, t]) => butang(t, p.gaya === v, tukar({ gaya: v, fesyen: 0 }))));
+    const senarai = p.jantina === 'P' ? (p.gaya === 'tudung' ? GAYA_TUDUNG : GAYA_RAMBUT_P) : GAYA_RAMBUT_L;
+    el('wk-fesyen-label').textContent = p.gaya === 'tudung' && p.jantina === 'P' ? 'Gaya tudung' : 'Gaya rambut';
+    baris('wk-fesyen', senarai.map((t, i) => butang(t, (p.fesyen | 0) === i, tukar({ fesyen: i }))));
+    baris('wk-baju', BAJU.map((c, i) => butang(`Warna baju ${i + 1}`, p.baju === c, tukar({ baju: c }), `background:${c}`)));
+    baris('wk-kulit', KULIT.map((c, i) => butang(`Warna kulit ${i + 1}`, p.kulit === c, tukar({ kulit: c }), `background:${c}`)));
+  }
 
-  return { objek: kumpulan, animasi };
+  function buka() {
+    if (terbuka) return;
+    terbuka = true; sandaran = avatar.pilihan;
+    lukis(); dialog.hidden = false; bilaBuka();
+    el('wk-simpan').focus({ preventScroll: true });
+  }
+  function tutup(simpan) {
+    if (!terbuka) return;
+    if (simpan) avatar.simpan(); else avatar.tukar(sandaran);
+    terbuka = false; dialog.hidden = true; bilaTutup();
+  }
+  el('wk-simpan').addEventListener('click', () => tutup(true));
+  el('wk-batal').addEventListener('click', () => tutup(false));
+  addEventListener('keydown', (e) => { if (terbuka && e.code === 'Escape') { e.stopImmediatePropagation(); tutup(false); } }, true);
+  return { buka, tutup, terbuka: () => terbuka };
 }

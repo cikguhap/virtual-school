@@ -23,6 +23,7 @@
   <header>
     <strong>Sekolah Maya SMK Bugaya II</strong>
     <div class="kanan">
+      <button id="butang-watak" type="button" title="Tukar rupa avatar">Watak</button>
       <button id="butang-jam" type="button" title="Buka jam (Q)">Jam</button>
       <button id="butang-kualiti" type="button">Kualiti: Tinggi</button>
     </div>
@@ -45,6 +46,20 @@
   </div>
   <button id="gesaan" type="button" hidden></button>
   <div id="joystick" aria-label="Joystick"><div id="tombol"></div></div>
+
+  <div id="watak-dialog" role="dialog" aria-modal="true" aria-labelledby="wk-tajuk" hidden>
+    <h2 id="wk-tajuk">Watak saya</h2>
+    <div class="wk-baris"><span>Saya</span><div id="wk-peranan" class="wk-pilih"></div></div>
+    <div class="wk-baris"><span>Jantina</span><div id="wk-jantina" class="wk-pilih"></div></div>
+    <div class="wk-baris" id="wk-gaya-baris"><span>Kepala</span><div id="wk-gaya" class="wk-pilih"></div></div>
+    <div class="wk-baris"><span id="wk-fesyen-label">Gaya rambut</span><div id="wk-fesyen" class="wk-pilih"></div></div>
+    <div class="wk-warna">
+      <div class="wk-baris"><span>Baju</span><div id="wk-baju" class="wk-pilih"></div></div>
+      <div class="wk-baris"><span>Kulit</span><div id="wk-kulit" class="wk-pilih"></div></div>
+    </div>
+    <p class="wk-nota">Disimpan dalam peranti ini sahaja.</p>
+    <div class="wk-tindakan"><button id="wk-batal" type="button" class="kedua">Batal</button><button id="wk-simpan" type="button">Simpan</button></div>
+  </div>
 
   <div id="tabir" hidden>
     <div id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tajuk">
