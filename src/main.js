@@ -5,7 +5,7 @@ import { buatKawalan } from './kawalan.js';
 import { buatUI } from './ui.js';
 import { buatJam } from './jam.js';
 import { buatHologram } from './hologram.js';
-import { dapatkanPeranan } from './auth.js';
+import { dapatkanSesi, peranan } from './auth.js';
 
 const LAJU = 4.5; // meter sesaat
 const JARAK_MASUK = 1.5;
@@ -46,7 +46,8 @@ export async function mula() {
   adegan.add(avatar.objek);
 
   const kawalan = buatKawalan();
-  const ui = buatUI(await dapatkanPeranan(), kawalan.set_semula);
+  const ui = buatUI('murid', kawalan.set_semula);
+  dapatkanSesi().then((s) => ui.setPeranan(peranan(s)));
   addEventListener('pagehide', () => {
     const { x, z } = avatar.objek.position;
     sessionStorage.setItem(SIMPAN, JSON.stringify({ x, z }));

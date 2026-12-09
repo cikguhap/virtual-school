@@ -59,6 +59,8 @@ export function buatUI(peranan, bila_tutup) {
   });
 
   return {
+    /** Dikemas kini selepas sesi Identiti disemak (hub tidak menunggu rangkaian untuk dimuatkan). */
+    setPeranan(p) { peranan = p; },
     semak,
     terbuka: () => !tabir.hidden,
     tutup: () => { tabir.hidden = true; },
