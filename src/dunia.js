@@ -1,6 +1,7 @@
 // Lobi portal Sekolah Maya: atrium tertutup + gerbang portal yang dijana daripada config/rooms.json.
 import { binaLobi, buatPenggabung, R } from './lobi.js';
 import { binaGerbang } from './gerbang.js';
+import { binaPeta } from './peta.js';
 
 const R_JALAN = R - 0.7;       // had jalan dalam atrium
 const SAIZ_AVATAR = 0.3;
@@ -9,8 +10,9 @@ export function binaDunia(adegan, bilik, { rendah = false, kurangGerak = false, 
   const gabung = buatPenggabung();
   const lobi = binaLobi(adegan, { rendah, kurangGerak, gabung });
   const gerbang = binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari });
+  const peta = binaPeta(adegan, gerbang.pintu, { kurangGerak, gabung });
   gabung.bina(adegan, { bayang: !rendah });
-  const halangan = [...lobi.halangan, ...gerbang.halangan];
+  const halangan = [...lobi.halangan, ...gerbang.halangan, ...peta.halangan];
 
   // Titik mula: di hadapan gerbang bilik asal (?dari=), jika tidak di pintu masuk.
   const asal = gerbang.pintu.find((p) => p.bilik.id === dari);
@@ -30,6 +32,6 @@ export function binaDunia(adegan, bilik, { rendah = false, kurangGerak = false, 
       }
       p.x = x; p.z = z;
     },
-    kemas(dt) { lobi.kemas(dt); gerbang.kemas(dt); },
+    kemas(dt) { lobi.kemas(dt); gerbang.kemas(dt); peta.kemas(dt); },
   };
 }
