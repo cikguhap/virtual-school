@@ -1,91 +1,35 @@
-// Lantai, dinding dan pintu. Semua pintu dijana daripada config/rooms.json.
-import * as THREE from 'three';
+// Lobi portal Sekolah Maya: atrium tertutup + gerbang portal yang dijana daripada config/rooms.json.
+import { binaLobi, buatPenggabung, R } from './lobi.js';
+import { binaGerbang } from './gerbang.js';
 
-const JARAK_PINTU = 4.4;
-export const DALAM = 12; // kedalaman dewan (paksi z)
+const R_JALAN = R - 0.7;       // had jalan dalam atrium
+const SAIZ_AVATAR = 0.3;
 
-const bahan = (warna) => new THREE.MeshLambertMaterial({ color: warna });
+export function binaDunia(adegan, bilik, { rendah = false, kurangGerak = false, dari = null } = {}) {
+  const gabung = buatPenggabung();
+  const lobi = binaLobi(adegan, { rendah, kurangGerak, gabung });
+  const gerbang = binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari });
+  gabung.bina(adegan, { bayang: !rendah });
+  const halangan = [...lobi.halangan, ...gerbang.halangan];
 
-function kotak(adegan, w, h, d, warna, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bahan(warna));
-  m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = true;
-  adegan.add(m);
-  return m;
-}
+  // Titik mula: di hadapan gerbang bilik asal (?dari=), jika tidak di pintu masuk.
+  const asal = gerbang.pintu.find((p) => p.bilik.id === dari);
+  const mula = asal ? { x: asal.x * 0.74, z: asal.z * 0.74 } : { x: 0, z: 7.6 };
 
-// Papan tanda dilukis pada canvas, jadi tiada fail tekstur.
-function papanTanda(nama, subtajuk, warna) {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 192;
-  const g = c.getContext('2d');
-  g.fillStyle = warna; g.fillRect(0, 0, 512, 192);
-  g.fillStyle = '#fff'; g.fillRect(10, 10, 492, 172);
-  g.fillStyle = '#14233b';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = 'bold 52px system-ui, sans-serif';
-  g.fillText(nama, 256, subtajuk ? 70 : 96, 460);
-  if (subtajuk) {
-    g.font = '36px system-ui, sans-serif';
-    g.fillText(subtajuk, 256, 136, 460);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.35), new THREE.MeshBasicMaterial({ map: t }));
-}
-
-function subtajukBilik(b) {
-  if (b.jenis === 'akan-datang') return 'Akan datang';
-  if (b.jenis === 'terhad') return 'Akses terhad';
-  if (b.pilihan?.length) return b.pilihan.map((p) => p.nama.replace('Tingkatan ', 'T')).join(' · ');
-  return '';
-}
-
-export function binaDunia(adegan, bilik) {
-  const lebar = Math.max(16, bilik.length * JARAK_PINTU + 1.6);
-
-  const lantai = new THREE.Mesh(new THREE.PlaneGeometry(lebar, DALAM), bahan('#d9c7a3'));
-  lantai.rotation.x = -Math.PI / 2;
-  lantai.receiveShadow = true;
-  adegan.add(lantai);
-
-  // Jalur lantai
-  for (let x = -lebar / 2 + 2; x < lebar / 2; x += 2) {
-    const j = new THREE.Mesh(new THREE.PlaneGeometry(0.04, DALAM), bahan('#c4b08a'));
-    j.rotation.x = -Math.PI / 2;
-    j.position.set(x, 0.005, 0);
-    adegan.add(j);
-  }
-
-  kotak(adegan, lebar + 0.4, 4.6, 0.3, '#f4efe6', 0, 2.3, -DALAM / 2 - 0.15);
-  for (const s of [-1, 1]) kotak(adegan, 0.3, 1.2, DALAM, '#e8e0d2', s * (lebar / 2 + 0.15), 0.6, 0);
-
-  const pintu = bilik.map((b, i) => {
-    const x = (i - (bilik.length - 1) / 2) * JARAK_PINTU;
-    const z = -DALAM / 2;
-    const tutup = b.jenis === 'akan-datang';
-
-    kotak(adegan, 2.2, 2.9, 0.12, '#5b4636', x, 1.45, z + 0.06);          // bingkai
-    kotak(adegan, 1.8, 2.7, 0.1, b.warna, x, 1.35, z + 0.14);             // daun pintu
-    kotak(adegan, 0.14, 0.14, 0.1, '#ffd45a', x + 0.62, 1.3, z + 0.22);   // tombol
-    if (tutup) {
-      for (const sudut of [0.6, -0.6]) {
-        kotak(adegan, 2.2, 0.16, 0.06, '#4b5563', x, 1.4, z + 0.23).rotation.z = sudut;
+  return {
+    pintu: gerbang.pintu,
+    mula,
+    // Gerakkan p sebanyak (dx, dz) dengan perlanggaran terhadap dinding dan perabot.
+    gerak(p, dx, dz) {
+      let x = p.x + dx, z = p.z + dz;
+      const r = Math.hypot(x, z);
+      if (r > R_JALAN) { x *= R_JALAN / r; z *= R_JALAN / r; }
+      for (let ulang = 0; ulang < 2; ulang++) for (const h of halangan) {
+        const ex = x - h.x, ez = z - h.z, d = Math.hypot(ex, ez), m = h.r + SAIZ_AVATAR;
+        if (d < m && d > 1e-6) { x = h.x + (ex / d) * m; z = h.z + (ez / d) * m; }
       }
-    }
-    const tanda = papanTanda(b.nama, subtajukBilik(b), b.warna);
-    tanda.position.set(x, 3.7, z + 0.1);
-    adegan.add(tanda);
-
-    // Petak di depan pintu
-    const petak = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), bahan(b.warna));
-    petak.rotation.x = -Math.PI / 2;
-    petak.position.set(x, 0.01, z + 0.9);
-    petak.receiveShadow = true;
-    adegan.add(petak);
-
-    return { bilik: b, x, z: z + 0.9 };
-  });
-
-  return { lebar, pintu };
+      p.x = x; p.z = z;
+    },
+    kemas(dt) { lobi.kemas(dt); gerbang.kemas(dt); },
+  };
 }

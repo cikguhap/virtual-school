@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { binaDunia, DALAM } from './dunia.js';
+import { binaDunia } from './dunia.js';
 import { buatAvatar } from './avatar.js';
 import { buatKawalan } from './kawalan.js';
 import { buatUI } from './ui.js';
@@ -25,19 +25,23 @@ export async function mula() {
   document.body.prepend(pelukis.domElement);
 
   const adegan = new THREE.Scene();
-  adegan.background = new THREE.Color('#bcd7f0');
-  adegan.add(new THREE.HemisphereLight('#ffffff', '#8a7a60', 2.2));
-  const matahari = new THREE.DirectionalLight('#ffffff', 1.2);
-  matahari.position.set(4, 10, 8);
+  adegan.background = new THREE.Color('#050b16');
+  // Dua lampu sahaja; semua yang bercahaya guna bahan emissive/basic.
+  adegan.add(new THREE.HemisphereLight('#cfe6ff', '#1a2438', 2.0));
+  const matahari = new THREE.DirectionalLight('#e6f4ff', 1.6);
+  matahari.position.set(3, 11, 7);
   adegan.add(matahari);
   matahari.shadow.mapSize.set(1024, 1024);
   Object.assign(matahari.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
 
-  const { lebar, pintu } = binaDunia(adegan, bilik);
+  const dariAwal = new URLSearchParams(location.search).get('dari');
+  const dunia = binaDunia(adegan, bilik, { rendah, kurangGerak: KURANG_GERAK, dari: dariAwal });
+  const { pintu } = dunia;
   const avatar = buatAvatar();
   // Kembali dari bilik: avatar muncul di tempat terakhir
-  const lama = JSON.parse(sessionStorage.getItem(SIMPAN) || 'null');
-  avatar.objek.position.set(lama?.x ?? 0, 0, lama?.z ?? 2);
+  // Datang dari bilik (?dari=): di hadapan gerbangnya; jika tidak, tempat terakhir atau pintu masuk.
+  const lama = dariAwal ? null : JSON.parse(sessionStorage.getItem(SIMPAN) || 'null');
+  avatar.objek.position.set(lama?.x ?? dunia.mula.x, 0, lama?.z ?? dunia.mula.z);
   avatar.objek.rotation.y = Math.PI;
   adegan.add(avatar.objek);
 
@@ -191,7 +195,6 @@ export async function mula() {
   });
 
   gunaKualiti();
-  const had = (v, m) => Math.max(-m, Math.min(m, v));
   const ikut = (pelicin) => {
     const s = pose.jalan(avatar.objek.position);
     kamera.position.lerp(s.pos, pelicin);
@@ -210,6 +213,9 @@ export async function mula() {
   // Cangkuk ujian (tiada data peribadi)
   window.__hub = {
     mod: () => mod,
+    lukisan: () => ({ panggilan: pelukis.info.render.calls, segi3: pelukis.info.render.triangles }),
+    pos: () => ({ x: avatar.objek.position.x, z: avatar.objek.position.z }),
+    pintu: () => pintu.map((d) => ({ id: d.bilik.id, x: d.x, z: d.z })),
     titikJam() {
       const v = new THREE.Vector3(); jam.tangan.getWorldPosition(v); v.project(kamera);
       return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
@@ -224,8 +230,7 @@ export async function mula() {
       const a = ui.terbuka() ? { x: 0, z: 0 } : kawalan.arah();
       const kelajuan = Math.hypot(a.x, a.z);
       if (kelajuan > 0) {
-        p.x = had(p.x + a.x * LAJU * dt, lebar / 2 - 0.5);
-        p.z = had(p.z + a.z * LAJU * dt, DALAM / 2 - 0.5);
+        dunia.gerak(p, a.x * LAJU * dt, a.z * LAJU * dt);
         avatar.objek.rotation.y = Math.atan2(a.x, a.z);
       }
       avatar.animasi(dt, kelajuan);
@@ -241,6 +246,7 @@ export async function mula() {
       if (t >= 1) { tween.splice(i, 1); w.siap(); }
     }
     jam.kemas(dt);
+    dunia.kemas(dt);
     pelukis.render(adegan, kamera);
   });
 }
