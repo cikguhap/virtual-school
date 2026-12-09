@@ -23,7 +23,7 @@ export function buatUI(peranan, bila_tutup) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = t.nama;
-      if (t.batal) b.className = 'batal';
+      b.className = t.batal ? 'btn batal' : 'btn';
       b.addEventListener('click', t.buat);
       return b;
     }));
@@ -73,7 +73,7 @@ export function buatUI(peranan, bila_tutup) {
       gesaan.disabled = tertutup;
       gesaan.textContent = tertutup
         ? `${pintu.bilik.nama}: akan datang`
-        : `Tekan E / ketik untuk masuk ${pintu.bilik.nama}`;
+        : `Masuk ${pintu.bilik.nama} (E)`;
     },
   };
 }

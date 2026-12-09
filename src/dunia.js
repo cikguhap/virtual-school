@@ -1,4 +1,4 @@
-// Lobi portal Sekolah Maya: atrium tertutup + gerbang portal yang dijana daripada config/rooms.json.
+// Lobi portal Sekolah Maya: bilik bersegi gaya Bilik Disiplin + gerbang portal yang dijana daripada config/rooms.json.
 import { binaLobi, buatPenggabung, R } from './lobi.js';
 import { binaGerbang } from './gerbang.js';
 import { binaPeta } from './peta.js';
@@ -11,15 +11,16 @@ export function binaDunia(adegan, bilik, { rendah = false, kurangGerak = false, 
   const lobi = binaLobi(adegan, { rendah, kurangGerak, gabung });
   const gerbang = binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari });
   const peta = binaPeta(adegan, gerbang.pintu, { kurangGerak, gabung });
-  gabung.bina(adegan, { bayang: !rendah });
+  gabung.bina(adegan);
   const halangan = [...lobi.halangan, ...gerbang.halangan, ...peta.halangan];
 
   // Titik mula: di hadapan gerbang bilik asal (?dari=), jika tidak di pintu masuk.
   const asal = gerbang.pintu.find((p) => p.bilik.id === dari);
-  const mula = asal ? { x: asal.x * 0.74, z: asal.z * 0.74 } : { x: 0, z: 7.6 };
+  const mula = asal ? { x: asal.x * 0.78, z: asal.z * 0.78, sudut: asal.sudut } : { x: 0, z: 6.8, sudut: 0 };
 
   return {
     pintu: gerbang.pintu,
+    lampu: lobi.lampu,
     mula,
     // Gerakkan p sebanyak (dx, dz) dengan perlanggaran terhadap dinding dan perabot.
     gerak(p, dx, dz) {

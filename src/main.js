@@ -6,6 +6,7 @@ import { buatUI } from './ui.js';
 import { buatJam } from './jam.js';
 import { buatHologram } from './hologram.js';
 import { dapatkanSesi, peranan } from './auth.js';
+import { R, TINGGI } from './lobi.js';
 
 const LAJU = 4.5; // meter sesaat
 const JARAK_MASUK = 1.5;
@@ -22,32 +23,28 @@ export async function mula() {
     ?? ((navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4) ? 'rendah' : 'tinggi')) === 'rendah';
   const pelukis = new THREE.WebGLRenderer({ antialias: !rendah, powerPreference: 'low-power' });
   pelukis.localClippingEnabled = true;
+  // Pencahayaan seperti Bilik Disiplin: ACES, dedahan 1.05, cahaya hemisfera hangat + lampu siling
+  pelukis.toneMapping = THREE.ACESFilmicToneMapping;
+  pelukis.toneMappingExposure = 1.05;
   document.body.prepend(pelukis.domElement);
 
   const adegan = new THREE.Scene();
-  adegan.background = new THREE.Color('#050b16');
-  // Dua lampu sahaja; semua yang bercahaya guna bahan emissive/basic.
-  adegan.add(new THREE.HemisphereLight('#cfe6ff', '#1a2438', 2.0));
-  const matahari = new THREE.DirectionalLight('#e6f4ff', 1.6);
-  matahari.position.set(3, 11, 7);
-  adegan.add(matahari);
-  matahari.shadow.mapSize.set(1024, 1024);
-  Object.assign(matahari.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
+  adegan.background = new THREE.Color('#1a2638');
+  adegan.add(new THREE.HemisphereLight('#fff6ea', '#c2b39e', 1.35));
 
   const dariAwal = new URLSearchParams(location.search).get('dari');
   const dunia = binaDunia(adegan, bilik, { rendah, kurangGerak: KURANG_GERAK, dari: dariAwal });
   const { pintu } = dunia;
   const avatar = buatAvatar();
-  // Kembali dari bilik: avatar muncul di tempat terakhir
   // Datang dari bilik (?dari=): di hadapan gerbangnya; jika tidak, tempat terakhir atau pintu masuk.
   const lama = dariAwal ? null : JSON.parse(sessionStorage.getItem(SIMPAN) || 'null');
   avatar.objek.position.set(lama?.x ?? dunia.mula.x, 0, lama?.z ?? dunia.mula.z);
-  avatar.objek.rotation.y = Math.PI;
+  avatar.objek.rotation.y = Math.PI - (dariAwal ? dunia.mula.sudut : 0);
   adegan.add(avatar.objek);
 
   const kawalan = buatKawalan();
   const ui = buatUI('murid', kawalan.set_semula);
-  dapatkanSesi().then((s) => ui.setPeranan(peranan(s)));
+  dapatkanSesi().then((s) => { ui.setPeranan(peranan(s)); avatar.setSesi?.(s, peranan(s)); });
   addEventListener('pagehide', () => {
     const { x, z } = avatar.objek.position;
     sessionStorage.setItem(SIMPAN, JSON.stringify({ x, z }));
@@ -56,8 +53,17 @@ export async function mula() {
   const kamera = new THREE.PerspectiveCamera(55, 1, 0.05, 100);
   adegan.add(kamera);                      // tangan dan jam ialah anak kamera
   const tegak = () => kamera.aspect < 1;
-  const fovJalan = () => (tegak() ? 80 : 55);
+  const fovJalan = () => (tegak() ? 72 : 55);
   const fovFP = () => (tegak() ? 78 : 62);
+
+  // ---------- Kamera orbit (seperti Bilik Disiplin): seret untuk pusing, roda / cubit / +- untuk zum ----------
+  const orbit = { yaw: dariAwal ? -dunia.mula.sudut : 0, pitch: dariAwal ? 0.3 : 0.42, zum: dariAwal ? (innerWidth < innerHeight ? 0.55 : 0.8) : 1 };
+  // ?dari=: kamera rapat di belakang avatar (di atas meja peta) supaya gerbang asal dan papan namanya kelihatan
+  const ZUM_MIN = 0.6, ZUM_MAKS = 2.0;
+  const jarakAsas = () => (tegak() ? 6 : 4.6) * (tegak() ? 1.45 : 1.25);
+  const hadZum = (z) => THREE.MathUtils.clamp(z, ZUM_MIN, ZUM_MAKS);
+  // Putar vektor setempat (x, z) mengikut yaw kamera
+  const putar = (x, z) => ({ x: x * Math.cos(orbit.yaw) + z * Math.sin(orbit.yaw), z: -x * Math.sin(orbit.yaw) + z * Math.cos(orbit.yaw) });
 
   const saiz = () => {
     pelukis.setSize(innerWidth, innerHeight, false);
@@ -70,8 +76,6 @@ export async function mula() {
   const butang = document.getElementById('butang-kualiti');
   const gunaKualiti = () => {
     pelukis.setPixelRatio(rendah ? 0.75 : Math.min(devicePixelRatio, 1.5));
-    pelukis.shadowMap.enabled = !rendah;
-    matahari.castShadow = !rendah;
     butang.textContent = `Kualiti: ${rendah ? 'Rendah' : 'Tinggi'}`;
     saiz();
   };
@@ -84,17 +88,30 @@ export async function mula() {
 
   // ---------- Kamera: pose orang ketiga, orang pertama dan pose rapat untuk hologram ----------
   const lihat = new THREE.Vector3();
+  const sasaranJalan = (p) => new THREE.Vector3(p.x, 1.35, p.z);
   const pose = {
-    // Skrin tegak: kamera lebih jauh dan tinggi supaya semua gerbang kelihatan (di bawah siling 6 m).
-    jalan(p) { return tegak()
-      ? { pos: new THREE.Vector3(p.x, 5.6, p.z + 11.5), lihat: new THREE.Vector3(p.x, 0.9, p.z - 3), fov: fovJalan() }
-      : { pos: new THREE.Vector3(p.x, 4.6, p.z + 6.5), lihat: new THREE.Vector3(p.x, 1.4, p.z - 1.5), fov: fovJalan() }; },
-    fp(p) { return { pos: new THREE.Vector3(p.x, 1.62, p.z), lihat: new THREE.Vector3(p.x, 1.5, p.z - 6), fov: fovFP() }; },
+    jalan(p) {
+      const t = sasaranJalan(p);
+      let l = jarakAsas() * orbit.zum;
+      const c = Math.cos(orbit.pitch), s = Math.sin(orbit.pitch);
+      const arah = new THREE.Vector3(Math.sin(orbit.yaw) * c, s, Math.cos(orbit.yaw) * c);
+      // Di bawah siling. Dinding hanya dilukis dari dalam, jadi kamera boleh berada sedikit di luarnya.
+      const RMAKS = R + 5;
+      for (let i = 0; i < 40; i++) {
+        const x = t.x + arah.x * l, z = t.z + arah.z * l, y = t.y + arah.y * l;
+        if (Math.hypot(x, z) <= RMAKS && y <= TINGGI - 0.35) break;
+        l -= 0.25;
+      }
+      return { pos: t.clone().addScaledVector(arah, Math.max(1.2, l)), lihat: t, fov: fovJalan() };
+    },
+    fp(p) { const d = putar(0, -6); return { pos: new THREE.Vector3(p.x, 1.62, p.z), lihat: new THREE.Vector3(p.x + d.x, 1.5, p.z + d.z), fov: fovFP() }; },
     // Pemilih watak: kamera rapat di hadapan; avatar di bahagian atas skrin (tidak dilindungi panel)
-    watak(p) { return tegak()
-      ? { pos: new THREE.Vector3(p.x, 1.5, p.z + 3.6), lihat: new THREE.Vector3(p.x, 0.25, p.z), fov: 62 }
-      : { pos: new THREE.Vector3(p.x - 0.9, 1.6, p.z + 3.4), lihat: new THREE.Vector3(p.x - 0.9, 1.0, p.z), fov: 50 }; },
-    holo(p) { return { pos: new THREE.Vector3(p.x + 1.3, 2.3, p.z + 4), lihat: new THREE.Vector3(p.x, 1.05, p.z), fov: fovJalan() }; },
+    watak(p) {
+      if (tegak()) { const d = putar(0, 3.6); return { pos: new THREE.Vector3(p.x + d.x, 1.5, p.z + d.z), lihat: new THREE.Vector3(p.x, 0.25, p.z), fov: 62 }; }
+      const d = putar(-1.0, 3.4), l = putar(-1.0, 0);     // kad di kiri: avatar di sebelah kanan skrin
+      return { pos: new THREE.Vector3(p.x + d.x, 1.6, p.z + d.z), lihat: new THREE.Vector3(p.x + l.x, 1.0, p.z + l.z), fov: 50 };
+    },
+    holo(p) { const d = putar(1.3, 4); return { pos: new THREE.Vector3(p.x + d.x, 2.3, p.z + d.z), lihat: new THREE.Vector3(p.x, 1.05, p.z), fov: fovJalan() }; },
   };
   const letakKamera = (a, b, t) => {
     const k = THREE.MathUtils.smootherstep(t, 0, 1);
@@ -120,6 +137,8 @@ export async function mula() {
   setMod('jalan');
   const hologram = buatHologram(adegan, avatar.objek, { rendah, kurangGerak: KURANG_GERAK });
   const masaGerak = (ms) => (KURANG_GERAK ? Math.min(ms, 200) : ms);
+  const hadapKamera = () => orbit.yaw;            // avatar menghadap kamera
+  const belakangKamera = () => orbit.yaw + Math.PI;
 
   async function bukaJam(segera = false) {
     if (mod !== 'jalan' || ui.terbuka()) return;
@@ -163,7 +182,7 @@ export async function mula() {
     await animasi(masaGerak(300), (t) => { jam.zum = 1 - t; });
     const dari = { ...semasa(), fov: fovFP() }, ke = pose.holo(avatar.objek.position);
     avatar.objek.visible = true;
-    avatar.objek.rotation.y = 0;            // menghadap kamera
+    avatar.objek.rotation.y = hadapKamera();
     await animasi(masaGerak(800), (t) => { letakKamera(dari, ke, t); jam.angkat = 1 - t; });
     await hologram.lenyap(animasi);
     location.assign(url);
@@ -173,13 +192,13 @@ export async function mula() {
   const pemilih = buatPemilihWatak(avatar, {
     async buka() {
       setMod('watak-masuk'); kawalan.set_semula(); ui.dekat(null);
-      const dari = semasa(); avatar.objek.rotation.y = 0;
+      const dari = semasa(); avatar.objek.rotation.y = hadapKamera();
       await animasi(masaGerak(500), (t) => letakKamera(dari, pose.watak(avatar.objek.position), t));
       setMod('watak');
     },
     async tutup() {
       setMod('watak-keluar');
-      const dari = semasa(); avatar.objek.rotation.y = Math.PI;
+      const dari = semasa(); avatar.objek.rotation.y = belakangKamera();
       await animasi(masaGerak(500), (t) => letakKamera(dari, pose.jalan(avatar.objek.position), t));
       setMod('jalan');
     },
@@ -200,11 +219,42 @@ export async function mula() {
     else if ((e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') && mod === 'jam') { e.preventDefault(); ketikJam(); }
     else if (e.code === 'Escape' || (e.code === 'KeyQ' && (mod === 'jam' || mod === 'menu'))) tutupJam();
   });
-  pelukis.domElement.addEventListener('pointerdown', (e) => {
-    if (mod !== 'jam') return;
-    const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    if (jam.kena(ndc)) ketikJam();
+
+  // Seret pada kanvas: pusing kamera (mod jalan) atau pusing avatar (pemilih watak). Dua jari: zum.
+  const jari = new Map();
+  let cubitAwal = 0, zumAwal = 1;
+  const kanvas = pelukis.domElement;
+  kanvas.addEventListener('pointerdown', (e) => {
+    if (mod === 'jam') {
+      const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+      if (jam.kena(ndc)) ketikJam();
+      return;
+    }
+    if (mod !== 'jalan' && mod !== 'watak') return;
+    jari.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    kanvas.setPointerCapture?.(e.pointerId);
+    if (jari.size === 2) { const [a, b] = [...jari.values()]; cubitAwal = Math.hypot(a.x - b.x, a.y - b.y); zumAwal = orbit.zum; }
   });
+  kanvas.addEventListener('pointermove', (e) => {
+    const lama = jari.get(e.pointerId);
+    if (!lama) return;
+    const dx = e.clientX - lama.x, dy = e.clientY - lama.y;
+    jari.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (jari.size === 2 && mod === 'jalan') {
+      const [a, b] = [...jari.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (cubitAwal > 0) orbit.zum = hadZum(zumAwal * (cubitAwal / Math.max(d, 1)));
+      return;
+    }
+    if (mod === 'watak') { avatar.objek.rotation.y += dx * 0.012; return; }
+    orbit.yaw -= dx * 0.005;
+    orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * 0.004, 0.06, 0.95);
+  });
+  const lepasJari = (e) => { jari.delete(e.pointerId); if (jari.size < 2) cubitAwal = 0; };
+  kanvas.addEventListener('pointerup', lepasJari);
+  kanvas.addEventListener('pointercancel', lepasJari);
+  kanvas.addEventListener('wheel', (e) => { if (mod === 'jalan') orbit.zum = hadZum(orbit.zum + Math.sign(e.deltaY) * 0.1); }, { passive: true });
+  document.getElementById('zum-masuk').addEventListener('click', (e) => { e.currentTarget.blur(); orbit.zum = hadZum(orbit.zum - 0.15); });
+  document.getElementById('zum-keluar').addEventListener('click', (e) => { e.currentTarget.blur(); orbit.zum = hadZum(orbit.zum + 0.15); });
 
   // Kembali ke halaman ini melalui butang "kembali" pelayar (bfcache): pulihkan keadaan berjalan.
   addEventListener('pageshow', (e) => {
@@ -214,7 +264,7 @@ export async function mula() {
     hologram.pulih();
     tween.length = 0;
     jam.zum = 0; jam.angkat = 0;
-    avatar.objek.rotation.y = Math.PI;
+    avatar.objek.rotation.y = belakangKamera();
     setMod('jalan');
     letakKamera(pose.jalan(avatar.objek.position), pose.jalan(avatar.objek.position), 1);
   });
@@ -223,7 +273,7 @@ export async function mula() {
   const ikut = (pelicin) => {
     const s = pose.jalan(avatar.objek.position);
     kamera.position.lerp(s.pos, pelicin);
-    if (tegak()) lihat.set(kamera.position.x, 0.9, kamera.position.z - 14.5); else lihat.set(kamera.position.x, 1.4, kamera.position.z - 8);
+    lihat.lerp(s.lihat, pelicin);
     kamera.lookAt(lihat);
   };
   ikut(1);
@@ -241,6 +291,8 @@ export async function mula() {
     lukisan: () => ({ panggilan: pelukis.info.render.calls, segi3: pelukis.info.render.triangles }),
     pos: () => ({ x: avatar.objek.position.x, z: avatar.objek.position.z }),
     pintu: () => pintu.map((d) => ({ id: d.bilik.id, x: d.x, z: d.z })),
+    orbit: (o) => { if (o) Object.assign(orbit, o); return { ...orbit }; },
+    letak: (x, z, ry) => { avatar.objek.position.set(x, 0, z); if (ry !== undefined) avatar.objek.rotation.y = ry; ikut(1); },
     titikJam() {
       const v = new THREE.Vector3(); jam.tangan.getWorldPosition(v); v.project(kamera);
       return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
@@ -255,8 +307,9 @@ export async function mula() {
       const a = ui.terbuka() ? { x: 0, z: 0 } : kawalan.arah();
       const kelajuan = Math.hypot(a.x, a.z);
       if (kelajuan > 0) {
-        dunia.gerak(p, a.x * LAJU * dt, a.z * LAJU * dt);
-        avatar.objek.rotation.y = Math.atan2(a.x, a.z);
+        const d = putar(a.x, a.z);                 // gerakan relatif kepada arah kamera
+        dunia.gerak(p, d.x * LAJU * dt, d.z * LAJU * dt);
+        avatar.objek.rotation.y = Math.atan2(d.x, d.z);
       }
       avatar.animasi(dt, kelajuan * LAJU);
       ui.dekat(pintu.find((d) => Math.hypot(p.x - d.x, p.z - d.z) < JARAK_MASUK) ?? null);
