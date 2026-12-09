@@ -5,41 +5,24 @@ import { buatKawalan } from './kawalan.js';
 import { buatUI } from './ui.js';
 import { buatJam } from './jam.js';
 import { buatHologram } from './hologram.js';
-import { profilTersimpan, adaToken, semakSesi, dibenarkan, cariSasaran, logKeluar } from './auth.js';
-import { mintaLogMasuk } from './masuk.js';
+import { semakSesi, dibenarkan, logKeluar } from './auth.js';
+import { bunyi } from './bunyi.js';
+import { JEJARI } from './gerbang.js';
 import { sediaPasang } from './pasang.js';
 import { R, TINGGI } from './lobi.js';
 
 const LAJU = 4.5; // meter sesaat
-const JARAK_MASUK = 1.5;
+const JARAK_PORTAL = JEJARI * 0.9;   // memijak bulatan portal membuka jam
+const JARAK_LEPAS = JEJARI + 0.5;    // selepas Batal, mesti keluar sejauh ini sebelum portal yang sama aktif semula
+const JARAK_DENGUNG = 4;
 const SIMPAN = 'sekolah-maya-kedudukan';
 const KURANG_GERAK = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export async function mula() {
-  const jawapan = await fetch('config/rooms.json', { cache: 'no-cache' });
-  if (!jawapan.ok) throw new Error('rooms.json tidak dapat dibaca');
-  const semua = await jawapan.json();
-
-  // ---------- Pautan induk: log masuk sekali di lobi ----------
-  // ?kembali=<bilik> : bilik yang meminta log masuk (pengawal.js); ?sebab=tamat|tiada-akses ; ?keluar=1 ;
-  // ?aplikasi-lama=<bilik> : aplikasi bilik lama yang dipasang. Token TIDAK pernah dalam URL.
-  const param0 = new URLSearchParams(location.search);
-  const idKembali = param0.get('kembali');
-  const kembali = cariSasaran(semua, idKembali);            // hanya alamat dalam rooms.json (tiada ubah hala terbuka)
-  const sebab = param0.get('sebab'), keluarTadi = param0.has('keluar'), appLama = param0.get('aplikasi-lama');
-  ['kembali', 'sebab', 'keluar', 'aplikasi-lama'].forEach((k) => param0.delete(k));
-  history.replaceState(null, '', location.pathname + (param0.toString() ? `?${param0}` : ''));
-
-  let profil = profilTersimpan();
-  if (!profil && adaToken()) { try { profil = await semakSesi(); } catch { profil = null; } }   // log masuk dari bilik (versi lama)
-  // Sudah log masuk dan bilik meminta log masuk: terus kembali ke bilik itu
-  if (profil && kembali && sebab !== 'tiada-akses' && dibenarkan(kembali.bilik, profil)) {
-    location.replace(kembali.url);
-    return;
-  }
+/** sesi daripada sesi-awal.js: { semua, profil, kembali, sebab, appLama } (pengguna sudah log masuk). */
+export async function mula(sesi) {
+  const { semua, profil, kembali, sebab, appLama } = sesi;
   // Gerbang mengikut peranan Identiti (murid, guru, pengawas, pentadbir) dan akses bilik
   const bilik = semua.filter((b) => dibenarkan(b, profil));
-
   // Kualiti: ikut pilihan pengguna; jika tiada, rendah untuk peranti lemah
   let rendah = (localStorage.getItem('sekolah-maya-kualiti')
     ?? ((navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4) ? 'rendah' : 'tinggi')) === 'rendah';
@@ -166,7 +149,7 @@ export async function mula() {
     if (mod !== 'jalan' || ui.terbuka()) return;
     setMod('jam-masuk');
     kawalan.set_semula();
-    ui.dekat(null);
+    if (!segera) bunyi.jam();
     const dari = semasa(), ke = pose.fp(avatar.objek.position);
     await animasi(segera ? 0 : masaGerak(700), (t) => {
       letakKamera(dari, ke, t);
@@ -179,6 +162,7 @@ export async function mula() {
   async function ketikJam() {
     if (mod !== 'jam') return;
     setMod('zum');
+    bunyi.zum();
     const f0 = kamera.fov;
     await animasi(masaGerak(450), (t) => { jam.zum = t; kamera.fov = THREE.MathUtils.lerp(f0, f0 - 12, t); kamera.updateProjectionMatrix(); });
     setMod('menu');
@@ -189,6 +173,8 @@ export async function mula() {
     if (mod !== 'menu' && mod !== 'jam') return;
     const dariMenu = mod === 'menu';
     setMod('jam-keluar');
+    bunyi.batal();
+    jam.nama = null;
     jam.tutupMenu();
     if (dariMenu) await animasi(masaGerak(350), (t) => { jam.zum = 1 - t; });
     const dari = { ...semasa(), fov: fovFP() }, ke = pose.jalan(avatar.objek.position);
@@ -200,6 +186,7 @@ export async function mula() {
   async function pindah(url) {
     if (mod !== 'menu') return;
     setMod('pindah');
+    bunyi.masuk();
     jam.tutupMenu();
     await animasi(masaGerak(300), (t) => { jam.zum = 1 - t; });
     const dari = { ...semasa(), fov: fovFP() }, ke = pose.holo(avatar.objek.position);
@@ -210,10 +197,32 @@ export async function mula() {
     location.assign(url);
   }
 
+  // ---------- Portal warp: memijak bulatan -> jam tangan dizum automatik -> nama bilik, Masuk, Batal ----------
+  // Portal yang baru digunakan/dibatalkan: tidak dicetus semula sehingga pengguna keluar dari bulatannya.
+  // Juga bila halaman dimuat dengan avatar sudah berdiri di dalam portal (kedudukan tersimpan).
+  const dalamPortal = () => pintu.find((d) => Math.hypot(avatar.objek.position.x - d.x, avatar.objek.position.z - d.z) < JARAK_LEPAS) ?? null;
+  let portalTerakhir = dalamPortal();
+  async function bukaPortal(d) {
+    if (mod !== 'jalan' || ui.terbuka()) return;
+    portalTerakhir = d;
+    setMod('portal-masuk');
+    kawalan.set_semula();
+    bunyi.zon();
+    jam.nama = d.bilik.nama;
+    const dari = semasa(), ke = pose.fp(avatar.objek.position);
+    setTimeout(() => bunyi.jam(), 120);
+    await animasi(masaGerak(600), (t) => { letakKamera(dari, ke, t); jam.angkat = t; avatar.objek.visible = t < 0.75; });
+    bunyi.zum();
+    const f0 = kamera.fov;
+    await animasi(masaGerak(450), (t) => { jam.zum = t; kamera.fov = THREE.MathUtils.lerp(f0, f0 - 12, t); kamera.updateProjectionMatrix(); });
+    setMod('menu');
+    jam.bukaPortal(d.bilik, { masuk: (url) => pindah(url), batal: tutupJam });
+  }
+
   // ---------- Pemilih watak ----------
   const pemilih = buatPemilihWatak(avatar, {
     async buka() {
-      setMod('watak-masuk'); kawalan.set_semula(); ui.dekat(null);
+      setMod('watak-masuk'); kawalan.set_semula();
       const dari = semasa(); avatar.objek.rotation.y = hadapKamera();
       await animasi(masaGerak(500), (t) => letakKamera(dari, pose.watak(avatar.objek.position), t));
       setMod('watak');
@@ -285,7 +294,8 @@ export async function mula() {
     jam.tutupMenu();
     hologram.pulih();
     tween.length = 0;
-    jam.zum = 0; jam.angkat = 0;
+    jam.zum = 0; jam.angkat = 0; jam.nama = null;
+    portalTerakhir = dalamPortal();
     avatar.objek.rotation.y = belakangKamera();
     setMod('jalan');
     letakKamera(pose.jalan(avatar.objek.position), pose.jalan(avatar.objek.position), 1);
@@ -307,42 +317,37 @@ export async function mula() {
     bukaJam(true);
   }
 
-  // ---------- Sesi: kad log masuk, nama pengguna, log keluar, pasang aplikasi ----------
+  // ---------- Sesi: nama pengguna, log keluar, pasang aplikasi, bunyi ----------
   const pasang = sediaPasang(ui.panel);
   const btnKeluar = document.getElementById('butang-keluar'), labelNama = document.getElementById('pengguna');
-  if (profil) {
-    labelNama.textContent = (profil.nama || profil.id).split(/\s+/).slice(0, 2).join(' ');
-    labelNama.title = `${profil.nama} (${profil.peranan})`;
-    labelNama.hidden = false; btnKeluar.hidden = false;
-    btnKeluar.addEventListener('click', async () => {
-      btnKeluar.disabled = true; btnKeluar.textContent = 'Log keluar…';
-      try { await logKeluar(); } finally { location.replace(`${location.pathname}?keluar=1`); }
-    });
-    if (sebab === 'tiada-akses' && kembali) {
-      ui.panel('Tiada akses', `Akaun anda (${profil.peranan}) tidak mempunyai akses ke ${kembali.nama}. Hubungi pentadbir Sekolah Maya jika ini satu kesilapan.`, []);
-    } else if (appLama) {
-      ui.panel('Sekolah Maya kini satu aplikasi', 'Aplikasi bilik lama tidak digunakan lagi. Pasang aplikasi Sekolah Maya dari lobi ini, kemudian buang aplikasi lama dari skrin utama.',
-        pasang.boleh() ? [{ nama: 'Pasang Sekolah Maya', buat: () => { ui.tutup(); pasang.pasang(); } }] : []);
-    }
-    // Semak sesi di latar belakang: tamat -> log masuk semula; peranan/akses berubah -> muat semula gerbang
+  labelNama.textContent = (profil.nama || profil.id).split(/\s+/).slice(0, 2).join(' ');
+  labelNama.title = `${profil.nama} (${profil.peranan})`;
+  labelNama.hidden = false; btnKeluar.hidden = false;
+  btnKeluar.addEventListener('click', async () => {
+    btnKeluar.disabled = true; btnKeluar.textContent = 'Log keluar…';
+    try { await logKeluar(); } finally { location.replace(`${location.pathname}?keluar=1`); }
+  });
+  const btnBunyi = document.getElementById('butang-bunyi');
+  const lukisBunyi = () => { const s = bunyi.senyap(); btnBunyi.textContent = s ? '🔇' : '🔊'; btnBunyi.setAttribute('aria-pressed', String(!s)); btnBunyi.setAttribute('aria-label', s ? 'Hidupkan bunyi' : 'Matikan bunyi'); };
+  btnBunyi.addEventListener('click', (e) => { e.currentTarget.blur(); bunyi.togol(); lukisBunyi(); bunyi.tik(); });
+  lukisBunyi();
+  if (sebab === 'tiada-akses' && kembali) {
+    ui.panel('Tiada akses', `Akaun anda (${profil.peranan}) tidak mempunyai akses ke ${kembali.nama}. Hubungi pentadbir Sekolah Maya jika ini satu kesilapan.`, []);
+  } else if (appLama) {
+    ui.panel('Sekolah Maya kini satu aplikasi', 'Aplikasi bilik lama tidak digunakan lagi. Pasang aplikasi Sekolah Maya dari lobi ini, kemudian buang aplikasi lama dari skrin utama.',
+      pasang.boleh() ? [{ nama: 'Pasang Sekolah Maya', buat: () => { ui.tutup(); pasang.pasang(); } }] : []);
+  }
+  // Semak sesi di latar belakang: tamat -> log masuk semula; peranan/akses berubah -> muat semula gerbang
+  if (!sesi.baruMasuk) {
     semakSesi().then((p) => {
       if (!p) { location.replace(`${location.pathname}?sebab=tamat`); return; }
       if (p.peranan !== profil.peranan || JSON.stringify(p.bilik) !== JSON.stringify(profil.bilik)) location.reload();
     }).catch(() => { /* luar talian: teruskan dengan profil tersimpan */ });
-  } else {
-    const mesej = keluarTadi ? 'Anda telah log keluar dari semua bilik.'
-      : sebab === 'tamat' ? 'Sesi anda telah tamat. Sila log masuk semula.'
-        : kembali ? `Log masuk untuk masuk ke ${kembali.nama}.`
-          : appLama ? 'Aplikasi bilik lama kini dibuka melalui Sekolah Maya. Log masuk di sini.' : '';
-    mintaLogMasuk(mesej).then((p) => {
-      if (kembali && dibenarkan(kembali.bilik, p)) location.replace(kembali.url);
-      else location.replace(location.pathname + (kembali ? `?kembali=${encodeURIComponent(idKembali)}&sebab=tiada-akses` : ''));
-    });
   }
-
   // Cangkuk ujian (tiada data peribadi)
   window.__hub = {
     mod: () => mod,
+    portal: () => (mod === 'menu' && document.getElementById('jam-menu').classList.contains('mod-portal') ? document.getElementById('jp-nama').textContent : null),
     lukisan: () => ({ panggilan: pelukis.info.render.calls, segi3: pelukis.info.render.triangles }),
     pos: () => ({ x: avatar.objek.position.x, z: avatar.objek.position.z }),
     pintu: () => pintu.map((d) => ({ id: d.bilik.id, x: d.x, z: d.z })),
@@ -367,10 +372,15 @@ export async function mula() {
         avatar.objek.rotation.y = Math.atan2(d.x, d.z);
       }
       avatar.animasi(dt, kelajuan * LAJU);
-      ui.dekat(pintu.find((d) => Math.hypot(p.x - d.x, p.z - d.z) < JARAK_MASUK) ?? null);
+      let dekat = null, jarak = Infinity;
+      for (const d of pintu) { const j = Math.hypot(p.x - d.x, p.z - d.z); if (j < jarak) { jarak = j; dekat = d; } }
+      if (portalTerakhir && Math.hypot(p.x - portalTerakhir.x, p.z - portalTerakhir.z) > JARAK_LEPAS) portalTerakhir = null;
+      if (dekat && jarak < JARAK_PORTAL && dekat !== portalTerakhir && !ui.terbuka()) bukaPortal(dekat);
+      bunyi.dengung(dekat ? 1 - (jarak - JARAK_PORTAL) / (JARAK_DENGUNG - JARAK_PORTAL) : 0);
       ikut(1 - Math.exp(-6 * dt));
     } else {
       avatar.animasi(dt, 0);
+      if (mod !== 'pindah') bunyi.dengung(0.35);
     }
     const kini = performance.now();
     for (let i = tween.length - 1; i >= 0; i--) {

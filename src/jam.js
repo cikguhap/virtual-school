@@ -1,5 +1,6 @@
 // Jam hi-tech di pergelangan tangan (paparan orang pertama) dan menu pilihan bilik.
 import * as THREE from 'three';
+import { bunyi } from './bunyi.js';
 
 const SIAN = '#5ef3ff';
 
@@ -10,7 +11,7 @@ const ZUM = { pos: new THREE.Vector3(0, 0, -0.2), rot: new THREE.Euler(0, 0, 0) 
 
 function bahan(warna, lain = {}) { return new THREE.MeshLambertMaterial({ color: warna, ...lain }); }
 
-function lukisMuka(g, masa, denyut) {
+function lukisMuka(g, masa, denyut, nama) {
   const s = 256, c = s / 2;
   g.clearRect(0, 0, s, s);
   g.fillStyle = '#04121c'; g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
@@ -26,10 +27,13 @@ function lukisMuka(g, masa, denyut) {
   g.font = 'bold 64px system-ui, sans-serif';
   g.fillText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, c, c - 12);
   g.fillStyle = SIAN; g.font = 'bold 20px system-ui, sans-serif';
-  g.fillText('SEKOLAH MAYA', c, c + 38);
+  let px = 20;
+  const label = nama ? nama.toUpperCase() : 'SEKOLAH MAYA';
+  while (px > 11 && g.measureText(label).width > 190) { px -= 1; g.font = `bold ${px}px system-ui, sans-serif`; }
+  g.fillText(label, c, c + 38);
   g.globalAlpha = 0.45 + 0.55 * denyut;
   g.font = 'bold 22px system-ui, sans-serif';
-  g.fillText('▲ KETIK ▲', c, c + 72);
+  g.fillText(nama ? '◆ PORTAL ◆' : '▲ KETIK ▲', c, c + 72);
   g.globalAlpha = 1;
 }
 
@@ -107,6 +111,16 @@ export function buatJam(kamera, bilik, { pilih, tutup }) {
   }
   document.getElementById('jam-tutup').addEventListener('click', tutup);
 
+  // Bunyi tik apabila menuding atau fokus pada butang jam
+  menu.addEventListener('pointerover', (e) => { const b = e.target.closest?.('button'); if (b && b !== menu.__akhir) { menu.__akhir = b; if (!b.disabled) bunyi.tik(); } });
+  menu.addEventListener('pointerout', (e) => { if (!menu.contains(e.relatedTarget)) menu.__akhir = null; });
+  menu.addEventListener('focusin', (e) => { if (e.target.matches?.('button:focus-visible')) bunyi.tik(); });
+
+  // ---------- Paparan portal: nama bilik, butang Masuk dan Batal ----------
+  const portal = document.getElementById('jam-portal');
+  const jpNama = document.getElementById('jp-nama'), jpSub = document.getElementById('jp-sub'), jpButang = document.getElementById('jp-butang');
+  let namaMuka = null;
+
   const pengesan = new THREE.Raycaster();
   return {
     tangan,
@@ -118,18 +132,40 @@ export function buatJam(kamera, bilik, { pilih, tutup }) {
       const s = Math.floor(masa * 4);                 // lukis semula 4 kali sesaat
       if (tangan.visible && s !== lukisTerakhir) {
         lukisTerakhir = s;
-        lukisMuka(g, performance.now(), (Math.sin(masa * 4) + 1) / 2);
+        lukisMuka(g, performance.now(), (Math.sin(masa * 4) + 1) / 2, namaMuka);
         tekstur.needsUpdate = true;
       }
       if (zum === 0) letak();
     },
+    /** Nama bilik pada muka jam 3D (null = muka biasa). */
+    set nama(v) { namaMuka = v; lukisTerakhir = -1; },
     bukaMenu() {
       const d = new Date();
       masaMenu.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      menu.classList.remove('mod-portal'); portal.hidden = true;
       menu.hidden = false;
       senarai.querySelector('button:not(:disabled)')?.focus();
     },
-    tutupMenu() { menu.hidden = true; },
+    /** Paparan portal: nama bilik + Masuk (atau Tingkatan 4 / 5) + Batal. */
+    bukaPortal(b, { masuk, batal }) {
+      const d = new Date();
+      masaMenu.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      jpNama.textContent = b.nama;
+      const tertutup = b.jenis === 'akan-datang';
+      jpSub.textContent = tertutup ? 'Akan datang' : b.pilihan?.length ? 'Pilih tingkatan' : b.jenis === 'terhad' ? 'Akses terhad' : 'Masuk ke bilik ini?';
+      const btn = (teks, kelas, f) => { const e = document.createElement('button'); e.type = 'button'; e.className = kelas; e.textContent = teks; e.addEventListener('click', f); return e; };
+      const senaraiB = [];
+      if (!tertutup) {
+        if (b.pilihan?.length) for (const p of b.pilihan) senaraiB.push(btn(p.nama, 'utama', () => masuk(p.url)));
+        else senaraiB.push(btn('Masuk', 'utama', () => masuk(b.url)));
+      }
+      senaraiB.push(btn(tertutup ? 'Tutup' : 'Batal', 'kedua', batal));
+      jpButang.replaceChildren(...senaraiB);
+      menu.classList.add('mod-portal'); portal.hidden = false;
+      menu.hidden = false;
+      senaraiB[0].focus();
+    },
+    tutupMenu() { menu.hidden = true; menu.classList.remove('mod-portal'); portal.hidden = true; },
     menuTerbuka: () => !menu.hidden,
   };
 }

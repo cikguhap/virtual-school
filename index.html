@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>Sekolah Maya SMK Bugaya II</title>
   <meta name="theme-color" content="#13233d">
-  <meta name="versi" content="2.0.0">
+  <meta name="versi" content="2.1.0">
   <link rel="icon" type="image/png" href="ikon/favicon.png">
   <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
-  <link rel="stylesheet" href="gaya.css?v=2.0.0">
+  <link rel="stylesheet" href="gaya.css?v=2.1.0">
   <script>
     // Aplikasi Sekolah Maya (PWA): hanya lobi boleh dipasang. Bilik yang dibuka dari aplikasi ini mengenali tanda ini.
     if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) {
@@ -47,11 +47,12 @@
     </div>
   </header>
 
-  <p id="bantuan">W A S D / anak panah atau joystick untuk berjalan, seret untuk pusing, roda tetikus untuk zum. Jam: Q</p>
+  <p id="bantuan">Berjalan ke dalam portal untuk masuk bilik. W A S D / anak panah atau joystick untuk berjalan, seret untuk pusing, roda tetikus untuk zum. Jam: Q</p>
 
   <div id="zum">
     <button id="zum-masuk" class="btn" type="button" aria-label="Zum masuk">+</button>
     <button id="zum-keluar" class="btn" type="button" aria-label="Zum keluar">−</button>
+    <button id="butang-bunyi" class="btn" type="button" aria-label="Bunyi" aria-pressed="true">🔊</button>
   </div>
 
   <div id="bawah">
@@ -69,10 +70,15 @@
       <p id="jam-masa"></p>
       <h2 id="jam-tajuk">Pilih bilik</h2>
       <div id="jam-senarai"></div>
+      <div id="jam-portal" hidden>
+        <p class="jp-label">Portal</p>
+        <h2 id="jp-nama"></h2>
+        <p id="jp-sub"></p>
+        <div id="jp-butang"></div>
+      </div>
       <button id="jam-tutup" type="button" class="kedua">Tutup jam</button>
     </div>
   </div>
-  <button id="gesaan" class="btn utama" type="button" hidden></button>
   <div id="joystick" aria-label="Joystick"><div id="tombol"></div></div>
 
   <section id="watak-dialog" class="kad" role="dialog" aria-modal="true" aria-labelledby="wk-tajuk" hidden>
@@ -143,8 +149,13 @@
       status.textContent = 'Muatan mengambil masa. Semak sambungan Internet anda.';
     }, 15000);
     try {
-      const { mula } = await import('./src/main.js');
-      await mula();
+      // Lobi 3D dimuat turun serentak, tetapi perkara pertama yang dipaparkan ialah log masuk (ID + kata laluan).
+      const utama = import('./src/main.js');
+      utama.catch(() => {});
+      const { sediaSesi } = await import('./src/sesi-awal.js');
+      const sesi = await sediaSesi();
+      const { mula } = await utama;
+      await mula(sesi);
       document.getElementById('pemuatan').hidden = true;
       setTimeout(() => document.getElementById('bantuan').classList.add('pudar'), 9000);
     } catch (ralat) {

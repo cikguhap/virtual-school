@@ -199,21 +199,89 @@ export function papan(baris, { w = 1024, h = 300, latar = '#13233d', teks = '#ff
       x0 = h * 0.8 + (w - h * 0.8) / 2; lebar = w - h * 1.0;
     }
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    const y = baris.length === 1 ? [h * (jalur ? 0.46 : 0.5)] : [h * 0.38, h * 0.68];
+    const y = baris.length === 1 ? [h * (jalur ? 0.46 : 0.5)] : baris.length === 2 ? [h * 0.38, h * 0.68] : [h * 0.25, h * 0.5, h * 0.76];
     baris.forEach((b, i) => {
-      g.fillStyle = i ? sub : teks;
+      g.fillStyle = baris.length === 3 ? (i === 2 ? sub : teks) : i ? sub : teks;
       let px = saiz[i] || saiz[saiz.length - 1];
-      g.font = `${i ? 600 : 800} ${px}px ${FON}`;
-      while (px > 20 && g.measureText(b).width > lebar) { px -= 4; g.font = `${i ? 600 : 800} ${px}px ${FON}`; }
+      const tebal = baris.length === 3 ? (i === 1 ? 800 : 600) : i ? 600 : 800;
+      g.font = `${tebal} ${px}px ${FON}`;
+      while (px > 20 && g.measureText(b).width > lebar) { px -= 4; g.font = `${tebal} ${px}px ${FON}`; }
       g.fillText(b, x0, y[i]);
     });
   });
 }
 
+// ---------- Portal warp hologram ----------
+const rgbaHex = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+// Bulatan di lantai: cincin bertanda, lengkok rune dan cahaya tengah (latar lutsinar, untuk adunan tambah).
+export function cincinPortal(warna, s = 512) {
+  return kanvas(s, s, (g) => {
+    const c = s / 2, u = s / 512;
+    const r0 = g.createRadialGradient(c, c, 0, c, c, c);
+    r0.addColorStop(0, rgbaHex(warna, 0.55)); r0.addColorStop(0.55, rgbaHex(warna, 0.18)); r0.addColorStop(1, rgbaHex(warna, 0));
+    g.fillStyle = r0; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#ffffff'; g.lineCap = 'round';
+    const lengkok = (r, w, a) => { g.lineWidth = w * u; g.globalAlpha = a; g.beginPath(); g.arc(c, c, r * u, 0, Math.PI * 2); g.stroke(); };
+    lengkok(244, 7, 0.95); lengkok(226, 2, 0.6); lengkok(150, 4, 0.75); lengkok(96, 2, 0.5);
+    for (let i = 0; i < 72; i++) {                 // tanda skala
+      const a = (i / 72) * Math.PI * 2, p = i % 6 === 0 ? 22 : 10;
+      g.lineWidth = (i % 6 === 0 ? 4 : 2) * u; g.globalAlpha = 0.85;
+      g.beginPath(); g.moveTo(c + Math.cos(a) * (226 - p) * u, c + Math.sin(a) * (226 - p) * u); g.lineTo(c + Math.cos(a) * 226 * u, c + Math.sin(a) * 226 * u); g.stroke();
+    }
+    for (let i = 0; i < 6; i++) {                  // lengkok rune
+      const a = (i / 6) * Math.PI * 2;
+      g.lineWidth = 12 * u; g.globalAlpha = 0.7; g.beginPath(); g.arc(c, c, 188 * u, a + 0.12, a + 0.78); g.stroke();
+      g.lineWidth = 3 * u; g.globalAlpha = 0.9; g.beginPath(); g.arc(c, c, 172 * u, a + 0.5, a + 0.98); g.stroke();
+    }
+    g.globalAlpha = 1;
+  });
+}
+
+// Pusaran di tengah bulatan (lengan lingkaran).
+export function pusaran(warna, s = 256) {
+  return kanvas(s, s, (g) => {
+    const c = s / 2;
+    g.translate(c, c);
+    for (let lengan = 0; lengan < 4; lengan++) {
+      g.rotate(Math.PI / 2);
+      for (let t = 0; t < 1; t += 0.01) {
+        const r = t * c * 0.95, a = t * 5.2;
+        g.fillStyle = rgbaHex(t < 0.15 ? '#ffffff' : warna, (1 - t) * 0.75);
+        g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, (1 - t) * 10 * (s / 256) + 1.5, 0, Math.PI * 2); g.fill();
+      }
+    }
+  });
+}
+
+// Dinding silinder hologram: garis imbasan, cahaya di bawah dan nama bilik (diulang 3 kali di sekeliling).
+export function silinderNama(baris, warna, { ikon = '', redup = false } = {}, kecil = false) {
+  const w = kecil ? 1024 : 2048, h = kecil ? 256 : 512, u = h / 512;
+  return kanvas(w, h, (g) => {
+    const tegak = g.createLinearGradient(0, 0, 0, h);
+    tegak.addColorStop(0, rgbaHex(warna, 0.02)); tegak.addColorStop(0.55, rgbaHex(warna, redup ? 0.08 : 0.14)); tegak.addColorStop(1, rgbaHex(warna, redup ? 0.3 : 0.55));
+    g.fillStyle = tegak; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 6 * u) { g.fillStyle = rgbaHex('#ffffff', 0.05); g.fillRect(0, y, w, 2 * u); }
+    g.fillStyle = rgbaHex('#ffffff', 0.5); g.fillRect(0, h - 8 * u, w, 4 * u); g.fillRect(0, 6 * u, w, 2 * u);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let k = 0; k < 3; k++) {
+      const x = (k + 0.5) * (w / 3), lebar = w / 3 - 60 * u;
+      let px = 92 * u; g.font = `800 ${px}px ${FON}`;
+      while (px > 30 * u && g.measureText(baris[0]).width > lebar - (ikon ? 120 * u : 0)) { px -= 4 * u; g.font = `800 ${px}px ${FON}`; }
+      const lebarNama = g.measureText(baris[0]).width, anjak = ikon ? 55 * u : 0;
+      g.shadowColor = warna; g.shadowBlur = 24 * u; g.fillStyle = '#ffffff';
+      g.fillText(baris[0], x + anjak, h * 0.42);
+      if (ikon) { g.font = `${Math.round(84 * u)}px ${FON_EMOJI}`; g.fillText(ikon, x + anjak - lebarNama / 2 - 60 * u, h * 0.42); }
+      if (baris[1]) { g.font = `600 ${Math.round(50 * u)}px ${FON}`; g.fillStyle = redup ? '#cbd5e1' : '#e0f2fe'; g.shadowBlur = 12 * u; g.fillText(baris[1], x, h * 0.62); }
+      g.shadowBlur = 0;
+    }
+  }, { ulang: [1, 1] });
+}
+
 // Garis imbasan untuk hologram penyambut.
 export function imbasan() {
   return kanvas(8, 64, (g, w, h) => {
-    for (let y = 0; y < h; y++) { g.fillStyle = y % 4 < 2 ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.35)'; g.fillRect(0, y, w, 1); }
+    for (let y = 0; y < h; y++) { g.fillStyle = y % 4 < 2 ? 'rgbaHex(255,255,255,.95)' : 'rgbaHex(255,255,255,.35)'; g.fillRect(0, y, w, 1); }
   }, { ulang: [1, 6] });
 }
 
@@ -221,7 +289,7 @@ export function imbasan() {
 export function kunci(s) {
   return kanvas(s, s, (g) => {
     const u = s / 256;
-    g.fillStyle = 'rgba(40,4,8,.72)'; g.beginPath(); g.arc(128 * u, 100 * u, 84 * u, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgbaHex(40,4,8,.72)'; g.beginPath(); g.arc(128 * u, 100 * u, 84 * u, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#fecaca'; g.lineWidth = 12 * u;
     g.beginPath(); g.arc(128 * u, 88 * u, 26 * u, Math.PI, 0); g.lineTo(154 * u, 104 * u); g.moveTo(102 * u, 104 * u); g.lineTo(102 * u, 88 * u); g.stroke();
     g.fillStyle = '#ef4444'; g.fillRect(88 * u, 100 * u, 80 * u, 58 * u);

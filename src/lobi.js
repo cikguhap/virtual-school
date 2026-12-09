@@ -131,11 +131,11 @@ export function binaLobi(adegan, { rendah, kurangGerak, gabung }) {
   });
 
   // ---------- Papan nama besar di dinding utara (gaya papan "Selamat datang" Bilik Disiplin) ----------
-  const tSambut = T.papan(['Selamat datang ke', 'Sekolah Maya SMK Bugaya II'], { w: 1024, h: 300, saiz: [64, 86] }, rendah);
-  const sambut = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.52), new THREE.MeshStandardMaterial({ map: tSambut, emissive: '#ffffff', emissiveMap: tSambut, emissiveIntensity: 0.35, roughness: 0.6 }));
-  sambut.position.set(0, 4.75, -APOTEM + 0.42);
+  const tSambut = T.papan(['Selamat datang ke', 'Sekolah Maya SMK Bugaya II', 'Welcome to SMK Bugaya II Virtual School'], { w: 1024, h: 390, saiz: [60, 84, 50] }, rendah);
+  const sambut = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.98), new THREE.MeshStandardMaterial({ map: tSambut, emissive: '#ffffff', emissiveMap: tSambut, emissiveIntensity: 0.35, roughness: 0.6 }));
+  sambut.position.set(0, 4.55, -APOTEM + 0.42);
   adegan.add(sambut);
-  gabung.tambah(new THREE.BoxGeometry(5.34, 1.66, 0.03), std('#e0b252', { metalness: 0.6, roughness: 0.35 }), 0, 4.75, -APOTEM + 0.39);
+  gabung.tambah(new THREE.BoxGeometry(5.34, 2.12, 0.03), std('#e0b252', { metalness: 0.6, roughness: 0.35 }), 0, 4.55, -APOTEM + 0.39);
 
   // ---------- Tingkap dengan langsir (dinding sisi) ----------
   const tPemandangan = T.pemandangan();

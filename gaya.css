@@ -42,9 +42,6 @@ button { font: inherit; cursor: pointer; }
 #zum { position: fixed; z-index: 10; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
 #zum .btn { width: 48px; height: 48px; min-height: 0; padding: 0; font-size: 24px; }
 
-#gesaan { position: fixed; z-index: 11; left: 50%; transform: translateX(-50%); bottom: calc(82px + env(safe-area-inset-bottom)); width: max-content; max-width: 92vw; }
-#gesaan:hover { transform: translateX(-50%) translateY(-1px); }
-#gesaan:not([hidden]) ~ #bantuan, body:has(#gesaan:not([hidden])) #bantuan { opacity: 0; }
 
 #joystick { position: fixed; z-index: 10; left: 20px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: rgba(19,35,61,.28); border: 2px solid rgba(255,255,255,.7); touch-action: none; }
 #tombol { position: absolute; left: 34px; top: 34px; width: 48px; height: 48px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #0005; pointer-events: none; }
@@ -78,15 +75,16 @@ button { font: inherit; cursor: pointer; }
 #panel-butang button:first-child:not(.batal) { background: var(--emas); color: #1b1405; }
 
 /* Log masuk sekali (pautan induk) */
-#tabir-masuk { position: fixed; inset: 0; z-index: 40; background: rgba(8,14,26,.5); }
+#tabir-masuk { position: fixed; inset: 0; z-index: 70; background: rgba(8,14,26,.5); }
 #log-masuk { left: 50%; transform: translate(-50%, -50%); }
 .lm-mesej { margin: 0 0 6px; padding: 10px 12px; border-radius: 10px; background: #fdf6e3; border: 1px solid #f0d9a0; color: #5b4310; font-size: 13.5px; line-height: 1.45; }
 .lm-ralat { margin: 10px 0 0; color: #b91c1c; font-size: 13.5px; font-weight: 600; }
 .lm-hantar { width: 100%; margin-top: 16px; }
-body.perlu-masuk #bawah, body.perlu-masuk #joystick, body.perlu-masuk #zum, body.perlu-masuk #bantuan, body.perlu-masuk #gesaan { display: none !important; }
+body.perlu-masuk #bawah, body.perlu-masuk #joystick, body.perlu-masuk #zum, body.perlu-masuk #bantuan { display: none !important; }
+body.perlu-masuk #pemuatan > * { visibility: hidden; }
 
 /* Lapisan disembunyikan semasa jam/pemilih/pindah */
-body:not([data-mod="jalan"]) #joystick, body:not([data-mod="jalan"]) #bantuan, body:not([data-mod="jalan"]) #gesaan, body:not([data-mod="jalan"]) #zum { display: none !important; }
+body:not([data-mod="jalan"]) #joystick, body:not([data-mod="jalan"]) #bantuan, body:not([data-mod="jalan"]) #zum { display: none !important; }
 body:not([data-mod="jalan"]) #bawah { visibility: hidden; }
 
 /* ---------- Jam hi-tech ---------- */
@@ -118,6 +116,16 @@ body[data-mod="jam"] #kawalan-jam { display: flex; }
 #jam-senarai .kumpulan > div { display: flex; gap: 6px; margin-top: 4px; }
 #jam-menu button:focus-visible, #kawalan-jam button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #jam-tutup { padding: 6px 14px; font-size: .8rem; }
+/* Paparan portal pada muka jam: nama bilik, Masuk, Batal */
+#jam-menu.mod-portal #jam-tajuk, #jam-menu.mod-portal #jam-senarai, #jam-menu.mod-portal #jam-tutup { display: none; }
+#jam-portal { width: 100%; display: flex; flex-direction: column; align-items: center; }
+#jam-portal .jp-label { margin: 6px 0 2px; font-size: .75rem; letter-spacing: .3em; text-transform: uppercase; color: #9ff7ff; }
+#jam-menu #jp-nama { margin: 0; font-size: clamp(1.4rem, 5.2vmin, 2.1rem); letter-spacing: .02em; text-transform: none; color: #fff; text-shadow: 0 0 14px #5ef3ff; line-height: 1.15; }
+#jp-sub { margin: 6px 0 14px; color: #9ff7ff; font-size: .95rem; }
+#jp-butang { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+#jp-butang button { flex: 1 1 40%; min-height: 48px; font-size: 1rem; }
+#jp-butang button.utama { background: #0e5560; border-color: #5ef3ff; box-shadow: 0 0 18px #5ef3ffaa; color: #fff; font-weight: 800; }
+#jp-butang button:hover, #jam-senarai button:hover { filter: brightness(1.25); }
 @keyframes jam-muncul { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #jam-menu .jam-muka { animation: none; } .putar { animation-duration: 3s; } .btn { transition: none; } }
 /* Skrin tegak (telefon): muka jam menjadi bujur supaya semua bilik muat tanpa skrol tersembunyi */
@@ -138,7 +146,6 @@ body[data-mod="jam"] #kawalan-jam { display: flex; }
   #bantuan { bottom: auto; top: calc(64px + env(safe-area-inset-top)); font-size: 12px; }
   #joystick { bottom: calc(82px + env(safe-area-inset-bottom)); }
   #zum { top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); transform: none; }
-  #gesaan { bottom: calc(220px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 600px) { #pengguna { display: none; } #atas .kanan .btn { padding: 8px 10px; font-size: 13px; } #atas { gap: 8px; } }
 @media (max-width: 430px) { .jenama span { display: none; } #lokasi { display: none; } #atas .kanan { margin-left: auto; } #bawah .btn { min-width: 0; flex: 1; } }

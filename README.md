@@ -90,6 +90,16 @@ Semua URL semasa sudah diisi; tiada pemegang tempat.
 5. Pilih `main` dan `/ (root)`, kemudian tekan **Save**.
 6. Tunggu beberapa minit, kemudian buka https://cikguhap.github.io/virtual-school/
 
+## Portal warp hologram (lobi 2.1)
+
+- Perkara pertama di pautan induk ialah **log masuk (ID + kata laluan)**. Lobi 3D dimuat turun serentak dan dipaparkan selepas log masuk (`src/sesi-awal.js`).
+- Setiap bilik ialah **portal warp**: bulatan bercahaya di lantai, pusaran, silinder hologram bertulis nama bilik (`src/gerbang.js`).
+- **Berjalan ke dalam bulatan** portal: jam tangan diangkat dan dizum secara automatik, memaparkan nama bilik dengan butang **Masuk** dan **Batal**
+  (Matematik: Tingkatan 4 / Tingkatan 5; akan datang: Tutup sahaja). Enter = Masuk, Escape = Batal.
+  Selepas Batal, portal yang sama tidak dicetus semula sehingga pengguna melangkah keluar.
+- Gesaan "Masuk bilik (E)" telah dibuang. Menu jam (Q) masih boleh digunakan untuk memilih bilik dari mana-mana.
+- **Bunyi** (`src/bunyi.js`, Web Audio, tiada fail audio): dengung portal ikut jarak, masuk zon, jam diangkat, zum, tik butang, Masuk (warp), Batal.
+  Butang 🔊 / 🔇 di tepi kanan; pilihan disimpan dalam peranti.
 ## Pautan induk: log masuk sekali di lobi
 
 Semua pengguna bermula di https://cikguhap.github.io/virtual-school/ dan log masuk sekali melalui
@@ -119,13 +129,15 @@ akses sebenar dibuat oleh pelayan setiap bilik.
 | `src/main.js` | permulaan, gerakan, kamera, kualiti, mod jam/watak |
 | `src/dunia.js` | menghimpun lobi, gerbang dan meja peta; perlanggaran |
 | `src/lobi.js` | bilik gaya Bilik Disiplin: lantai putih, permaidani, dinding, siling, lampu, kaunter, sofa, pokok |
-| `src/gerbang.js` | gerbang portal, laluan LED, papan arah |
+| `src/gerbang.js` | portal warp hologram, laluan LED, papan arah |
 | `src/peta.js` | meja peta hologram |
 | `src/tekstur.js` | tekstur yang dilukis pada canvas (tiada fail imej) |
 | `src/avatar.js`, `src/watak.js` | avatar dan pemilih Watak |
 | `src/kawalan.js` | papan kekunci dan joystick |
 | `src/jam.js`, `src/hologram.js` | jam hi-tech dan kesan lenyap |
-| `src/ui.js` | gesaan dan panel |
+| `src/ui.js` | panel maklumat |
+| `src/sesi-awal.js` | log masuk sebelum lobi 3D, `?kembali=` |
+| `src/bunyi.js` | kesan bunyi |
 | `src/auth.js`, `src/identiti.js` | sesi Identiti, peranan, gerbang dibenarkan, sasaran `?kembali=` |
 | `src/masuk.js` | kad log masuk dan tukar kata laluan |
 | `src/pasang.js`, `sw.js`, `manifest.webmanifest`, `ikon/` | aplikasi Sekolah Maya (PWA) |
