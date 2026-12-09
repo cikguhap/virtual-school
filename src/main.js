@@ -55,7 +55,7 @@ export async function mula() {
   const kamera = new THREE.PerspectiveCamera(55, 1, 0.05, 100);
   adegan.add(kamera);                      // tangan dan jam ialah anak kamera
   const tegak = () => kamera.aspect < 1;
-  const fovJalan = () => (tegak() ? 70 : 55);
+  const fovJalan = () => (tegak() ? 80 : 55);
   const fovFP = () => (tegak() ? 78 : 62);
 
   const saiz = () => {
@@ -84,7 +84,10 @@ export async function mula() {
   // ---------- Kamera: pose orang ketiga, orang pertama dan pose rapat untuk hologram ----------
   const lihat = new THREE.Vector3();
   const pose = {
-    jalan(p) { return { pos: new THREE.Vector3(p.x, 4.6, p.z + 6.5), lihat: new THREE.Vector3(p.x, 1.4, p.z - 1.5), fov: fovJalan() }; },
+    // Skrin tegak: kamera lebih jauh dan tinggi supaya semua gerbang kelihatan (di bawah siling 6 m).
+    jalan(p) { return tegak()
+      ? { pos: new THREE.Vector3(p.x, 5.6, p.z + 11.5), lihat: new THREE.Vector3(p.x, 0.9, p.z - 3), fov: fovJalan() }
+      : { pos: new THREE.Vector3(p.x, 4.6, p.z + 6.5), lihat: new THREE.Vector3(p.x, 1.4, p.z - 1.5), fov: fovJalan() }; },
     fp(p) { return { pos: new THREE.Vector3(p.x, 1.62, p.z), lihat: new THREE.Vector3(p.x, 1.5, p.z - 6), fov: fovFP() }; },
     holo(p) { return { pos: new THREE.Vector3(p.x + 1.3, 2.3, p.z + 4), lihat: new THREE.Vector3(p.x, 1.05, p.z), fov: fovJalan() }; },
   };
@@ -198,7 +201,7 @@ export async function mula() {
   const ikut = (pelicin) => {
     const s = pose.jalan(avatar.objek.position);
     kamera.position.lerp(s.pos, pelicin);
-    lihat.set(kamera.position.x, 1.4, kamera.position.z - 8);
+    if (tegak()) lihat.set(kamera.position.x, 0.9, kamera.position.z - 14.5); else lihat.set(kamera.position.x, 1.4, kamera.position.z - 8);
     kamera.lookAt(lihat);
   };
   ikut(1);
