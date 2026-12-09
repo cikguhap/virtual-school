@@ -18,7 +18,7 @@ export function buatUI(peranan, bila_tutup) {
   function panel(tajuk, teks, tindakan) {
     el('panel-tajuk').textContent = tajuk;
     el('panel-teks').textContent = teks;
-    const senarai = [...tindakan, { nama: 'Batal', batal: true, buat: tutup }];
+    const senarai = [...tindakan, { nama: tindakan.length ? 'Batal' : 'Tutup', batal: true, buat: tutup }];
     el('panel-butang').replaceChildren(...senarai.map((t) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -62,6 +62,7 @@ export function buatUI(peranan, bila_tutup) {
     /** Dikemas kini selepas sesi Identiti disemak (hub tidak menunggu rangkaian untuk dimuatkan). */
     setPeranan(p) { peranan = p; },
     semak,
+    panel,
     terbuka: () => !tabir.hidden,
     tutup: () => { tabir.hidden = true; },
     dekat(pintu) {

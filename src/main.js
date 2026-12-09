@@ -5,7 +5,9 @@ import { buatKawalan } from './kawalan.js';
 import { buatUI } from './ui.js';
 import { buatJam } from './jam.js';
 import { buatHologram } from './hologram.js';
-import { dapatkanSesi, peranan } from './auth.js';
+import { profilTersimpan, adaToken, semakSesi, dibenarkan, cariSasaran, logKeluar } from './auth.js';
+import { mintaLogMasuk } from './masuk.js';
+import { sediaPasang } from './pasang.js';
 import { R, TINGGI } from './lobi.js';
 
 const LAJU = 4.5; // meter sesaat
@@ -16,7 +18,27 @@ const KURANG_GERAK = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export async function mula() {
   const jawapan = await fetch('config/rooms.json', { cache: 'no-cache' });
   if (!jawapan.ok) throw new Error('rooms.json tidak dapat dibaca');
-  const bilik = await jawapan.json();
+  const semua = await jawapan.json();
+
+  // ---------- Pautan induk: log masuk sekali di lobi ----------
+  // ?kembali=<bilik> : bilik yang meminta log masuk (pengawal.js); ?sebab=tamat|tiada-akses ; ?keluar=1 ;
+  // ?aplikasi-lama=<bilik> : aplikasi bilik lama yang dipasang. Token TIDAK pernah dalam URL.
+  const param0 = new URLSearchParams(location.search);
+  const idKembali = param0.get('kembali');
+  const kembali = cariSasaran(semua, idKembali);            // hanya alamat dalam rooms.json (tiada ubah hala terbuka)
+  const sebab = param0.get('sebab'), keluarTadi = param0.has('keluar'), appLama = param0.get('aplikasi-lama');
+  ['kembali', 'sebab', 'keluar', 'aplikasi-lama'].forEach((k) => param0.delete(k));
+  history.replaceState(null, '', location.pathname + (param0.toString() ? `?${param0}` : ''));
+
+  let profil = profilTersimpan();
+  if (!profil && adaToken()) { try { profil = await semakSesi(); } catch { profil = null; } }   // log masuk dari bilik (versi lama)
+  // Sudah log masuk dan bilik meminta log masuk: terus kembali ke bilik itu
+  if (profil && kembali && sebab !== 'tiada-akses' && dibenarkan(kembali.bilik, profil)) {
+    location.replace(kembali.url);
+    return;
+  }
+  // Gerbang mengikut peranan Identiti (murid, guru, pengawas, pentadbir) dan akses bilik
+  const bilik = semua.filter((b) => dibenarkan(b, profil));
 
   // Kualiti: ikut pilihan pengguna; jika tiada, rendah untuk peranti lemah
   let rendah = (localStorage.getItem('sekolah-maya-kualiti')
@@ -43,8 +65,8 @@ export async function mula() {
   adegan.add(avatar.objek);
 
   const kawalan = buatKawalan();
-  const ui = buatUI('murid', kawalan.set_semula);
-  dapatkanSesi().then((s) => { ui.setPeranan(peranan(s)); avatar.setSesi?.(s, peranan(s)); });
+  const ui = buatUI(profil?.peranan ?? 'murid', kawalan.set_semula);
+  if (profil) avatar.setSesi?.(profil, profil.peranan);
   addEventListener('pagehide', () => {
     const { x, z } = avatar.objek.position;
     sessionStorage.setItem(SIMPAN, JSON.stringify({ x, z }));
@@ -283,6 +305,39 @@ export async function mula() {
   if (param.has('jam')) {
     history.replaceState(null, '', location.pathname + (param.get('dari') ? `?dari=${encodeURIComponent(param.get('dari'))}` : ''));
     bukaJam(true);
+  }
+
+  // ---------- Sesi: kad log masuk, nama pengguna, log keluar, pasang aplikasi ----------
+  const pasang = sediaPasang(ui.panel);
+  const btnKeluar = document.getElementById('butang-keluar'), labelNama = document.getElementById('pengguna');
+  if (profil) {
+    labelNama.textContent = (profil.nama || profil.id).split(/\s+/).slice(0, 2).join(' ');
+    labelNama.title = `${profil.nama} (${profil.peranan})`;
+    labelNama.hidden = false; btnKeluar.hidden = false;
+    btnKeluar.addEventListener('click', async () => {
+      btnKeluar.disabled = true; btnKeluar.textContent = 'Log keluar…';
+      try { await logKeluar(); } finally { location.replace(`${location.pathname}?keluar=1`); }
+    });
+    if (sebab === 'tiada-akses' && kembali) {
+      ui.panel('Tiada akses', `Akaun anda (${profil.peranan}) tidak mempunyai akses ke ${kembali.nama}. Hubungi pentadbir Sekolah Maya jika ini satu kesilapan.`, []);
+    } else if (appLama) {
+      ui.panel('Sekolah Maya kini satu aplikasi', 'Aplikasi bilik lama tidak digunakan lagi. Pasang aplikasi Sekolah Maya dari lobi ini, kemudian buang aplikasi lama dari skrin utama.',
+        pasang.boleh() ? [{ nama: 'Pasang Sekolah Maya', buat: () => { ui.tutup(); pasang.pasang(); } }] : []);
+    }
+    // Semak sesi di latar belakang: tamat -> log masuk semula; peranan/akses berubah -> muat semula gerbang
+    semakSesi().then((p) => {
+      if (!p) { location.replace(`${location.pathname}?sebab=tamat`); return; }
+      if (p.peranan !== profil.peranan || JSON.stringify(p.bilik) !== JSON.stringify(profil.bilik)) location.reload();
+    }).catch(() => { /* luar talian: teruskan dengan profil tersimpan */ });
+  } else {
+    const mesej = keluarTadi ? 'Anda telah log keluar dari semua bilik.'
+      : sebab === 'tamat' ? 'Sesi anda telah tamat. Sila log masuk semula.'
+        : kembali ? `Log masuk untuk masuk ke ${kembali.nama}.`
+          : appLama ? 'Aplikasi bilik lama kini dibuka melalui Sekolah Maya. Log masuk di sini.' : '';
+    mintaLogMasuk(mesej).then((p) => {
+      if (kembali && dibenarkan(kembali.bilik, p)) location.replace(kembali.url);
+      else location.replace(location.pathname + (kembali ? `?kembali=${encodeURIComponent(idKembali)}&sebab=tiada-akses` : ''));
+    });
   }
 
   // Cangkuk ujian (tiada data peribadi)

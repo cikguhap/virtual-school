@@ -7,6 +7,7 @@
  *   semakSesi(token)          -> seperti biasa; jika tamat dan ada token Identiti, masuk semula secara automatik
  *   logKeluar(token)          -> keluar dari bilik ini DAN dari Identiti (semua bilik)
  * Jika token Identiti sudah ada (log masuk di bilik lain), borang log masuk dilangkau.
+ * Sejak lobi 2.0: log masuk berlaku di lobi (pengawal.js); log keluar di sini kembali ke lobi.
  */
 (function () {
   'use strict';
@@ -83,9 +84,13 @@
       var tk = tokenI(); buangI();
       try { sessionStorage.removeItem('identiti-ganti-' + BILIK); } catch (e) { /* abaikan */ }
       sebenar = {};
-      if (tk) I('logKeluar', [tk]).catch(function () {});
-      if (args[0] === AUTO || args[0] === TUKAR) return Promise.resolve({});
-      return hantar(window.API_URL, 'logKeluar', args).catch(function () { return {}; });
+      var keluarI = tk ? I('logKeluar', [tk]).catch(function () {}) : Promise.resolve();
+      var keluarB = (args[0] === AUTO || args[0] === TUKAR) ? Promise.resolve({}) : hantar(window.API_URL, 'logKeluar', args).catch(function () { return {}; });
+      // Sekolah Maya: log keluar di mana-mana bilik membawa pengguna kembali ke lobi (pautan induk)
+      return Promise.all([keluarI, keluarB]).then(function (h) {
+        setTimeout(function () { location.replace('https://cikguhap.github.io/virtual-school/?keluar=1'); }, 30);
+        return h[1];
+      });
     }
     return hantar(window.API_URL, fn, tukarGanti(args));
   }

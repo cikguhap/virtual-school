@@ -29,7 +29,8 @@ button { font: inherit; cursor: pointer; }
 .jenama { display: flex; flex-direction: column; line-height: 1.2; }
 .jenama b { font-size: 15px; } .jenama span { font-size: 12px; opacity: .8; }
 #lokasi { white-space: nowrap; margin: 0 auto; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; }
-#atas .kanan { display: flex; gap: 8px; }
+#atas .kanan { display: flex; gap: 8px; align-items: center; }
+#pengguna { font-size: 13px; font-weight: 700; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .92; }
 
 #bantuan { position: fixed; z-index: 10; left: 50%; transform: translateX(-50%); bottom: calc(82px + env(safe-area-inset-bottom)); background: rgba(10,18,32,.74); color: #fff; padding: 8px 14px; border-radius: 14px; font-size: 13px;
   max-width: min(640px, 92vw); text-align: center; pointer-events: none; transition: opacity .6s; }
@@ -75,6 +76,14 @@ button { font: inherit; cursor: pointer; }
 #panel-butang { display: grid; gap: 10px; }
 #panel-butang button { width: 100%; }
 #panel-butang button:first-child:not(.batal) { background: var(--emas); color: #1b1405; }
+
+/* Log masuk sekali (pautan induk) */
+#tabir-masuk { position: fixed; inset: 0; z-index: 40; background: rgba(8,14,26,.5); }
+#log-masuk { left: 50%; transform: translate(-50%, -50%); }
+.lm-mesej { margin: 0 0 6px; padding: 10px 12px; border-radius: 10px; background: #fdf6e3; border: 1px solid #f0d9a0; color: #5b4310; font-size: 13.5px; line-height: 1.45; }
+.lm-ralat { margin: 10px 0 0; color: #b91c1c; font-size: 13.5px; font-weight: 600; }
+.lm-hantar { width: 100%; margin-top: 16px; }
+body.perlu-masuk #bawah, body.perlu-masuk #joystick, body.perlu-masuk #zum, body.perlu-masuk #bantuan, body.perlu-masuk #gesaan { display: none !important; }
 
 /* Lapisan disembunyikan semasa jam/pemilih/pindah */
 body:not([data-mod="jalan"]) #joystick, body:not([data-mod="jalan"]) #bantuan, body:not([data-mod="jalan"]) #gesaan, body:not([data-mod="jalan"]) #zum { display: none !important; }
@@ -131,4 +140,5 @@ body[data-mod="jam"] #kawalan-jam { display: flex; }
   #zum { top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); transform: none; }
   #gesaan { bottom: calc(220px + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 600px) { #pengguna { display: none; } #atas .kanan .btn { padding: 8px 10px; font-size: 13px; } #atas { gap: 8px; } }
 @media (max-width: 430px) { .jenama span { display: none; } #lokasi { display: none; } #atas .kanan { margin-left: auto; } #bawah .btn { min-width: 0; flex: 1; } }

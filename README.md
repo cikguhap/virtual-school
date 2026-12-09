@@ -90,12 +90,27 @@ Semua URL semasa sudah diisi; tiada pemegang tempat.
 5. Pilih `main` dan `/ (root)`, kemudian tekan **Save**.
 6. Tunggu beberapa minit, kemudian buka https://cikguhap.github.io/virtual-school/
 
-## Akses terhad
+## Pautan induk: log masuk sekali di lobi
 
-Peranan semasa sentiasa "murid" (`src/auth.js`). Pintu `terhad` hanya memaparkan amaran
-dengan butang "Teruskan". **Ini bukan kawalan keselamatan**: repositori awam mendedahkan semua
-URL, jadi bilik terhad mesti mempunyai log masuk sendiri.
+Semua pengguna bermula di https://cikguhap.github.io/virtual-school/ dan log masuk sekali melalui
+pelayan Identiti. Token sesi disimpan dalam `localStorage` (kunci `sekolah-maya-identiti`) asal
+cikguhap.github.io, jadi dikongsi oleh semua bilik. Token **tidak pernah** diletakkan dalam URL.
 
+- **Bilik** (PBS, e-RPH, Disiplin, Matematik T4/T5) memuatkan `bilik/pengawal.js` dalam `<head>`.
+  Tiada sesi: ke lobi dengan `?kembali=<id>`; selepas log masuk, lobi menghantar semula ke bilik itu.
+  Sesi tamat: ke lobi (`?sebab=tamat`). Tiada akses ke bilik itu: lobi memaparkan "Tiada akses".
+- **Log keluar** di mana-mana bilik (atau di tab lain) membatalkan sesi Identiti dan kembali ke lobi (`?keluar=1`).
+- **Tiada gelung:** pengawal berhenti selepas 3 ubah hala dalam 60 saat dan memaparkan "Sesi bermasalah".
+  Luar talian tanpa sesi: mesej, bukan ubah hala.
+- **Aplikasi (PWA)** hanya boleh dipasang dari lobi (`manifest.webmanifest`, skop `/`). Bilik tidak lagi mempunyai
+  manifest. Aplikasi bilik lama yang dibuka dalam mod aplikasi diarahkan ke lobi (`?aplikasi-lama=<id>`).
+- **Gerbang ikut peranan** (`peranan-dibenarkan` dalam `config/rooms.json`): murid, guru, pengawas, pentadbir.
+  Bagi PBS, e-RPH dan Disiplin, akaun juga mesti mempunyai ID bilik itu dalam Sheet Identiti.
+  Pentadbir melihat semua gerbang, termasuk Portal Pentadbir.
+- Menampal repo bilik: `node alat/tampal-bilik.mjs <pbs|erph|disiplin|matematik-t4|matematik-t5> <folder repo>`.
+
+Semakan peranan di lobi hanya panduan paparan. Repositori awam mendedahkan semua URL; kawalan
+akses sebenar dibuat oleh pelayan setiap bilik.
 ## Fail
 
 | Fail | Fungsi |
@@ -103,7 +118,7 @@ URL, jadi bilik terhad mesti mempunyai log masuk sendiri.
 | `index.html`, `gaya.css` | antara muka |
 | `src/main.js` | permulaan, gerakan, kamera, kualiti, mod jam/watak |
 | `src/dunia.js` | menghimpun lobi, gerbang dan meja peta; perlanggaran |
-| `src/lobi.js` | atrium: lantai, dinding kaca, siling, dinding LED, kaunter, kerusi, pokok |
+| `src/lobi.js` | bilik gaya Bilik Disiplin: lantai putih, permaidani, dinding, siling, lampu, kaunter, sofa, pokok |
 | `src/gerbang.js` | gerbang portal, laluan LED, papan arah |
 | `src/peta.js` | meja peta hologram |
 | `src/tekstur.js` | tekstur yang dilukis pada canvas (tiada fail imej) |
@@ -111,5 +126,8 @@ URL, jadi bilik terhad mesti mempunyai log masuk sendiri.
 | `src/kawalan.js` | papan kekunci dan joystick |
 | `src/jam.js`, `src/hologram.js` | jam hi-tech dan kesan lenyap |
 | `src/ui.js` | gesaan dan panel |
-| `src/auth.js` | stub Fasa 2 |
+| `src/auth.js`, `src/identiti.js` | sesi Identiti, peranan, gerbang dibenarkan, sasaran `?kembali=` |
+| `src/masuk.js` | kad log masuk dan tukar kata laluan |
+| `src/pasang.js`, `sw.js`, `manifest.webmanifest`, `ikon/` | aplikasi Sekolah Maya (PWA) |
+| `bilik/pengawal.js`, `bilik/identiti-bilik.js` | disalin ke setiap repo bilik |
 | `src/realtime.js` | stub Fasa 3 (dimatikan) |

@@ -6,8 +6,22 @@
   <title>Sekolah Maya SMK Bugaya II</title>
   <meta name="theme-color" content="#13233d">
   <meta name="versi" content="2.0.0">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" href="ikon/favicon.png">
+  <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
   <link rel="stylesheet" href="gaya.css?v=2.0.0">
+  <script>
+    // Aplikasi Sekolah Maya (PWA): hanya lobi boleh dipasang. Bilik yang dibuka dari aplikasi ini mengenali tanda ini.
+    if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) {
+      try { sessionStorage.setItem('sekolah-maya-hub', '1'); } catch (e) { /* abaikan */ }
+    }
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__pasang = e; dispatchEvent(new Event('sekolah-maya-pasang')); });
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+  </script>
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -26,7 +40,10 @@
     <div class="jenama"><b>Sekolah Maya</b><span>SMK Bugaya II, Semporna</span></div>
     <span id="lokasi">Lobi</span>
     <div class="kanan">
+      <span id="pengguna" hidden></span>
+      <button id="butang-pasang" class="btn kecil" type="button" hidden>Pasang aplikasi</button>
       <button id="butang-kualiti" class="btn kecil" type="button">Kualiti: Tinggi</button>
+      <button id="butang-keluar" class="btn kecil" type="button" hidden>Log keluar</button>
     </div>
   </header>
 
@@ -91,6 +108,33 @@
       <p id="panel-teks" class="sek"></p>
       <div id="panel-butang"></div>
     </div>
+  </div>
+
+  <div id="tabir-masuk" hidden>
+    <section id="log-masuk" class="kad" role="dialog" aria-modal="true" aria-labelledby="lm-tajuk">
+      <div class="lencana">SM</div>
+      <h2 id="lm-tajuk">Log masuk Sekolah Maya</h2>
+      <p class="sek">Satu log masuk untuk semua bilik: PBS, e-RPH, Disiplin dan Modul Matematik.</p>
+      <p id="lm-mesej" class="lm-mesej" role="status" hidden></p>
+      <form id="lm-borang" novalidate>
+        <label for="lm-id">ID pengguna</label>
+        <input id="lm-id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="lm-kata">Kata laluan</label>
+        <input id="lm-kata" name="password" type="password" autocomplete="current-password" required>
+        <p id="lm-ralat" class="lm-ralat" role="alert" hidden></p>
+        <button class="btn utama lm-hantar" type="submit">Log masuk</button>
+      </form>
+      <form id="lm-tukar" novalidate hidden>
+        <p class="lm-mesej">Log masuk kali pertama: tetapkan kata laluan baharu anda (sekurang-kurangnya 8 aksara).</p>
+        <label for="lm-baru">Kata laluan baharu</label>
+        <input id="lm-baru" type="password" autocomplete="new-password">
+        <label for="lm-ulang">Ulang kata laluan baharu</label>
+        <input id="lm-ulang" type="password" autocomplete="new-password">
+        <p id="lm-ralat2" class="lm-ralat" role="alert" hidden></p>
+        <button class="btn utama lm-hantar" type="submit">Simpan dan masuk</button>
+      </form>
+      <p class="pratonton-nota">Lupa kata laluan? Hubungi pentadbir Sekolah Maya.</p>
+    </section>
   </div>
 
   <script type="module">
