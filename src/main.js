@@ -2,8 +2,12 @@ import * as THREE from 'three';
 import { binaDunia, DALAM } from './dunia.js';
 import { buatAvatar } from './avatar.js';
 import { buatKawalan } from './kawalan.js';
+import { buatUI } from './ui.js';
+import { dapatkanPeranan } from './auth.js';
 
 const LAJU = 4.5; // meter sesaat
+const JARAK_MASUK = 1.5;
+const SIMPAN = 'sekolah-maya-kedudukan';
 
 export async function mula() {
   const jawapan = await fetch('config/rooms.json', { cache: 'no-cache' });
@@ -20,13 +24,21 @@ export async function mula() {
   matahari.position.set(4, 10, 8);
   adegan.add(matahari);
 
-  const { lebar } = binaDunia(adegan, bilik);
+  const { lebar, pintu } = binaDunia(adegan, bilik);
   const avatar = buatAvatar();
-  avatar.objek.position.set(0, 0, 2);
+  // Kembali dari bilik: avatar muncul di tempat terakhir
+  const lama = JSON.parse(sessionStorage.getItem(SIMPAN) || 'null');
+  avatar.objek.position.set(lama?.x ?? 0, 0, lama?.z ?? 2);
   avatar.objek.rotation.y = Math.PI;
   adegan.add(avatar.objek);
 
   const kawalan = buatKawalan();
+  const ui = buatUI(await dapatkanPeranan(), kawalan.set_semula);
+  addEventListener('pageshow', ui.tutup);
+  addEventListener('pagehide', () => {
+    const { x, z } = avatar.objek.position;
+    sessionStorage.setItem(SIMPAN, JSON.stringify({ x, z }));
+  });
   const kamera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
 
   const saiz = () => {
@@ -52,7 +64,7 @@ export async function mula() {
   const jam = new THREE.Clock();
   pelukis.setAnimationLoop(() => {
     const dt = Math.min(jam.getDelta(), 0.05);
-    const a = kawalan.arah();
+    const a = ui.terbuka() ? { x: 0, z: 0 } : kawalan.arah();
     const p = avatar.objek.position;
     const kelajuan = Math.hypot(a.x, a.z);
     if (kelajuan > 0) {
@@ -61,6 +73,7 @@ export async function mula() {
       avatar.objek.rotation.y = Math.atan2(a.x, a.z);
     }
     avatar.animasi(dt, kelajuan);
+    ui.dekat(pintu.find((d) => Math.hypot(p.x - d.x, p.z - d.z) < JARAK_MASUK) ?? null);
     ikut(1 - Math.exp(-6 * dt));
     pelukis.render(adegan, kamera);
   });
