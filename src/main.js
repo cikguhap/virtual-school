@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { binaDunia } from './dunia.js';
+import { binaDunia, DALAM } from './dunia.js';
+import { buatAvatar } from './avatar.js';
+import { buatKawalan } from './kawalan.js';
+
+const LAJU = 4.5; // meter sesaat
 
 export async function mula() {
   const jawapan = await fetch('config/rooms.json', { cache: 'no-cache' });
@@ -16,19 +20,48 @@ export async function mula() {
   matahari.position.set(4, 10, 8);
   adegan.add(matahari);
 
-  binaDunia(adegan, bilik);
+  const { lebar } = binaDunia(adegan, bilik);
+  const avatar = buatAvatar();
+  avatar.objek.position.set(0, 0, 2);
+  avatar.objek.rotation.y = Math.PI;
+  adegan.add(avatar.objek);
 
+  const kawalan = buatKawalan();
   const kamera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
-  kamera.position.set(0, 5, 9);
-  kamera.lookAt(0, 1.5, -3);
 
   const saiz = () => {
     pelukis.setSize(innerWidth, innerHeight, false);
     kamera.aspect = innerWidth / innerHeight;
+    // Skrin tegak: besarkan sudut pandang supaya papan tanda muat
+    kamera.fov = kamera.aspect < 1 ? 70 : 55;
     kamera.updateProjectionMatrix();
   };
   addEventListener('resize', saiz);
   saiz();
 
-  pelukis.setAnimationLoop(() => pelukis.render(adegan, kamera));
+  const had = (v, m) => Math.max(-m, Math.min(m, v));
+  const sasaran = new THREE.Vector3();
+  const ikut = (pelicin) => {
+    const p = avatar.objek.position;
+    sasaran.set(p.x, 4.6, p.z + 6.5);
+    kamera.position.lerp(sasaran, pelicin);
+    kamera.lookAt(kamera.position.x, 1.4, kamera.position.z - 8);
+  };
+  ikut(1);
+
+  const jam = new THREE.Clock();
+  pelukis.setAnimationLoop(() => {
+    const dt = Math.min(jam.getDelta(), 0.05);
+    const a = kawalan.arah();
+    const p = avatar.objek.position;
+    const kelajuan = Math.hypot(a.x, a.z);
+    if (kelajuan > 0) {
+      p.x = had(p.x + a.x * LAJU * dt, lebar / 2 - 0.5);
+      p.z = had(p.z + a.z * LAJU * dt, DALAM / 2 - 0.5);
+      avatar.objek.rotation.y = Math.atan2(a.x, a.z);
+    }
+    avatar.animasi(dt, kelajuan);
+    ikut(1 - Math.exp(-6 * dt));
+    pelukis.render(adegan, kamera);
+  });
 }
