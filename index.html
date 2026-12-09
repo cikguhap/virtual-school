@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Sekolah Maya SMK Bugaya II</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="gaya.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="pemuatan">
+    <div class="putar"></div>
+    <h1>Sekolah Maya SMK Bugaya II</h1>
+    <p id="status-muat">Sedang memuatkan…</p>
+  </div>
+
+  <header>
+    <strong>Sekolah Maya SMK Bugaya II</strong>
+    <button id="butang-kualiti" type="button">Kualiti: Tinggi</button>
+  </header>
+
+  <p id="bantuan">Gerak: WASD / anak panah, atau joystick</p>
+  <button id="gesaan" type="button" hidden></button>
+  <div id="joystick" aria-label="Joystick"><div id="tombol"></div></div>
+
+  <div id="tabir" hidden>
+    <div id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tajuk">
+      <h2 id="panel-tajuk"></h2>
+      <p id="panel-teks"></p>
+      <div id="panel-butang"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    const status = document.getElementById('status-muat');
+    const lambat = setTimeout(() => {
+      status.textContent = 'Muatan mengambil masa. Semak sambungan Internet anda.';
+    }, 15000);
+    try {
+      const { mula } = await import('./src/main.js');
+      await mula();
+      document.getElementById('pemuatan').hidden = true;
+    } catch (ralat) {
+      console.error(ralat);
+      status.textContent = 'Gagal memuatkan. Semak sambungan Internet, kemudian muat semula halaman.';
+      document.querySelector('.putar').hidden = true;
+    }
+    clearTimeout(lambat);
+  </script>
+</body>
+</html>

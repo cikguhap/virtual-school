@@ -1,0 +1,29 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #bcd7f0; font-family: system-ui, sans-serif; color: #14233b; }
+body { touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+button { font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: 12px; padding: 12px 18px; }
+
+#pemuatan { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: #14233b; color: #fff; }
+#pemuatan h1 { font-size: 1.3rem; }
+.putar { width: 44px; height: 44px; border-radius: 50%; border: 5px solid #ffffff40; border-top-color: #fff; animation: putar 1s linear infinite; }
+@keyframes putar { to { transform: rotate(360deg); } }
+
+header { position: fixed; z-index: 2; top: env(safe-area-inset-top); left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; }
+header strong, #bantuan { background: #ffffffd9; border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
+#butang-kualiti { background: #ffffffd9; color: inherit; font-size: .85rem; padding: 8px 12px; white-space: nowrap; }
+#bantuan { position: fixed; z-index: 2; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 45vw; font-size: .75rem; }
+
+#gesaan { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(170px + env(safe-area-inset-bottom)); width: max-content; max-width: 92vw; background: #14233b; color: #fff; box-shadow: 0 4px 18px #0005; }
+
+#joystick { position: fixed; z-index: 3; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: #14233b33; border: 2px solid #fff9; touch-action: none; }
+#tombol { position: absolute; left: 34px; top: 34px; width: 48px; height: 48px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #0005; pointer-events: none; }
+
+#tabir { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 16px; background: #14233b99; }
+#panel { background: #fff; border-radius: 18px; padding: 22px; width: min(360px, 100%); max-height: 100%; overflow-y: auto; text-align: center; }
+#panel h2 { font-size: 1.2rem; margin-bottom: 8px; }
+#panel p { margin-bottom: 12px; line-height: 1.4; }
+#panel-butang { display: flex; flex-direction: column; gap: 10px; }
+#panel-butang button { background: #2f6fed; color: #fff; }
+#panel-butang button.batal { background: #e6e9ef; color: #14233b; }

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "pbs",
+    "nama": "Bilik PBS",
+    "url": "https://cikguhap.github.io/portal-pbs-smkb2/",
+    "jenis": "sedia-ada",
+    "warna": "#2f6fed",
+    "peranan-dibenarkan": ["murid", "guru", "pengawas"]
+  },
+  {
+    "id": "erph",
+    "nama": "Bilik e-RPH",
+    "url": "https://cikguhap.github.io/bilik-erph/",
+    "jenis": "sedia-ada",
+    "warna": "#1f9d6b",
+    "peranan-dibenarkan": ["murid", "guru", "pengawas"]
+  },
+  {
+    "id": "disiplin",
+    "nama": "Bilik Disiplin",
+    "url": "https://cikguhap.github.io/bilik-disiplin/",
+    "jenis": "terhad",
+    "warna": "#f28c28",
+    "peranan-dibenarkan": ["guru", "pengawas"]
+  },
+  {
+    "id": "matematik",
+    "nama": "Modul Matematik",
+    "url": "",
+    "jenis": "sedia-ada",
+    "warna": "#8b5cf6",
+    "peranan-dibenarkan": ["murid", "guru", "pengawas"],
+    "pilihan": [
+      { "nama": "Tingkatan 4", "url": "https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-4/" },
+      { "nama": "Tingkatan 5", "url": "https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-5/" }
+    ]
+  },
+  {
+    "id": "masa-nyata",
+    "nama": "Ruang Masa Nyata",
+    "url": "",
+    "jenis": "akan-datang",
+    "warna": "#8a93a3",
+    "peranan-dibenarkan": ["guru", "pengawas"]
+  }
+]
