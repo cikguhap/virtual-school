@@ -38,6 +38,18 @@ Edit `config/rooms.json` sahaja. Pintu disusun mengikut susunan dalam fail.
 Pisahkan setiap bilik dengan koma. Jika halaman memaparkan "Gagal memuatkan", biasanya ada
 koma atau tanda petik yang tertinggal.
 
+## Jam hi-tech (pindah bilik)
+
+- Tekan butang **Jam** (atau kekunci Q): paparan bertukar kepada orang pertama dengan jam di tangan.
+- Ketik jam (atau E / Enter): jam dizum dan senarai bilik dipaparkan. Senarai dibina daripada `config/rooms.json`.
+- Pilih bilik: paparan bertukar kepada orang ketiga, avatar lenyap bergaya hologram, kemudian bilik dibuka.
+- Pintu keluar dalam setiap bilik membuka hub dengan jam sudah di tangan:
+
+      https://cikguhap.github.io/virtual-school/?jam=1&dari=<id bilik>
+
+  `dari` ialah `id` bilik dalam `rooms.json` (contohnya `pbs`). Bilik itu ditanda "Anda baru dari sini".
+- Pengguna yang memilih "kurangkan gerakan" dalam tetapan peranti mendapat animasi yang lebih pendek.
+
 ## Mengganti URL
 
 Cari bilik itu dalam `config/rooms.json` dan tukar nilai `url` (atau `url` dalam `pilihan`).

@@ -19,10 +19,27 @@
 
   <header>
     <strong>Sekolah Maya SMK Bugaya II</strong>
-    <button id="butang-kualiti" type="button">Kualiti: Tinggi</button>
+    <div class="kanan">
+      <button id="butang-jam" type="button" title="Buka jam (Q)">Jam</button>
+      <button id="butang-kualiti" type="button">Kualiti: Tinggi</button>
+    </div>
   </header>
 
-  <p id="bantuan">Gerak: WASD / anak panah, atau joystick</p>
+  <p id="bantuan">Gerak: WASD / anak panah, atau joystick. Jam: Q</p>
+
+  <div id="kawalan-jam">
+    <button id="buka-jam" type="button">Ketik jam untuk memilih bilik</button>
+    <button id="kembali-jalan" type="button" class="kedua">Kembali berjalan</button>
+  </div>
+
+  <div id="jam-menu" role="dialog" aria-modal="true" aria-labelledby="jam-tajuk" hidden>
+    <div class="jam-muka">
+      <p id="jam-masa"></p>
+      <h2 id="jam-tajuk">Pilih bilik</h2>
+      <div id="jam-senarai"></div>
+      <button id="jam-tutup" type="button" class="kedua">Tutup jam</button>
+    </div>
+  </div>
   <button id="gesaan" type="button" hidden></button>
   <div id="joystick" aria-label="Joystick"><div id="tombol"></div></div>
 

@@ -27,3 +27,45 @@ header strong, #bantuan { background: #ffffffd9; border-radius: 10px; padding: 8
 #panel-butang { display: flex; flex-direction: column; gap: 10px; }
 #panel-butang button { background: #2f6fed; color: #fff; }
 #panel-butang button.batal { background: #e6e9ef; color: #14233b; }
+
+/* ---------- Jam hi-tech ---------- */
+header .kanan { display: flex; gap: 8px; }
+#butang-jam { background: #0b2533; color: #5ef3ff; font-size: .85rem; padding: 8px 14px; box-shadow: 0 0 0 2px #5ef3ff66 inset; }
+
+#kawalan-jam { position: fixed; z-index: 3; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: none; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px; }
+#kawalan-jam button, #jam-menu button { background: #04202bdd; color: #e8feff; border: 2px solid #5ef3ff; box-shadow: 0 0 14px #5ef3ff55; }
+#kawalan-jam button.kedua, #jam-menu button.kedua { background: #04202b99; border-color: #5ef3ff77; box-shadow: none; }
+body[data-mod="jam"] #kawalan-jam { display: flex; }
+body:not([data-mod="jalan"]) #joystick, body:not([data-mod="jalan"]) #bantuan, body:not([data-mod="jalan"]) #gesaan { display: none !important; }
+body:not([data-mod="jalan"]) #butang-jam { visibility: hidden; }
+
+#jam-menu { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 12px;
+  background: radial-gradient(circle, transparent 0 min(30vw, 30vh, 150px), #04121cd9 min(60vw, 60vh, 330px)); animation: jam-gelap .35s ease-out; }
+@keyframes jam-gelap { from { opacity: 0; } }
+#jam-menu .jam-muka {
+  --d: min(92vw, 90vh, 540px);
+  width: var(--d); height: var(--d); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(var(--d) * .1) calc(var(--d) * .12); text-align: center; color: #e8feff;
+  background: radial-gradient(circle, #06222ef2 58%, #04121cf7 70%),
+              repeating-linear-gradient(0deg, #5ef3ff10 0 2px, transparent 2px 5px);
+  border: 3px solid #5ef3ff; box-shadow: 0 0 40px #5ef3ff88, inset 0 0 40px #5ef3ff33;
+  animation: jam-muncul .35s ease-out;
+}
+#jam-masa { font: 700 1.6rem/1 system-ui, sans-serif; letter-spacing: .08em; color: #5ef3ff; text-shadow: 0 0 10px #5ef3ff; }
+#jam-menu h2 { font-size: .8rem; letter-spacing: .25em; text-transform: uppercase; margin: 6px 0 8px; color: #9ff7ff; }
+#jam-senarai { width: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 8px; }
+#jam-senarai button { width: 100%; padding: 8px 10px; font-size: .9rem; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+#jam-senarai small { font-weight: 400; font-size: .7rem; color: #9ff7ff; }
+#jam-senarai button.dari { border-style: dashed; }
+#jam-senarai button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+#jam-senarai .kumpulan { border: 1px solid #5ef3ff55; border-radius: 12px; padding: 6px; font-size: .8rem; }
+#jam-senarai .kumpulan > div { display: flex; gap: 6px; margin-top: 4px; }
+#jam-menu button:focus-visible, #kawalan-jam button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#jam-tutup { padding: 6px 14px; font-size: .8rem; }
+@keyframes jam-muncul { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #jam-menu .jam-muka { animation: none; } .putar { animation-duration: 3s; } }
+/* Skrin tegak (telefon): muka jam menjadi bujur supaya semua bilik muat tanpa skrol tersembunyi */
+@media (max-aspect-ratio: 1/1) {
+  #jam-menu .jam-muka { width: min(92vw, 400px); height: auto; max-height: 90vh; border-radius: 44px; padding: 24px 18px; }
+  #jam-senarai button { padding: 7px 10px; }
+}

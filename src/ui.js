@@ -32,22 +32,24 @@ export function buatUI(peranan, bila_tutup) {
     el('panel-butang').firstChild.focus();
   }
 
-  function masuk() {
-    if (!semasa || !tabir.hidden) return;
-    const b = semasa.bilik;
+  // Amaran bilik terhad (panduan paparan sahaja; kawalan sebenar oleh bilik itu sendiri).
+  function semak(b, teruskan) {
     if (b.jenis === 'akan-datang') return;
-
-    const teruskan = () => {
-      if (b.pilihan?.length) {
-        panel(b.nama, 'Pilih destinasi:', b.pilihan.map((p) => ({ nama: p.nama, buat: () => buka(p.url) })));
-      } else buka(b.url);
-    };
-
     const dibenarkan = b['peranan-dibenarkan']?.includes(peranan);
     if (b.jenis === 'terhad' && !dibenarkan) {
       panel('Akses terhad', `${b.nama} untuk ${b['peranan-dibenarkan'].join(' dan ')} sahaja.`,
-        [{ nama: 'Teruskan', buat: teruskan }]);
+        [{ nama: 'Teruskan', buat: () => { tabir.hidden = true; teruskan(); } }]);
     } else teruskan();
+  }
+
+  function masuk() {
+    if (!semasa || !tabir.hidden) return;
+    const b = semasa.bilik;
+    semak(b, () => {
+      if (b.pilihan?.length) {
+        panel(b.nama, 'Pilih destinasi:', b.pilihan.map((p) => ({ nama: p.nama, buat: () => buka(p.url) })));
+      } else buka(b.url);
+    });
   }
 
   gesaan.addEventListener('click', masuk);
@@ -57,6 +59,7 @@ export function buatUI(peranan, bila_tutup) {
   });
 
   return {
+    semak,
     terbuka: () => !tabir.hidden,
     tutup: () => { tabir.hidden = true; },
     dekat(pintu) {
