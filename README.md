@@ -1,6 +1,7 @@
-# Sekolah Maya SMK Bugaya II (Fasa 1)
+# Sekolah Maya SMK Bugaya II
 
-Hub 3D sebagai pintu masuk ke bilik-bilik sedia ada. Laman statik, tiada proses binaan.
+Lobi portal 3D (atrium berteknologi tinggi) sebagai pintu masuk ke bilik-bilik sedia ada.
+Laman statik, tiada proses binaan.
 Mod solo: tiada data dihantar keluar. Three.js 0.170.0 dimuat dari CDN jsDelivr,
 jadi Internet diperlukan.
 
@@ -14,7 +15,12 @@ Kemudian buka http://localhost:8080
 
 ## Menambah bilik
 
-Edit `config/rooms.json` sahaja. Pintu disusun mengikut susunan dalam fail.
+Edit `config/rooms.json` sahaja. Gerbang portal disusun separuh bulatan, dari kiri ke kanan
+mengikut susunan dalam fail; jaraknya dilaraskan sendiri mengikut bilangan bilik. Gerbang, laluan
+LED, pin pada meja peta dan papan arah semuanya dijana daripada fail ini.
+
+Ikon pada papan gerbang ditetapkan mengikut `id` dalam `src/gerbang.js` (`IKON`); bilik baharu
+tanpa ikon mendapat ikon pintu.
 
     {
       "id": "kaunseling",
@@ -30,8 +36,8 @@ Edit `config/rooms.json` sahaja. Pintu disusun mengikut susunan dalam fail.
 | `id` | nama pendek yang unik |
 | `nama` | teks pada papan tanda |
 | `url` | alamat bilik, mesti bermula `https://` |
-| `jenis` | `sedia-ada`, `terhad` atau `akan-datang` |
-| `warna` | warna pintu, contohnya `#2f6fed` |
+| `jenis` | `sedia-ada` (portal berpusar), `terhad` (imbasan merah, ikon kunci) atau `akan-datang` (panel tertutup) |
+| `warna` | warna gerbang dan laluan LED, contohnya `#2f6fed` |
 | `peranan-dibenarkan` | senarai peranan |
 | `pilihan` | (pilihan) senarai `{ "nama", "url" }` jika satu pintu mempunyai beberapa destinasi |
 
@@ -47,8 +53,23 @@ koma atau tanda petik yang tertinggal.
 
       https://cikguhap.github.io/virtual-school/?jam=1&dari=<id bilik>
 
-  `dari` ialah `id` bilik dalam `rooms.json` (contohnya `pbs`). Bilik itu ditanda "Anda baru dari sini".
+  `dari` ialah `id` bilik dalam `rooms.json` (contohnya `pbs`). Bilik itu ditanda "Anda baru dari sini"
+  dalam jam dan pada gerbangnya, dan avatar muncul di hadapan gerbang itu.
 - Pengguna yang memilih "kurangkan gerakan" dalam tetapan peranti mendapat animasi yang lebih pendek.
+
+## Watak
+
+Butang **Watak** membuka pemilih: murid/guru, jantina, rambut atau tudung, warna baju dan kulit.
+Pilihan disimpan dalam peranti sahaja (`localStorage`, kunci `sekolah-maya-watak`); tiada data dihantar.
+Avatar ialah `src/watak.js`, disalin daripada sumber Bilik PBS supaya rupanya sama.
+
+## Kualiti dan prestasi
+
+- Dua lampu sahaja; benda bercahaya menggunakan bahan tanpa pencahayaan. Geometri statik digabungkan
+  mengikut bahan (lebih kurang 100 draw call keseluruhan).
+- **Kualiti: Rendah**: tanpa bayang, tekstur separuh saiz, resolusi 0.75, tiada antialias. Dipilih sendiri
+  untuk peranti 4 teras atau kurang; pilihan pengguna disimpan.
+- "Kurangkan gerakan" dalam tetapan peranti menghentikan putaran portal, model peta dan hologram penyambut.
 
 ## Mengganti URL
 
@@ -80,9 +101,15 @@ URL, jadi bilik terhad mesti mempunyai log masuk sendiri.
 | Fail | Fungsi |
 |---|---|
 | `index.html`, `gaya.css` | antara muka |
-| `src/main.js` | permulaan, gerakan, kamera, kualiti |
-| `src/dunia.js` | lantai, dinding, pintu |
-| `src/avatar.js`, `src/kawalan.js` | watak dan kawalan |
+| `src/main.js` | permulaan, gerakan, kamera, kualiti, mod jam/watak |
+| `src/dunia.js` | menghimpun lobi, gerbang dan meja peta; perlanggaran |
+| `src/lobi.js` | atrium: lantai, dinding kaca, siling, dinding LED, kaunter, kerusi, pokok |
+| `src/gerbang.js` | gerbang portal, laluan LED, papan arah |
+| `src/peta.js` | meja peta hologram |
+| `src/tekstur.js` | tekstur yang dilukis pada canvas (tiada fail imej) |
+| `src/avatar.js`, `src/watak.js` | avatar dan pemilih Watak |
+| `src/kawalan.js` | papan kekunci dan joystick |
+| `src/jam.js`, `src/hologram.js` | jam hi-tech dan kesan lenyap |
 | `src/ui.js` | gesaan dan panel |
 | `src/auth.js` | stub Fasa 2 |
 | `src/realtime.js` | stub Fasa 3 (dimatikan) |
