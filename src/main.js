@@ -14,7 +14,10 @@ export async function mula() {
   if (!jawapan.ok) throw new Error('rooms.json tidak dapat dibaca');
   const bilik = await jawapan.json();
 
-  const pelukis = new THREE.WebGLRenderer({ antialias: true });
+  // Kualiti: ikut pilihan pengguna; jika tiada, rendah untuk peranti lemah
+  let rendah = (localStorage.getItem('sekolah-maya-kualiti')
+    ?? ((navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4) ? 'rendah' : 'tinggi')) === 'rendah';
+  const pelukis = new THREE.WebGLRenderer({ antialias: !rendah, powerPreference: 'low-power' });
   document.body.prepend(pelukis.domElement);
 
   const adegan = new THREE.Scene();
@@ -23,6 +26,9 @@ export async function mula() {
   const matahari = new THREE.DirectionalLight('#ffffff', 1.2);
   matahari.position.set(4, 10, 8);
   adegan.add(matahari);
+
+  matahari.shadow.mapSize.set(1024, 1024);
+  Object.assign(matahari.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
 
   const { lebar, pintu } = binaDunia(adegan, bilik);
   const avatar = buatAvatar();
@@ -49,7 +55,22 @@ export async function mula() {
     kamera.updateProjectionMatrix();
   };
   addEventListener('resize', saiz);
-  saiz();
+
+  const butang = document.getElementById('butang-kualiti');
+  const gunaKualiti = () => {
+    pelukis.setPixelRatio(rendah ? 0.75 : Math.min(devicePixelRatio, 1.5));
+    pelukis.shadowMap.enabled = !rendah;
+    matahari.castShadow = !rendah;
+    butang.textContent = `Kualiti: ${rendah ? 'Rendah' : 'Tinggi'}`;
+    saiz();
+  };
+  butang.addEventListener('click', () => {
+    rendah = !rendah;
+    localStorage.setItem('sekolah-maya-kualiti', rendah ? 'rendah' : 'tinggi');
+    gunaKualiti();
+    butang.blur();
+  });
+  gunaKualiti();
 
   const had = (v, m) => Math.max(-m, Math.min(m, v));
   const sasaran = new THREE.Vector3();
