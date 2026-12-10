@@ -179,3 +179,19 @@ akses sebenar dibuat oleh pelayan setiap bilik.
 | `src/pasang.js`, `sw.js`, `manifest.webmanifest`, `ikon/` | aplikasi Sekolah Maya (PWA) |
 | `bilik/pengawal.js`, `bilik/identiti-bilik.js` | disalin ke setiap repo bilik |
 | `src/realtime.js` | stub Fasa 3 (dimatikan) |
+
+## Lobi 2.4: muzik latar, robot e-HAP, peta 3D hologram
+
+- **Muzik latar** (`src/muzik.js`): gubahan asal Sekolah Maya, dijana terus dengan Web Audio (tiada fail lagu, bebas
+  hak cipta). Ambien D major 76 BPM: pad, arpeggio bergema, bes, loceng; kitaran 8 bar berselang bahagian A/B dengan
+  corak berbiji. Ikut butang bunyi (hidup / perlahan / senyap), bermula selepas sentuhan pertama, berhenti apabila tab
+  disembunyikan, dan menurun perlahan (1.2 s) apabila masuk bilik melalui portal atau peta.
+- **e-HAP** (`src/ehap.js`, jawapan dalam `src/ehap-ilmu.js`): robot terapung (rupa e-HAP Bilik PBS) meronda di
+  bulatan 4.3 m sekeliling meja peta, berhenti jika pengguna di hadapannya. Tekan robot: panel sembang dengan salam,
+  8 butang soalan lazim dan kotak tanya kata kunci. Jawapan akses ikut peranan pengguna. Tiada perkhidmatan AI luar;
+  kemas kini `ehap-ilmu.js` apabila bilik atau peraturan berubah.
+- **Peta 3D hologram** (`src/peta.js`): model kecil setiap bilik (PBS: rak fail, e-RPH: skrin hologram, Disiplin
+  bersambung Bilik Pengawas, Matematik: blok T4 dan T5, Ruang Masa Nyata: kubah, Portal Pentadbir: menara), disusun
+  mengikut urutan gerbang di sekeliling teras "Lobi" dengan laluan cahaya beranimasi; titik kuning = kedudukan anda.
+  Tekan model untuk masuk (serlah + kesan lenyap hologram). Bilik akan datang kelabu pudar ("Akan datang").
+  Isian, garis dan laluan masing-masing satu draw call.

@@ -12,6 +12,7 @@ export function buatKawalan() {
   const tombol = document.getElementById('tombol');
 
   addEventListener('keydown', (e) => {
+    if (e.target.closest?.('input, textarea, [contenteditable]')) return;   // menaip (cth. soalan e-HAP)
     if (KEKUNCI[e.code]) { ditekan.add(e.code); e.preventDefault(); }
   });
   addEventListener('keyup', (e) => ditekan.delete(e.code));

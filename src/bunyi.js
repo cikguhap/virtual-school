@@ -17,6 +17,10 @@ function bacaMod() {
 }
 let mod = bacaMod();
 let ctx = null, induk = null, dengung = null, hingarBuf = null;
+// Pendengar yang menunggu audio dibuka (muzik latar): dipanggil sekali apabila AudioContext berjalan
+const pendengar = [];
+function maklum() { if (ctx && ctx.state === 'running') for (const f of pendengar.splice(0)) f(ctx, induk); }
+export function bilaAudioSedia(f) { pendengar.push(f); maklum(); }
 
 function sedia() {
   if (!ctx) {
@@ -24,8 +28,9 @@ function sedia() {
     if (!AC) return null;
     ctx = new AC();
     induk = ctx.createGain(); induk.gain.value = KUAT[mod]; induk.connect(ctx.destination);
+    ctx.addEventListener?.('statechange', maklum);
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state === 'suspended') ctx.resume().then(maklum, () => {}); else maklum();
   return ctx;
 }
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, sedia, { capture: true, passive: true });
@@ -55,7 +60,7 @@ function desir(f0, f1, ms, { vol = 0.2, lewat = 0, q = 1.2, jenis = 'bandpass', 
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.max(0.003, d * serang)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
   s.connect(f).connect(g).connect(induk); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02);
 }
-const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
+export const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
 export const bunyi = {
   // ---------- Portal dan jam ----------

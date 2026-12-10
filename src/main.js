@@ -10,6 +10,8 @@ import { bunyi, NAMA_MOD, IKON_MOD } from './bunyi.js';
 import { JEJARI } from './gerbang.js';
 import { sediaPasang } from './pasang.js';
 import { R, TINGGI } from './lobi.js';
+import { muzik } from './muzik.js';
+import { buatEhap } from './ehap.js';
 
 const LAJU = 4.5; // meter sesaat
 const JARAK_PORTAL = JEJARI * 0.9;   // memijak bulatan portal membuka jam
@@ -168,6 +170,7 @@ export async function mula(sesi) {
     if (mod !== 'menu') return;
     setMod('pindah');
     bunyi.masuk();
+    muzik.pudar();
     jam.tutupMenu();
     await animasi(masaGerak(300), (t) => { jam.zum = 1 - t; });
     const dari = { ...semasa(), fov: fovFP() }, ke = pose.holo(avatar.objek.position);
@@ -177,6 +180,56 @@ export async function mula(sesi) {
     bunyi.lenyap();
     await hologram.lenyap(animasi);
     location.assign(url);
+  }
+
+  // ---------- Peta hologram: tekan model bilik -> serlah -> kesan lenyap hologram -> bilik ----------
+  async function masukPeta(s) {
+    if (mod !== 'jalan' || ui.terbuka()) return;
+    if (s.pudar || !s.url) {
+      bunyi.kunci(); dunia.peta.serlah(s);
+      ui.panel(s.nama, 'Akan datang. Bilik ini sedang dibina.', []);
+      return;
+    }
+    setMod('pindah');
+    kawalan.set_semula();
+    bunyi.pilih();
+    await dunia.peta.serlah(s);
+    bunyi.masuk();
+    muzik.pudar();
+    const dari = semasa(), ke = pose.holo(avatar.objek.position);
+    avatar.objek.rotation.y = hadapKamera();
+    await animasi(masaGerak(800), (t) => letakKamera(dari, ke, t));
+    bunyi.lenyap();
+    await hologram.lenyap(animasi);
+    location.assign(s.url);
+  }
+
+  // ---------- e-HAP: robot pembantu yang meronda; tekan untuk berbual ----------
+  const ehap = buatEhap(adegan, {
+    profil,
+    versi: document.querySelector('meta[name="versi"]')?.content || '',
+    kurangGerak: KURANG_GERAK,
+    buka: () => { setMod('ehap'); kawalan.set_semula(); },
+    tutup: () => { if (mod === 'ehap') setMod('jalan'); },
+  });
+  dunia.halangan.push(ehap.halangan);
+
+  // Tekan (bukan seret) pada kanvas: e-HAP atau model bilik pada peta
+  const pemancar = new THREE.Raycaster();
+  const sasaranTekan = () => [ehap.sasaran, ...dunia.peta.sasaran.map((s) => s.objek)];
+  function kenaTekan(x, y) {
+    pemancar.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), kamera);
+    const kena = pemancar.intersectObjects(sasaranTekan(), false);
+    if (!kena.length) return null;
+    // e-HAP diutamakan: kotak tekan peta (tidak kelihatan, sengaja besar) tidak boleh menghalang robot di belakangnya
+    if (kena.some((h) => h.object === ehap.sasaran)) return { ehap: true };
+    return dunia.peta.sasaran.find((s) => s.objek === kena[0].object) || null;
+  }
+  function ketik(x, y) {
+    if (mod !== 'jalan' || ui.terbuka()) return;
+    const k = kenaTekan(x, y);
+    if (!k) return;
+    if (k.ehap) ehap.buka(); else masukPeta(k);
   }
 
   // ---------- Portal warp: memijak bulatan -> jam tangan dizum automatik -> nama bilik, Masuk, Batal ----------
@@ -233,13 +286,22 @@ export async function mula(sesi) {
   const jari = new Map();
   let cubitAwal = 0, zumAwal = 1;
   const kanvas = pelukis.domElement;
+  let tekan = null;   // calon "tekan": satu jari, bergerak < 10 px, < 600 ms
   kanvas.addEventListener('pointerdown', (e) => {
     if (mod !== 'jalan' && mod !== 'watak') return;
+    tekan = mod === 'jalan' && jari.size === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : null;
     jari.set(e.pointerId, { x: e.clientX, y: e.clientY });
     kanvas.setPointerCapture?.(e.pointerId);
     if (jari.size === 2) { const [a, b] = [...jari.values()]; cubitAwal = Math.hypot(a.x - b.x, a.y - b.y); zumAwal = orbit.zum; }
   });
+  let masaTuding = 0;
   kanvas.addEventListener('pointermove', (e) => {
+    if (tekan && (e.pointerId !== tekan.id || Math.hypot(e.clientX - tekan.x, e.clientY - tekan.y) > 10)) tekan = null;
+    // Tetikus: kursor tangan di atas e-HAP / model bilik
+    if (e.pointerType === 'mouse' && !e.buttons && mod === 'jalan') {
+      const kini = performance.now();
+      if (kini - masaTuding > 90) { masaTuding = kini; kanvas.style.cursor = kenaTekan(e.clientX, e.clientY) ? 'pointer' : ''; }
+    }
     const lama = jari.get(e.pointerId);
     if (!lama) return;
     const dx = e.clientX - lama.x, dy = e.clientY - lama.y;
@@ -254,7 +316,11 @@ export async function mula(sesi) {
     orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * 0.004, 0.06, 0.95);
   });
   const lepasJari = (e) => { jari.delete(e.pointerId); if (jari.size < 2) cubitAwal = 0; };
-  kanvas.addEventListener('pointerup', lepasJari);
+  kanvas.addEventListener('pointerup', (e) => {
+    const t = tekan; tekan = null;
+    lepasJari(e);
+    if (t && t.id === e.pointerId && performance.now() - t.t < 600) ketik(e.clientX, e.clientY);
+  });
   kanvas.addEventListener('pointercancel', lepasJari);
   kanvas.addEventListener('wheel', (e) => { if (mod === 'jalan') orbit.zum = hadZum(orbit.zum + Math.sign(e.deltaY) * 0.1); }, { passive: true });
   document.getElementById('zum-masuk').addEventListener('click', (e) => { e.currentTarget.blur(); orbit.zum = hadZum(orbit.zum - 0.15); });
@@ -322,8 +388,15 @@ export async function mula(sesi) {
       if (p.peranan !== profil.peranan || JSON.stringify(p.bilik) !== JSON.stringify(profil.bilik)) location.reload();
     }).catch(() => { /* luar talian: teruskan dengan profil tersimpan */ });
   }
+  muzik.mula();
+
   // Cangkuk ujian (tiada data peribadi)
+  const keSkrin = (v) => { v.project(kamera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, depan: v.z < 1 }; };
   window.__hub = {
+    muzik: () => muzik.keadaan(),
+    ehap: () => ({ terbuka: ehap.terbuka(), dx: ehap.kedudukan.x, dz: ehap.kedudukan.z, ...keSkrin(ehap.sasaran.getWorldPosition(new THREE.Vector3())) }),
+    peta: () => dunia.peta.sasaran.map((s) => ({ id: s.id, nama: s.nama, pudar: s.pudar, url: s.url, ...keSkrin(s.objek.getWorldPosition(new THREE.Vector3())) })),
+    kena: (x, y) => { const k = kenaTekan(x, y); return k ? (k.ehap ? 'ehap' : k.id) : null; },
     mod: () => mod,
     portal: () => (mod === 'menu' && document.getElementById('jam-menu').classList.contains('mod-portal') ? document.getElementById('jp-nama').textContent : null),
     lukisan: () => ({ panggilan: pelukis.info.render.calls, segi3: pelukis.info.render.triangles }),
@@ -377,7 +450,8 @@ export async function mula(sesi) {
       if (t >= 1) { tween.splice(i, 1); w.siap(); }
     }
     jam.kemas(dt);
-    dunia.kemas(dt);
+    ehap.kemas(dt, p);
+    dunia.kemas(dt, p);
     pelukis.render(adegan, kamera);
   });
 }

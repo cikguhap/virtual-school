@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>Sekolah Maya SMK Bugaya II</title>
   <meta name="theme-color" content="#13233d">
-  <meta name="versi" content="2.3.0">
+  <meta name="versi" content="2.4.0">
   <link rel="icon" type="image/png" href="ikon/favicon.png">
   <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
-  <link rel="stylesheet" href="gaya.css?v=2.3.0">
+  <link rel="stylesheet" href="gaya.css?v=2.4.0">
   <script>
     // Aplikasi Sekolah Maya (PWA): hanya lobi boleh dipasang. Bilik yang dibuka dari aplikasi ini mengenali tanda ini.
     if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) {
@@ -100,6 +100,20 @@
         <button id="wk-simpan" class="btn utama" type="submit">Simpan watak</button>
       </div>
       <p class="pratonton-nota">Seret watak untuk melihatnya dari sudut lain. Disimpan dalam peranti ini sahaja.</p>
+    </form>
+  </section>
+
+  <section id="ehap" role="dialog" aria-modal="false" aria-labelledby="ehap-tajuk" hidden>
+    <header>
+      <div class="eh-ikon" aria-hidden="true">eH</div>
+      <div class="eh-nama"><h2 id="ehap-tajuk">e-HAP</h2><p>Robot pembantu Sekolah Maya</p></div>
+      <button id="ehap-tutup" type="button" aria-label="Tutup sembang e-HAP">✕</button>
+    </header>
+    <div id="ehap-log" aria-live="polite"></div>
+    <div id="ehap-lazim" aria-label="Soalan lazim"></div>
+    <form id="ehap-borang" autocomplete="off">
+      <input id="ehap-input" type="text" maxlength="160" placeholder="Taip soalan, cth: bunyi tiada" aria-label="Soalan untuk e-HAP" enterkeyhint="send">
+      <button type="submit" class="btn utama">Tanya</button>
     </form>
   </section>
 

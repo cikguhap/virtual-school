@@ -10,7 +10,7 @@ export function binaDunia(adegan, bilik, { rendah = false, kecil = rendah, kuran
   const gabung = buatPenggabung();
   const lobi = binaLobi(adegan, { rendah, kecil, kurangGerak, gabung });
   const gerbang = binaGerbang(adegan, bilik, { rendah, kecil, kurangGerak, gabung, dari });
-  const peta = binaPeta(adegan, gerbang.pintu, { kurangGerak, gabung });
+  const peta = binaPeta(adegan, gerbang.pintu, { kurangGerak, gabung, kecil });
   gabung.bina(adegan);
   const halangan = [...lobi.halangan, ...gerbang.halangan, ...peta.halangan];
 
@@ -20,6 +20,8 @@ export function binaDunia(adegan, bilik, { rendah = false, kecil = rendah, kuran
 
   return {
     pintu: gerbang.pintu,
+    peta,
+    halangan,   // boleh ditambah halangan bergerak (cth. robot e-HAP)
     lampu: lobi.lampu,
     mula,
     // Gerakkan p sebanyak (dx, dz) dengan perlanggaran terhadap dinding dan perabot.
@@ -33,6 +35,6 @@ export function binaDunia(adegan, bilik, { rendah = false, kecil = rendah, kuran
       }
       p.x = x; p.z = z;
     },
-    kemas(dt) { lobi.kemas(dt); gerbang.kemas(dt); peta.kemas(dt); },
+    kemas(dt, pos) { lobi.kemas(dt); gerbang.kemas(dt); peta.kemas(dt, pos); },
   };
 }
