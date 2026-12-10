@@ -6,7 +6,7 @@
 |---|---|---|
 | 1 | Item 1, 2, 3, 8, 9 (akses rak PBS, buang Jam, kualiti, kembali ke lobi, notis "MAAF, TIADA AKSES") | Siap, disahkan ("sah") dan di-commit |
 | 2 | Item 4, 5, 6 (muzik latar, robot e-HAP, peta 3D hologram) | Siap, disahkan ("sah") dan di-commit |
-| 3 | Item 7 (Aksi untuk semua peranan, Sembang untuk guru sahaja) | Kod siap dan di-commit atas permintaan pengguna. **Belum disahkan ("sah")**. Pelayan dan Firebase belum dipasang. |
+| 3 | Item 7 (Aksi untuk semua peranan, Sembang untuk guru sahaja) | Kod siap, diuji (semua lulus) dan di-commit. **Belum disahkan ("sah")**. Pelayan dan Firebase belum dipasang. |
 | 4 | Item 10 (subjek e-RPH ikut guru) | Belum bermula; pelan perlu dihantar dahulu |
 
 Tiada apa-apa yang sudah di-push ke GitHub atau dipasang (deploy).
@@ -49,43 +49,50 @@ Semua fail berikut berada dalam `Documents/sekolah-maya-muat-naik/pelayan-2.5/`:
 - `PANDUAN-SEMBANG.md`: langkah untuk pengguna (jana kunci, tampal dalam menu 6, terbitkan peraturan).
 - `uji/simulasi25.js` dan `uji/uji-token.js`.
 
-## Keputusan ujian
+## Keputusan ujian (larian akhir, 10 Disember 2026)
 
 | Ujian | Keputusan |
 |---|---|
-| `uji-token.js` (Identiti) | 30/30 lulus |
+| `uji-token.js` (Identiti, tokenFirebase) | 30/30 lulus |
 | Peraturan Firebase (targaryen, peraturan sebenar) | 41/41 lulus |
-| Ujian pelayar, 5 peranan × PC dan telefon (390px) | 620 lulus, 8 gagal pada larian pertama |
+| Fasa 3, pelayar, 5 peranan × PC dan telefon (390px) | 636/636 lulus (PC 328, telefon 308) |
+| Regresi Fasa 1 | 252/252 lulus |
+| Regresi Fasa 2 | Semua lulus selepas ujian dibetulkan (lihat bawah) |
 
-Ujian pelayar menggunakan halaman sebenar, pelayan Apps Script yang disimulasi dan Firebase yang disimulasi dengan peraturan sebenar.
+Ujian Fasa 3 menggunakan halaman sebenar, pelayan Apps Script yang disimulasi dan Firebase yang disimulasi dengan peraturan sebenar. Token disahkan dengan kunci awam simulasi.
 
-- **Pentadbir, guru dan guru disiplin**: semua lulus pada PC dan telefon. Ini meliputi Aksi di lobi dan bilik, serta Sembang di lobi, PBS, e-RPH dan Disiplin, dengan label bilik dan mesej guru lain kelihatan.
-- **Pengawas dan murid**: Aksi lulus. Tiada butang Sembang dan tiada mesej dimuatkan. Pelayan Identiti menolak token, dan Firebase menolak bacaan dan tulisan.
-- **8 kegagalan pada larian pertama**: semuanya berpunca daripada skrip ujian, bukan laman.
-  - Satu semakan menghantar tuntutan palsu terus ke simulator. Semakan ini sudah dibuang.
-  - Ujian "profil dipalsukan" dijalankan di lobi, tetapi lobi memuat semula halaman dan membetulkan profil sendiri. Ujian ini sudah dipindahkan ke Bilik PBS.
-- **Larian ulang untuk pengawas dan murid** (dihentikan atas permintaan pengguna, iaitu sebelum langkah terakhir murid/telefon selesai):
-  - Semua semakan pintasan lulus. Dengan profil palsu "guru", butang muncul tetapi pelayan menolak dengan mesej "Sembang hanya untuk guru…", tiada mesej dibaca dan log Firebase tidak mencatat sebarang operasi yang berjaya.
-  - Dua kegagalan baharu yang tidak muncul pada larian pertama, berkemungkinan disebabkan kedudukan avatar:
-    - pengawas/PC: "lari lebih laju" mencatat 1.22 m berbanding 0.90 m, sedangkan ujian menjangkakan nisbah 1.4×. Avatar mungkin terlanggar dinding atau perabot.
-    - pengawas/telefon: "berjalan = bangun dari sofa" gagal.
+- **Guru, guru disiplin dan pentadbir**: Aksi berfungsi di lobi dan semua bilik. Sembang berfungsi di lobi, PBS, e-RPH dan Disiplin, dengan label bilik, dan mesej guru lain kelihatan.
+- **Pengawas dan murid**: Aksi berfungsi. Tiada butang Sembang dan tiada mesej dimuatkan. Identiti menolak token dengan `TIADA_AKSES`, dan Firebase menolak bacaan dan tulisan.
+- **Profil dipalsukan kepada guru**:
+  - Di lobi, halaman dimuat semula dan profil sebenar dipulihkan.
+  - Di Bilik PBS, butang muncul, tetapi pelayan menolak dengan mesej "Sembang hanya untuk guru…", tiada mesej dibaca dan tiada operasi Firebase berjaya.
 
-   Kedua-duanya perlu disiasat.
+### Pembetulan selepas commit pertama
 
-Tangkapan skrin ada dalam `Documents/sekolah-maya-muat-naik/tangkapan-fasa3/`. Skrip ujian ada dalam folder scratchpad sesi (`f1/uji-fasa3.js`, `f1/rangka25.js`); folder ini boleh dipadam oleh sistem.
+- **Pepijat laman (`src/main.js`)**: sebelum ini, avatar boleh digerakkan semasa animasi berjalan ke sofa tanpa bangun. Kini tiada gerakan semasa animasi itu.
+- **Skrip ujian**:
+  - Ujian lari kini bermula dari kedudukan tetap.
+  - Ujian pintasan dipindahkan ke Bilik PBS.
+  - Semakan Fasa 2 yang menjangka versi 2.4.0 dikemas kini kepada 2.5.0.
+
+### Regresi Fasa 2
+
+- **Larian penuh**: 216 lulus dan 9 gagal.
+  - 7 kegagalan e-HAP berlaku kerana ujian menjangka teks "Versi lobi semasa: 2.4.0". Jangkaan ini dikemas kini kepada 2.5.0.
+  - 2 lagi kegagalan ialah masa tamat log masuk untuk rahim (telefon). Larian terhenti di situ, jadi ashira dan aiman (telefon) belum diuji.
+- **Larian ulang** untuk rahim, ashira dan aiman (telefon): 93 lulus, 0 gagal.
+
+Tangkapan skrin ada dalam `Documents/sekolah-maya-muat-naik/tangkapan-fasa3/` dan sudah disemak secara visual, termasuk pada telefon. Skrip ujian (`f1/uji-fasa3.js`, `f1/rangka25.js`) berada dalam folder scratchpad sesi, yang boleh dipadam oleh sistem.
 
 ## Langkah seterusnya
 
-1. Siasat dua kegagalan baharu. Mulakan ujian lari dan sofa dari kedudukan tetap, dan semak sama ada `aksi.bergerak()` dipanggil semasa animasi ke sofa (`sibuk`).
-2. Jalankan semula ujian penuh Fasa 3, serta regresi Fasa 1 dan Fasa 2. Ujian Fasa 2 menyemak versi 2.4.0, jadi semakan itu perlu dikemas kini kepada 2.5.0.
-3. Tunjukkan tangkapan skrin kepada pengguna dan tunggu "sah". (Commit ini dibuat atas permintaan pengguna sebelum "sah".)
-4. Pemasangan, hanya selepas arahan pengguna:
+1. Tunjukkan tangkapan skrin Fasa 3 kepada pengguna dan tunggu "sah".
+2. Pemasangan, hanya selepas arahan pengguna:
    1. Pasang Identiti 2.5 ke deployment yang sama dengan clasp (`--user kedua`, folder `pelayan-2.5/identiti`).
    2. Pengguna menjalankan langkah dalam `PANDUAN-SEMBANG.md` (kunci akaun perkhidmatan dan peraturan Firebase).
    3. Push empat repo ke GitHub.
-5. Fasa 4 (item 10): hantar pelan dahulu dan tunggu persetujuan.
+3. Fasa 4 (item 10): hantar pelan dahulu dan tunggu persetujuan.
 
 ## Isu kosmetik yang diketahui
 
 - e-HAP boleh muncul di hadapan kamera semasa kesan hologram ketika masuk bilik (sejak Fasa 2).
-- Pada telefon, bar bawah e-RPH dan Disiplin kini mempunyai 4 butang (termasuk Sembang). Tangkapan skrin telefon belum disemak secara visual.

@@ -428,7 +428,7 @@ export async function mula(sesi) {
     const dt = Math.min(jamDetik.getDelta(), 0.05);
     const p = avatar.objek.position;
     if (mod === 'jalan') {
-      const a = ui.terbuka() ? { x: 0, z: 0 } : kawalan.arah();
+      const a = ui.terbuka() || aksi.sibuk() ? { x: 0, z: 0 } : kawalan.arah();   // tiada gerakan semasa animasi ke sofa
       const kelajuan = Math.hypot(a.x, a.z);
       if (kelajuan > 0) {
         const d = putar(a.x, a.z);                 // gerakan relatif kepada arah kamera
