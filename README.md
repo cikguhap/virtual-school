@@ -45,17 +45,18 @@ Had akses dikenakan di dalam bilik, oleh pelayan bilik itu (lihat "Akses ikut pe
 Pisahkan setiap bilik dengan koma. Jika halaman memaparkan "Gagal memuatkan", biasanya ada
 koma atau tanda petik yang tertinggal.
 
-## Jam hi-tech (pindah bilik)
+## Pindah bilik
 
-- Tekan butang **Jam** (atau kekunci Q): paparan bertukar kepada orang pertama dengan jam di tangan.
-- Ketik jam (atau E / Enter): jam dizum dan senarai bilik dipaparkan. Senarai dibina daripada `config/rooms.json`.
-- Pilih bilik: paparan bertukar kepada orang ketiga, avatar lenyap bergaya hologram, kemudian bilik dibuka.
-- Pintu keluar dalam setiap bilik membuka hub dengan jam sudah di tangan:
+- Bilik dimasuki dengan berjalan ke gerbang portal (jam tangan muncul automatik dengan Masuk / Batal).
+  Butang "Jam (Q)" dan pintasan Q dibuang dalam 2.3.0.
+- Pintu keluar dalam setiap bilik membuka lobi dalam paparan biasa:
 
-      https://cikguhap.github.io/virtual-school/?jam=1&dari=<id bilik>
+      https://cikguhap.github.io/virtual-school/?dari=<id bilik>
 
-  `dari` ialah `id` bilik dalam `rooms.json` (contohnya `pbs`). Bilik itu ditanda "Anda baru dari sini"
-  dalam jam dan pada gerbangnya, dan avatar muncul di hadapan gerbang itu.
+  `dari` ialah `id` bilik dalam `rooms.json` (contohnya `pbs`). Gerbangnya ditanda "Anda baru dari sini"
+  dan avatar muncul di hadapan gerbang itu. Parameter lama `?jam=1` diabaikan.
+- **Kualiti** (Tinggi / Rendah): lalai Tinggi, disimpan bagi setiap pengguna (`sekolah-maya-kualiti:<id>`).
+  Di telefon, mod Tinggi menggunakan tekstur separuh saiz; lampu titik dihadkan kepada 4.
 - Pengguna yang memilih "kurangkan gerakan" dalam tetapan peranti mendapat animasi yang lebih pendek.
 
 ## Watak
@@ -98,7 +99,7 @@ Semua URL semasa sudah diisi; tiada pemegang tempat.
 - **Berjalan ke dalam bulatan** portal: jam tangan diangkat dan dizum secara automatik, memaparkan nama bilik dengan butang **Masuk** dan **Batal**
   (Matematik: Tingkatan 4 / Tingkatan 5; akan datang: Tutup sahaja). Enter = Masuk, Escape = Batal.
   Selepas Batal, portal yang sama tidak dicetus semula sehingga pengguna melangkah keluar.
-- Gesaan "Masuk bilik (E)" telah dibuang. Menu jam (Q) masih boleh digunakan untuk memilih bilik dari mana-mana.
+- Gesaan "Masuk bilik (E)" dan menu jam (Q) telah dibuang.
 - **Bunyi**: lihat bahagian lobi 2.2.
 
 ## Lobi 2.2: log masuk dan pilih watak sekali, akses di dalam bilik, bunyi
@@ -115,7 +116,7 @@ bilik -> bergerak dalam bilik -> Log keluar.
   format bilik (`upp_watak`, `erph_watak`, `disiplin_watak`) sebelum aplikasi bilik bermula; kad log masuk disorok dan
   kad pilih watak dihantar secara automatik. Butang Watak dalam bilik kekal; pilihan baharu disalin semula ke lobi.
 - **Log keluar dalam bilik** (`bilik/jam-bilik.js`): jam hi-tech dengan **Kembali ke lobi** (kesan lenyap hologram,
-  lobi `?jam=1&dari=<id>`, sesi dan watak kekal) dan **Log keluar dari sistem** (watak berjalan ke pintu keluar bilik,
+  lobi `?dari=<id>`, sesi dan watak kekal) dan **Log keluar dari sistem** (watak berjalan ke pintu keluar bilik,
   sesi Identiti dibatalkan untuk semua bilik, skrin log masuk Sekolah Maya).
 - **Bunyi** (`src/bunyi.js`, Web Audio, tiada fail audio, gaya enjin bunyi Bilik e-RPH): langkah kaki (jubin / permaidani),
   dengung portal ikut jarak, masuk portal, gerbang berkunci, panel dibuka/ditutup, klik dan tuding butang, jam

@@ -1,13 +1,13 @@
 /* Jam tangan Sekolah Maya dalam bilik (PBS, e-RPH, Disiplin) + notis hologram "Tiada akses".
  * Dimuat dalam <head> selepas watak-bilik.js:
  *   <script src="jam-bilik.js" data-bilik="erph" data-keluar="#keluar2"></script>
- *   data-bilik  : id bilik (pbs, erph, disiplin): untuk ?jam=1&dari=<id> dan peraturan akses
+ *   data-bilik  : id bilik (pbs, erph, disiplin): untuk ?dari=<id> dan peraturan akses
  *   data-keluar : pemilih butang "Log keluar" bilik
  *
  * Butang "Log keluar" membuka jam (gaya jam hi-tech lobi) dengan dua pilihan:
  *   a) Log keluar dari sistem: watak berjalan ke pintu keluar bilik (animasi bilik sendiri), sesi Identiti dibatalkan
  *      untuk semua bilik, kemudian kembali ke skrin log masuk Sekolah Maya (lobi ?keluar=1).
- *   b) Kembali ke lobi: kesan lenyap hologram, kemudian lobi ?jam=1&dari=<id>. Sesi dan watak kekal.
+ *   b) Kembali ke lobi: kesan lenyap hologram, kemudian lobi ?dari=<id> (paparan biasa, tanpa jam). Sesi dan watak kekal.
  * Akses: pelayan bilik TIDAK menghantar pautan/data kepada peranan yang tidak dibenarkan. Di sini, apabila pengguna
  * membuka skrin hologram / rak yang tiada akses, panel bilik ditutup dan notis hologram "Tiada akses" dipaparkan.
  */
@@ -34,8 +34,6 @@
     }
     return true;
   }
-  var NAMA_PERANAN = { murid: 'murid', guru: 'guru', 'guru-disiplin': 'guru disiplin', pengawas: 'pengawas', pentadbir: 'pentadbir' };
-  function peranan() { try { return (JSON.parse(localStorage.getItem('sekolah-maya-profil') || '{}') || {}).peranan || ''; } catch (e) { return ''; } }
 
   // ---------- Bunyi (gaya enjin bunyi lobi; ikut tetapan bunyi Sekolah Maya 0 senyap / 1 perlahan / 2 hidup) ----------
   var ctx = null, induk = null;
@@ -106,7 +104,7 @@
     '#sm-tiada.buka{opacity:1;transform:translate(-50%,-50%) scale(1);animation:sm-kelip 2.4s steps(1) infinite}',
     '@keyframes sm-kelip{0%,100%{opacity:1}47%{opacity:.82}48%{opacity:1}73%{opacity:.9}}',
     '#sm-tiada .ikon{font-size:40px;line-height:1;filter:drop-shadow(0 0 10px #fb7185)}',
-    '#sm-tiada h2{margin:8px 0 6px;font-size:22px;letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 0 10px #fb7185}',
+    '#sm-tiada h2{margin:10px 0 16px;font-size:22px;letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 0 10px #fb7185}',
     '#sm-tiada p{margin:0 0 14px;font-size:14px;line-height:1.45;color:#fecdd3}',
     '#sm-tiada button{display:inline-block;width:auto;min-height:42px;margin:0;padding:0 26px;border-radius:12px;border:2px solid #fda4af;background:#4c1d2a;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}',
     '#sm-tiada h2,#sm-tiada p{padding:0}',
@@ -165,7 +163,7 @@
     var l = el('div'); l.id = 'sm-lenyap'; document.body.appendChild(l);
     document.documentElement.classList.add('sm-larut');
     var masa = matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 1100;
-    setTimeout(function () { location.assign(LOBI + '?jam=1&dari=' + encodeURIComponent(BILIK)); }, masa);
+    setTimeout(function () { location.assign(LOBI + '?dari=' + encodeURIComponent(BILIK)); }, masa);
   }
 
   // a) Log keluar dari sistem: animasi bilik (berjalan ke pintu keluar) -> sesi dibatalkan -> skrin log masuk Sekolah Maya
@@ -205,10 +203,9 @@
     if (notis) notis.remove();
     clearTimeout(masaNotis);
     notis = el('div'); notis.id = 'sm-tiada'; notis.setAttribute('role', 'alertdialog'); notis.setAttribute('aria-labelledby', 'sm-tiada-t');
-    var p = NAMA_PERANAN[peranan()] || '';
-    var h = el('h2', '', 'Tiada akses'); h.id = 'sm-tiada-t';
+    var h = el('h2', '', 'MAAF, TIADA AKSES'); h.id = 'sm-tiada-t';
     var tutup = el('button', '', 'Tutup'); tutup.type = 'button';
-    notis.append(el('div', 'ikon', '🔒'), h, el('p', '', (apa ? apa + ' ' : 'Skrin ini ') + 'tidak dibuka untuk ' + (p ? 'peranan ' + p : 'akaun anda') + '.'), tutup);
+    notis.append(el('div', 'ikon', '🔒'), h, tutup);
     var n = notis;
     var hapus = function () { n.classList.remove('buka'); setTimeout(function () { n.remove(); }, 220); if (notis === n) notis = null; };
     tutup.onclick = hapus;

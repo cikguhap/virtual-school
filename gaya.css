@@ -88,10 +88,8 @@ body:not([data-mod="jalan"]) #joystick, body:not([data-mod="jalan"]) #bantuan, b
 body:not([data-mod="jalan"]) #bawah { visibility: hidden; }
 
 /* ---------- Jam hi-tech ---------- */
-#kawalan-jam { position: fixed; z-index: 12; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: none; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px; }
-#kawalan-jam button, #jam-menu button { border-radius: 12px; padding: 12px 18px; font-weight: 600; background: #04202bdd; color: #e8feff; border: 2px solid #5ef3ff; box-shadow: 0 0 14px #5ef3ff55; }
-#kawalan-jam button.kedua, #jam-menu button.kedua { background: #04202b99; border-color: #5ef3ff77; box-shadow: none; }
-body[data-mod="jam"] #kawalan-jam { display: flex; }
+#jam-menu button { border-radius: 12px; padding: 12px 18px; font-weight: 600; background: #04202bdd; color: #e8feff; border: 2px solid #5ef3ff; box-shadow: 0 0 14px #5ef3ff55; }
+#jam-menu button.kedua { background: #04202b99; border-color: #5ef3ff77; box-shadow: none; }
 
 #jam-menu { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 12px;
   background: radial-gradient(circle, transparent 0 min(30vw, 30vh, 150px), #04121cd9 min(60vw, 60vh, 330px)); animation: jam-gelap .35s ease-out; }
@@ -114,7 +112,7 @@ body[data-mod="jam"] #kawalan-jam { display: flex; }
 #jam-senarai button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 #jam-senarai .kumpulan { border: 1px solid #5ef3ff55; border-radius: 12px; padding: 6px; font-size: .8rem; }
 #jam-senarai .kumpulan > div { display: flex; gap: 6px; margin-top: 4px; }
-#jam-menu button:focus-visible, #kawalan-jam button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#jam-menu button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #jam-tutup { padding: 6px 14px; font-size: .8rem; }
 /* Paparan portal pada muka jam: nama bilik, Masuk, Batal */
 #jam-menu.mod-portal #jam-tajuk, #jam-menu.mod-portal #jam-senarai, #jam-menu.mod-portal #jam-tutup { display: none; }

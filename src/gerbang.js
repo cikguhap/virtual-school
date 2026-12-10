@@ -22,7 +22,7 @@ function subtajuk(b) {
   return 'Portal';
 }
 
-export function binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari }) {
+export function binaGerbang(adegan, bilik, { rendah, kecil = rendah, kurangGerak, gabung, dari }) {
   const n = bilik.length;
   const julat = THREE.MathUtils.degToRad(Math.min(150, Math.max(0, n - 1) * 34));
   const LOGAM = std('#1e293b', { metalness: 0.75, roughness: 0.3 });
@@ -57,7 +57,7 @@ export function binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari }
     pancar.rotation.x = -Math.PI / 2; pancar.position.y = 0.012; induk.add(pancar);
 
     // Bulatan di lantai + pusaran
-    const cincin = new THREE.Mesh(new THREE.CircleGeometry(JEJARI + 0.12, 64), tambah(warna, { map: T.cincinPortal(warna, rendah ? 256 : 512), opacity: tutup ? 0.45 : 1 }));
+    const cincin = new THREE.Mesh(new THREE.CircleGeometry(JEJARI + 0.12, 64), tambah(warna, { map: T.cincinPortal(warna, kecil ? 256 : 512), opacity: tutup ? 0.45 : 1 }));
     cincin.rotation.x = -Math.PI / 2; cincin.position.y = 0.092; cincin.renderOrder = 2; induk.add(cincin);
     let pusar = null;
     if (!tutup) {
@@ -66,7 +66,7 @@ export function binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari }
     }
 
     // Silinder hologram bertulis nama bilik (luar), tirai cahaya (dalam)
-    const tNama = T.silinderNama([b.nama.toUpperCase(), subtajuk(b)], warna, { ikon: IKON[b.id] || '', redup: tutup }, rendah);
+    const tNama = T.silinderNama([b.nama.toUpperCase(), subtajuk(b)], warna, { ikon: IKON[b.id] || '', redup: tutup }, kecil);
     const silinder = new THREE.Mesh(new THREE.CylinderGeometry(JEJARI, JEJARI, TINGGI_S, 64, 1, true), tambah('#ffffff', { map: tNama, opacity: tutup ? 0.6 : 0.95, side: THREE.FrontSide }));
     silinder.position.y = 0.1 + TINGGI_S / 2; silinder.renderOrder = 4; induk.add(silinder);
     const tirai = new THREE.Mesh(new THREE.CylinderGeometry(JEJARI * 0.97, JEJARI * 0.97, TINGGI_S, 48, 1, true),
@@ -99,7 +99,7 @@ export function binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari }
     // "Anda baru dari sini"
     if (dari && b.id === dari) {
       lencana = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: T.papan(['Anda baru dari sini'], { w: 1024, h: 230, latar: '#083344', bingkai: '#22d3ee', saiz: [96] }, rendah), transparent: true, toneMapped: false, depthTest: false,
+        map: T.papan(['Anda baru dari sini'], { w: 1024, h: 230, latar: '#083344', bingkai: '#22d3ee', saiz: [96] }, kecil), transparent: true, toneMapped: false, depthTest: false,
       }));
       lencana.scale.set(1.6, 0.36, 1); lencana.position.y = 3.25; lencana.renderOrder = 6; induk.add(lencana);
     }

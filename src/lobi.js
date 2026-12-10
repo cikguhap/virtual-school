@@ -57,8 +57,9 @@ export function diDinding(sudutDarjah, jarak = APOTEM) {
   return { x: Math.sin(a) * jarak, z: -Math.cos(a) * jarak, ry: -a };
 }
 
-export function binaLobi(adegan, { rendah, kurangGerak, gabung }) {
-  const S = rendah ? 512 : 1024;
+// kecil: tekstur separuh saiz (kualiti rendah, atau telefon dalam kualiti tinggi)
+export function binaLobi(adegan, { rendah, kecil = rendah, kurangGerak, gabung }) {
+  const S = kecil ? 512 : 1024;
   const halangan = [];
   const LOGAM = std('#1e293b', { metalness: 0.75, roughness: 0.3 });
   const GELAP = std('#111827', { metalness: 0.6, roughness: 0.35 });
@@ -122,16 +123,16 @@ export function binaLobi(adegan, { rendah, kurangGerak, gabung }) {
       if (r > 0 && r < 5) titikLampu.push([x, z]);
     }
   }
-  // Lampu titik hangat (Bilik Disiplin: empat lampu #fff1da). Kualiti rendah: dua sahaja.
+  // Lampu titik hangat (Bilik Disiplin: #fff1da). Had: 4 lampu (kualiti tinggi), 2 (rendah); jumlah cahaya sama.
   const lampu = [];
-  titikLampu.filter((_, i) => i % (rendah ? 3 : 1) === 0).slice(0, rendah ? 2 : 6).forEach(([x, z]) => {
-    const l = new THREE.PointLight('#fff1da', rendah ? 34 : 18, 0, 2);
+  titikLampu.filter((_, i) => i % (rendah ? 3 : 1) === 0 && (rendah || i % 3 !== 2)).slice(0, rendah ? 2 : 4).forEach(([x, z]) => {
+    const l = new THREE.PointLight('#fff1da', rendah ? 34 : 27, 0, 2);
     l.position.set(x, TINGGI - 0.4, z);
     adegan.add(l); lampu.push(l);
   });
 
   // ---------- Satu-satunya papan sambutan, di dinding utara (gaya papan Bilik Disiplin) ----------
-  const tSambut = T.papan(['WELCOME TO SMK BUGAYA II', 'VIRTUAL SCHOOL'], { w: 2048, h: 620, saiz: [190, 150], sub: '#f4d58d' }, rendah);
+  const tSambut = T.papan(['WELCOME TO SMK BUGAYA II', 'VIRTUAL SCHOOL'], { w: 2048, h: 620, saiz: [190, 150], sub: '#f4d58d' }, kecil);
   const sambut = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.574), new THREE.MeshStandardMaterial({ map: tSambut, emissive: '#ffffff', emissiveMap: tSambut, emissiveIntensity: 0.35, roughness: 0.6 }));
   sambut.position.set(0, 4.55, -APOTEM + 0.42);
   adegan.add(sambut);
@@ -209,7 +210,7 @@ export function binaLobi(adegan, { rendah, kurangGerak, gabung }) {
   for (const s of [-86, -126, 90, 140]) pokok(s);
 
   // ---------- Pintu masuk (selatan): tikar lantai sahaja supaya kamera tidak terhalang ----------
-  const tikar = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshStandardMaterial({ roughness: 0.9, map: T.papan(['PINTU MASUK'], { w: 1024, h: 256, saiz: [110], bingkai: '#3fb6c6' }, rendah) }));
+  const tikar = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshStandardMaterial({ roughness: 0.9, map: T.papan(['PINTU MASUK'], { w: 1024, h: 256, saiz: [110], bingkai: '#3fb6c6' }, kecil) }));
   tikar.rotation.x = -Math.PI / 2; tikar.position.set(0, 0.008, R + 0.1);
   adegan.add(tikar);
 

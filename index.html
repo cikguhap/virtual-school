@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>Sekolah Maya SMK Bugaya II</title>
   <meta name="theme-color" content="#13233d">
-  <meta name="versi" content="2.2.0">
+  <meta name="versi" content="2.3.0">
   <link rel="icon" type="image/png" href="ikon/favicon.png">
   <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
-  <link rel="stylesheet" href="gaya.css?v=2.2.0">
+  <link rel="stylesheet" href="gaya.css?v=2.3.0">
   <script>
     // Aplikasi Sekolah Maya (PWA): hanya lobi boleh dipasang. Bilik yang dibuka dari aplikasi ini mengenali tanda ini.
     if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) {
@@ -47,7 +47,7 @@
     </div>
   </header>
 
-  <p id="bantuan">Berjalan ke dalam portal untuk masuk bilik. W A S D / anak panah atau joystick untuk berjalan, seret untuk pusing, roda tetikus untuk zum. Jam: Q</p>
+  <p id="bantuan">Berjalan ke dalam portal untuk masuk bilik. W A S D / anak panah atau joystick untuk berjalan, seret untuk pusing, roda tetikus untuk zum.</p>
 
   <div id="zum">
     <button id="zum-masuk" class="btn" type="button" aria-label="Zum masuk">+</button>
@@ -56,14 +56,9 @@
   </div>
 
   <div id="bawah">
-    <button id="butang-jam" class="btn utama" type="button" title="Buka jam (Q)">Jam <small>(Q)</small></button>
     <button id="butang-watak" class="btn" type="button" title="Tukar rupa avatar">Watak</button>
   </div>
 
-  <div id="kawalan-jam">
-    <button id="buka-jam" type="button">Ketik jam untuk memilih bilik</button>
-    <button id="kembali-jalan" type="button" class="kedua">Kembali berjalan</button>
-  </div>
 
   <div id="jam-menu" role="dialog" aria-modal="true" aria-labelledby="jam-tajuk" hidden>
     <div class="jam-muka">

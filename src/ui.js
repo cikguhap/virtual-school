@@ -1,5 +1,5 @@
 // Panel maklumat / pilihan (Tiada akses, aplikasi lama, pasang) dan semakan jenis bilik untuk menu jam.
-// Gesaan "Masuk bilik (E)" telah dibuang: bilik dimasuki melalui portal warp (main.js) atau menu jam (Q).
+// Gesaan "Masuk bilik (E)" dan menu jam (Q) telah dibuang: bilik dimasuki melalui portal warp (main.js).
 
 import { bunyi } from './bunyi.js';
 
@@ -13,6 +13,7 @@ export function buatUI(peranan, bila_tutup) {
   function panel(tajuk, teks, tindakan) {
     el('panel-tajuk').textContent = tajuk;
     el('panel-teks').textContent = teks;
+    el('panel-teks').hidden = !teks;
     const senarai = [...tindakan, { nama: tindakan.length ? 'Batal' : 'Tutup', batal: true, buat: tutup }];
     el('panel-butang').replaceChildren(...senarai.map((t) => {
       const b = document.createElement('button');

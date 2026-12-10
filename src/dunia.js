@@ -6,10 +6,10 @@ import { binaPeta } from './peta.js';
 const R_JALAN = R - 0.7;       // had jalan dalam atrium
 const SAIZ_AVATAR = 0.3;
 
-export function binaDunia(adegan, bilik, { rendah = false, kurangGerak = false, dari = null } = {}) {
+export function binaDunia(adegan, bilik, { rendah = false, kecil = rendah, kurangGerak = false, dari = null } = {}) {
   const gabung = buatPenggabung();
-  const lobi = binaLobi(adegan, { rendah, kurangGerak, gabung });
-  const gerbang = binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari });
+  const lobi = binaLobi(adegan, { rendah, kecil, kurangGerak, gabung });
+  const gerbang = binaGerbang(adegan, bilik, { rendah, kecil, kurangGerak, gabung, dari });
   const peta = binaPeta(adegan, gerbang.pintu, { kurangGerak, gabung });
   gabung.bina(adegan);
   const halangan = [...lobi.halangan, ...gerbang.halangan, ...peta.halangan];
