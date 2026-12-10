@@ -26,7 +26,12 @@
   function bolehBuka(subjek) {
     var a = SM.akses;
     if (a === undefined || a === null) return true;           // pelayan lama: tiada maklumat akses
-    if (typeof a === 'boolean') return a;                     // PBS dan e-RPH
+    if (typeof a === 'boolean') {                             // PBS dan e-RPH
+      if (!a) return false;
+      // e-RPH 1.19: guru hanya membuka hologram subjek sendiri (senarai daripada pelayan; pentadbir semua subjek)
+      if (BILIK === 'erph' && Array.isArray(SM.subjek)) return SM.subjek.indexOf(subjek) >= 0;
+      return true;
+    }
     if (BILIK === 'disiplin') {
       if (UNIT_GURU.indexOf(subjek) >= 0) return !!a.guruDisiplin;
       if (UNIT_PENGAWAS.indexOf(subjek) >= 0) return !!a.pengawas;

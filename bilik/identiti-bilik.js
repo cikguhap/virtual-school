@@ -120,6 +120,8 @@
     return urus(String(m.fn || ''), args).then(function (d) {
       // Sekolah Maya 2.2: akses skrin/rak/pautan bilik ini (ditentukan pelayan bilik) untuk notis "Tiada akses"
       if (d && typeof d === 'object' && 'akses' in d) { window.SekolahMaya = window.SekolahMaya || {}; window.SekolahMaya.akses = d.akses; }
+      // 2.5 (Fasa 4): subjek e-RPH yang boleh dibuka (null = tiada sekatan); ditentukan oleh pelayan bilik
+      if (d && typeof d === 'object' && 'subjek' in d) { window.SekolahMaya = window.SekolahMaya || {}; window.SekolahMaya.subjek = d.subjek; }
       return balas(d);
     }, function (e) {
       if (/menghubungi pelayan/.test(e && e.message)) throw e; // ralat rangkaian kekal ralat rangkaian

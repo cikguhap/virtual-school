@@ -60,7 +60,9 @@ export const TOPIK = [
   {
     id: 'erph', kata: ['erph', 'e rph', 'rph', 'rancangan pengajaran', 'skrin hologram', 'subjek', 'folder'],
     jawab: (c) => 'Bilik e-RPH mengandungi skrin hologram mengikut kawasan (contohnya Bilik STEM). Tekan skrin subjek untuk membuka folder RPH. Gunakan "Pergi ke..." untuk berpindah kawasan.\n'
-      + (guruSahaja(c) ? 'Skrin subjek dibuka untuk anda.' : 'Untuk peranan anda, skrin memaparkan "MAAF, TIADA AKSES".'),
+      + (c.peranan === 'pentadbir' ? 'Sebagai pentadbir, anda boleh membuka skrin semua subjek.'
+        : guruSahaja(c) ? 'Anda boleh membuka skrin subjek yang anda ajar sahaja; subjek lain memaparkan "MAAF, TIADA AKSES". Subjek anda direkodkan oleh pentadbir dalam lajur SUBJEK Sheet e-RPH.'
+          : 'Untuk peranan anda, skrin memaparkan "MAAF, TIADA AKSES".'),
   },
   {
     id: 'disiplin', kata: ['disiplin', 'pengawas', 'rokok', 'ponteng', 'gaduh', 'sahsiah', 'laporan', 'kesalahan'],
