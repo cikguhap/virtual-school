@@ -6,10 +6,10 @@
 |---|---|---|
 | 1 | Item 1, 2, 3, 8, 9 (akses rak PBS, buang Jam, kualiti, kembali ke lobi, notis "MAAF, TIADA AKSES") | Siap, disahkan ("sah") dan di-commit |
 | 2 | Item 4, 5, 6 (muzik latar, robot e-HAP, peta 3D hologram) | Siap, disahkan ("sah") dan di-commit |
-| 3 | Item 7 (Aksi untuk semua peranan, Sembang untuk guru sahaja) | Kod siap, diuji (semua lulus) dan di-commit. **Belum disahkan ("sah")**. Pelayan dan Firebase belum dipasang. |
+| 3 | Item 7 (Aksi untuk semua peranan, Sembang untuk guru sahaja) | Siap, disahkan ("sah"), di-push. Identiti 2.5 dipasang (@5). **Menunggu pengguna**: kunci Firebase dan peraturan (PANDUAN-SEMBANG.md) |
 | 4 | Item 10 (subjek e-RPH ikut guru) | Belum bermula; pelan perlu dihantar dahulu |
 
-Tiada apa-apa yang sudah di-push ke GitHub atau dipasang (deploy).
+Fasa 1 hingga 3 sudah di-push ke GitHub (10 Disember 2026). Identiti 2.5 dipasang pada deployment yang sama (@5, pautan /exec tidak berubah).
 
 ## Fasa 3: yang sudah siap
 
@@ -86,12 +86,8 @@ Tangkapan skrin ada dalam `Documents/sekolah-maya-muat-naik/tangkapan-fasa3/` da
 
 ## Langkah seterusnya
 
-1. Tunjukkan tangkapan skrin Fasa 3 kepada pengguna dan tunggu "sah".
-2. Pemasangan, hanya selepas arahan pengguna:
-   1. Pasang Identiti 2.5 ke deployment yang sama dengan clasp (`--user kedua`, folder `pelayan-2.5/identiti`).
-   2. Pengguna menjalankan langkah dalam `PANDUAN-SEMBANG.md` (kunci akaun perkhidmatan dan peraturan Firebase).
-   3. Push empat repo ke GitHub.
-3. Fasa 4 (item 10): hantar pelan dahulu dan tunggu persetujuan.
+1. Pengguna menyediakan kunci akaun perkhidmatan Firebase (menu Identiti 6) dan menerbitkan `pelayan-2.5/firebase/database.rules.json`, mengikut `PANDUAN-SEMBANG.md`. Sebelum ini selesai, guru akan melihat "Sembang belum disediakan oleh pentadbir."
+2. Fasa 4 (item 10): hantar pelan dahulu dan tunggu persetujuan.
 
 ## Isu kosmetik yang diketahui
 
