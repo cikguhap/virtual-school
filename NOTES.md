@@ -1,4 +1,4 @@
-# Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026)
+# Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
 ## Ringkasan fasa
 
@@ -7,7 +7,7 @@
 | 1 | Item 1, 2, 3, 8, 9 (akses rak PBS, buang Jam, kualiti, kembali ke lobi, notis "MAAF, TIADA AKSES") | Siap, disahkan ("sah") dan di-commit |
 | 2 | Item 4, 5, 6 (muzik latar, robot e-HAP, peta 3D hologram) | Siap, disahkan ("sah") dan di-commit |
 | 3 | Item 7 (Aksi untuk semua peranan, Sembang untuk guru sahaja) | Siap, disahkan ("sah"), di-push. Identiti 2.5 dipasang (@5). **Menunggu pengguna**: kunci Firebase dan peraturan (PANDUAN-SEMBANG.md) |
-| 4 | Item 10 (subjek e-RPH ikut guru) | Belum bermula; pelan perlu dihantar dahulu |
+| 4 | Item 10 (subjek e-RPH ikut guru, pilihan A) | Siap, disahkan ("sah"), di-push. Pelayan e-RPH @8. **Menunggu pengguna**: isi lajur SUBJEK (PANDUAN-SUBJEK.md) |
 
 Fasa 1 hingga 3 sudah di-push ke GitHub (10 Disember 2026). Identiti 2.5 dipasang pada deployment yang sama (@5, pautan /exec tidak berubah).
 
@@ -84,10 +84,33 @@ Ujian Fasa 3 menggunakan halaman sebenar, pelayan Apps Script yang disimulasi da
 
 Tangkapan skrin ada dalam `Documents/sekolah-maya-muat-naik/tangkapan-fasa3/` dan sudah disemak secara visual, termasuk pada telefon. Skrip ujian (`f1/uji-fasa3.js`, `f1/rangka25.js`) berada dalam folder scratchpad sesi, yang boleh dipadam oleh sistem.
 
+## Fasa 4: ringkasan
+
+- **Pelayan e-RPH @8** (`pelayan-2.5/erph`): lajur pilihan `SUBJEK` dalam tab Pengguna. Respons sesi mengandungi `subjek`:
+  - pentadbir: 21 subjek
+  - guru: subjek dalam sel
+  - murid dan pengawas: tiada subjek
+  - lajur belum wujud: `null`, iaitu tiada sekatan
+
+  Folder hanya dihantar jika guru mempunyai sekurang-kurangnya satu subjek. Sesi sebelum 2.5 tamat dan dibuka semula secara automatik. Menu baharu: "3. Tambah / semak lajur SUBJEK".
+- **e-RPH 1.19 dan lobi 2.5.1**: `identiti-bilik.js` menyimpan `SekolahMaya.subjek`, dan `jam-bilik.js` (`bolehBuka`) memaparkan "MAAF, TIADA AKSES" bagi subjek lain.
+  - PBS dan Disiplin masih menggunakan salinan lama kedua-dua fail ini. Kelakuan kedua-dua bilik itu tidak berubah, tetapi salinan perlu diselaraskan pada kemas kini bilik itu yang seterusnya.
+- **Ujian:**
+  - `uji/uji-subjek.js`: 12/12 lulus.
+  - `f1/uji-fasa4.js`: 116/116 lulus (5 peranan, PC dan telefon).
+  - Regresi Fasa 3 lulus.
+  - Tangkapan skrin dalam `tangkapan-fasa4/`.
+- **Berpatah balik pelayan:**
+
+  ```
+  clasp --user kedua deploy -i AKfycbzdWDyS… -V 7
+  ```
+
 ## Langkah seterusnya
 
-1. Pengguna menyediakan kunci akaun perkhidmatan Firebase (menu Identiti 6) dan menerbitkan `pelayan-2.5/firebase/database.rules.json`, mengikut `PANDUAN-SEMBANG.md`. Sebelum ini selesai, guru akan melihat "Sembang belum disediakan oleh pentadbir."
-2. Fasa 4 (item 10): hantar pelan dahulu dan tunggu persetujuan.
+1. Pengguna mengisi lajur SUBJEK dalam Sheet e-RPH (`PANDUAN-SUBJEK.md`).
+2. Pengguna menyediakan kunci Firebase dan menerbitkan peraturan Firebase (`PANDUAN-SEMBANG.md`).
+3. Semua empat fasa sudah siap. Tiada kerja lain yang tertunggak.
 
 ## Isu kosmetik yang diketahui
 
