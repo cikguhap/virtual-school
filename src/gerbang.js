@@ -122,24 +122,6 @@ export function binaGerbang(adegan, bilik, { rendah, kurangGerak, gabung, dari }
     hidup.push({ tutup, cincin, pusar, silinder, tirai, atas, zarah, kunci, tekstur, fasa: i * 1.3 });
   });
 
-  // Papan arah di tengah selatan (gaya papan Bilik Disiplin, pada tiang logam)
-  const arah = new THREE.Group();
-  const AX = -3.3, AZ = 4.6, AR = 0.55;
-  arah.position.set(AX, 0, AZ); arah.rotation.y = AR; arah.scale.setScalar(0.85);
-  adegan.add(arah);
-  const tx = AX - Math.cos(AR) * 0.81, tz = AZ + Math.sin(AR) * 0.81;
-  gabung.tambah(new THREE.CylinderGeometry(0.05, 0.05, 1.95, 10), LOGAM, tx, 0.98, tz);
-  gabung.tambah(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 16), LOGAM, tx, 0.025, tz);
-  const kiri = bilik.filter((_, i) => pintu[i].x < -0.5).map((b) => b.nama.replace('Bilik ', ''));
-  const kanan = bilik.filter((_, i) => pintu[i].x > 0.5).map((b) => b.nama.replace('Bilik ', ''));
-  const depan = bilik.filter((_, i) => Math.abs(pintu[i].x) <= 0.5).map((b) => b.nama.replace('Bilik ', ''));
-  [[`◀  ${kiri.join(' · ')}`, 2.05], [`▲  ${depan.join(' · ') || 'Meja peta'}`, 1.62], [`${kanan.join(' · ')}  ▶`, 1.19]].forEach(([teks, y]) => {
-    if (teks.replace(/[◀▶▲\s·]/g, '') === '') return;
-    const t = T.papan([teks], { w: 1024, h: 200, saiz: [74], latar: '#13233d', bingkai: '#38bdf8' }, rendah);
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.33), new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.35, roughness: 0.6, side: THREE.DoubleSide }));
-    p.position.set(0, y, 0.04); arah.add(p);
-  });
-  halangan.push({ x: tx, z: tz, r: 0.3 }, { x: AX, z: AZ, r: 0.4 });
 
   let masa = 0;
   return {

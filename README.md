@@ -17,7 +17,7 @@ Kemudian buka http://localhost:8080
 
 Edit `config/rooms.json` sahaja. Gerbang portal disusun separuh bulatan, dari kiri ke kanan
 mengikut susunan dalam fail; jaraknya dilaraskan sendiri mengikut bilangan bilik. Gerbang, laluan
-LED, pin pada meja peta dan papan arah semuanya dijana daripada fail ini.
+LED dan pin pada meja peta semuanya dijana daripada fail ini.
 
 Ikon pada papan gerbang ditetapkan mengikut `id` dalam `src/gerbang.js` (`IKON`); bilik baharu
 tanpa ikon mendapat ikon pintu.
@@ -27,8 +27,7 @@ tanpa ikon mendapat ikon pintu.
       "nama": "Bilik Kaunseling",
       "url": "https://contoh.github.io/bilik-kaunseling/",
       "jenis": "sedia-ada",
-      "warna": "#d6336c",
-      "peranan-dibenarkan": ["murid", "guru", "pengawas"]
+      "warna": "#d6336c"
     }
 
 | Medan | Maksud |
@@ -38,8 +37,10 @@ tanpa ikon mendapat ikon pintu.
 | `url` | alamat bilik, mesti bermula `https://` |
 | `jenis` | `sedia-ada` (portal berpusar), `terhad` (imbasan merah, ikon kunci) atau `akan-datang` (panel tertutup) |
 | `warna` | warna gerbang dan laluan LED, contohnya `#2f6fed` |
-| `peranan-dibenarkan` | senarai peranan |
 | `pilihan` | (pilihan) senarai `{ "nama", "url" }` jika satu pintu mempunyai beberapa destinasi |
+
+Sejak 2.2 semua gerbang dipaparkan dan boleh dimasuki oleh semua pengguna (tiada lagi `peranan-dibenarkan`).
+Had akses dikenakan di dalam bilik, oleh pelayan bilik itu (lihat "Akses ikut peranan" di bawah).
 
 Pisahkan setiap bilik dengan koma. Jika halaman memaparkan "Gagal memuatkan", biasanya ada
 koma atau tanda petik yang tertinggal.
@@ -98,8 +99,44 @@ Semua URL semasa sudah diisi; tiada pemegang tempat.
   (Matematik: Tingkatan 4 / Tingkatan 5; akan datang: Tutup sahaja). Enter = Masuk, Escape = Batal.
   Selepas Batal, portal yang sama tidak dicetus semula sehingga pengguna melangkah keluar.
 - Gesaan "Masuk bilik (E)" telah dibuang. Menu jam (Q) masih boleh digunakan untuk memilih bilik dari mana-mana.
-- **Bunyi** (`src/bunyi.js`, Web Audio, tiada fail audio): dengung portal ikut jarak, masuk zon, jam diangkat, zum, tik butang, Masuk (warp), Batal.
-  Butang 🔊 / 🔇 di tepi kanan; pilihan disimpan dalam peranti.
+- **Bunyi**: lihat bahagian lobi 2.2.
+
+## Lobi 2.2: log masuk dan pilih watak sekali, akses di dalam bilik, bunyi
+
+**Aliran:** pautan induk -> Log masuk Sekolah Maya -> Pilih watak (sekali selepas setiap log masuk) -> Lobi -> masuk mana-mana
+bilik -> bergerak dalam bilik -> Log keluar.
+
+- **Satu papan sambutan** di dinding utara: "WELCOME TO SMK BUGAYA II / VIRTUAL SCHOOL". Tiang papan arah dan papan
+  sambutan lain (kaunter, hologram penyambut) dibuang.
+- **Pilih watak sekali:** `src/masuk.js` menetapkan bendera `sekolah-maya-pilih` selepas log masuk; kad Watak lobi dibuka
+  sekali dan bendera dibuang apabila kad ditutup. Log keluar dari sistem lalu log masuk semula: kad dipaparkan semula.
+  Jika log masuk terus ke bilik (`?kembali=`), kad pilih watak bilik itu yang dipaparkan.
+- **Bilik tanpa skrin log masuk / pilih watak** (`bilik/watak-bilik.js`): watak lobi (`sekolah-maya-watak`) disalin ke
+  format bilik (`upp_watak`, `erph_watak`, `disiplin_watak`) sebelum aplikasi bilik bermula; kad log masuk disorok dan
+  kad pilih watak dihantar secara automatik. Butang Watak dalam bilik kekal; pilihan baharu disalin semula ke lobi.
+- **Log keluar dalam bilik** (`bilik/jam-bilik.js`): jam hi-tech dengan **Kembali ke lobi** (kesan lenyap hologram,
+  lobi `?jam=1&dari=<id>`, sesi dan watak kekal) dan **Log keluar dari sistem** (watak berjalan ke pintu keluar bilik,
+  sesi Identiti dibatalkan untuk semua bilik, skrin log masuk Sekolah Maya).
+- **Bunyi** (`src/bunyi.js`, Web Audio, tiada fail audio, gaya enjin bunyi Bilik e-RPH): langkah kaki (jubin / permaidani),
+  dengung portal ikut jarak, masuk portal, gerbang berkunci, panel dibuka/ditutup, klik dan tuding butang, jam
+  dibuka/ditutup/dizum, pilih bilik, lenyap hologram, meja peta, T4/T5, Watak (pilih, simpan), kualiti, log masuk
+  berjaya/gagal. Butang 🔊 / 🔉 / 🔇 (hidup / perlahan / senyap) disimpan dalam `sekolah-maya-bunyi` (0/1/2) dan
+  dikongsi dengan jam bilik. Bunyi bermula selepas sentuhan atau klik pertama; tidak bergantung pada kualiti grafik.
+
+### Akses ikut peranan (dikuatkuasakan di pelayan bilik)
+
+| Peranan (lajur Peranan, Sheet Identiti) | Akses |
+|---|---|
+| `guru disiplin` | semua skrin, rak dan pautan di semua bilik |
+| `guru` | semua, kecuali skrin Bilik Guru Disiplin dan Bilik Pengawas |
+| `pengawas` | skrin Bilik Pengawas, Modul Matematik T4/T5 |
+| `murid` | Modul Matematik T4/T5 sahaja |
+| `pentadbir` | semua |
+
+Semua bilik boleh dimasuki dan dijelajah. Pelayan bilik (Apps Script, folder `pelayan-2.2`) tidak menghantar pautan
+atau data kepada peranan yang tidak dibenarkan; dalam bilik, skrin/rak itu memaparkan notis hologram **Tiada akses**.
+Menampal repo bilik 2.2: `node alat/tampal-bilik-22.mjs <pbs|erph|disiplin> <folder repo>`.
+
 ## Pautan induk: log masuk sekali di lobi
 
 Semua pengguna bermula di https://cikguhap.github.io/virtual-school/ dan log masuk sekali melalui
@@ -108,15 +145,12 @@ cikguhap.github.io, jadi dikongsi oleh semua bilik. Token **tidak pernah** dilet
 
 - **Bilik** (PBS, e-RPH, Disiplin, Matematik T4/T5) memuatkan `bilik/pengawal.js` dalam `<head>`.
   Tiada sesi: ke lobi dengan `?kembali=<id>`; selepas log masuk, lobi menghantar semula ke bilik itu.
-  Sesi tamat: ke lobi (`?sebab=tamat`). Tiada akses ke bilik itu: lobi memaparkan "Tiada akses".
+  Sesi tamat: ke lobi (`?sebab=tamat`).
 - **Log keluar** di mana-mana bilik (atau di tab lain) membatalkan sesi Identiti dan kembali ke lobi (`?keluar=1`).
 - **Tiada gelung:** pengawal berhenti selepas 3 ubah hala dalam 60 saat dan memaparkan "Sesi bermasalah".
   Luar talian tanpa sesi: mesej, bukan ubah hala.
 - **Aplikasi (PWA)** hanya boleh dipasang dari lobi (`manifest.webmanifest`, skop `/`). Bilik tidak lagi mempunyai
   manifest. Aplikasi bilik lama yang dibuka dalam mod aplikasi diarahkan ke lobi (`?aplikasi-lama=<id>`).
-- **Gerbang ikut peranan** (`peranan-dibenarkan` dalam `config/rooms.json`): murid, guru, pengawas, pentadbir.
-  Bagi PBS, e-RPH dan Disiplin, akaun juga mesti mempunyai ID bilik itu dalam Sheet Identiti.
-  Pentadbir melihat semua gerbang, termasuk Portal Pentadbir.
 - Menampal repo bilik: `node alat/tampal-bilik.mjs <pbs|erph|disiplin|matematik-t4|matematik-t5> <folder repo>`.
 
 Semakan peranan di lobi hanya panduan paparan. Repositori awam mendedahkan semua URL; kawalan
@@ -129,13 +163,14 @@ akses sebenar dibuat oleh pelayan setiap bilik.
 | `src/main.js` | permulaan, gerakan, kamera, kualiti, mod jam/watak |
 | `src/dunia.js` | menghimpun lobi, gerbang dan meja peta; perlanggaran |
 | `src/lobi.js` | bilik gaya Bilik Disiplin: lantai putih, permaidani, dinding, siling, lampu, kaunter, sofa, pokok |
-| `src/gerbang.js` | portal warp hologram, laluan LED, papan arah |
+| `src/gerbang.js` | portal warp hologram, laluan LED |
 | `src/peta.js` | meja peta hologram |
 | `src/tekstur.js` | tekstur yang dilukis pada canvas (tiada fail imej) |
 | `src/avatar.js`, `src/watak.js` | avatar dan pemilih Watak |
 | `src/kawalan.js` | papan kekunci dan joystick |
 | `src/jam.js`, `src/hologram.js` | jam hi-tech dan kesan lenyap |
 | `src/ui.js` | panel maklumat |
+| `bilik/watak-bilik.js`, `bilik/jam-bilik.js` | (2.2) watak lobi dalam bilik; jam Log keluar dan notis Tiada akses dalam bilik |
 | `src/sesi-awal.js` | log masuk sebelum lobi 3D, `?kembali=` |
 | `src/bunyi.js` | kesan bunyi |
 | `src/auth.js`, `src/identiti.js` | sesi Identiti, peranan, gerbang dibenarkan, sasaran `?kembali=` |

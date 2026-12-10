@@ -6,7 +6,8 @@
  *
  * - Tiada sesi: terus ke lobi dengan ?kembali=<bilik>; selepas log masuk lobi menghantar semula ke sini.
  * - Ada sesi: bilik dipaparkan serta-merta; sesi disemak dengan Identiti di latar belakang.
- *   Sesi tamat -> token dibuang -> ke lobi. Tiada akses ke bilik ini -> ke lobi (lobi memaparkan sebabnya).
+ *   Sesi tamat -> token dibuang -> ke lobi. Sejak 2.2 semua pengguna boleh memasuki semua bilik; skrin, rak dan pautan
+ *   dihadkan oleh pelayan bilik mengikut peranan (notis "Tiada akses": jam-bilik.js).
  * - Log keluar (window.SekolahMaya.keluar, atau di tab lain) -> semua bilik kembali ke lobi.
  * - Aplikasi bilik lama yang dipasang (mod standalone, bukan dibuka dari lobi) -> ke lobi.
  * - Tiada gelung: lebih 2 ubah hala dalam 60 saat -> berhenti dan papar mesej dengan butang.
@@ -20,7 +21,6 @@
   var LOBI = 'https://cikguhap.github.io/virtual-school/';
   var URL_IDENTITI = 'https://script.google.com/macros/s/AKfycbxZj5Yu6AUFwk9CS-v4sIz3TBN8oUPAtJk1XmIL9fZbMXw57S91ajO_2d-g4mPgrQ/exec';
   var KUNCI = 'sekolah-maya-identiti', ULANG = 'sekolah-maya-ubah-hala', HUB = 'sekolah-maya-hub';
-  var BILIK_IDENTITI = { pbs: 1, erph: 1, disiplin: 1 };   // bilik yang aksesnya ditentukan oleh Identiti
 
   function baca(s, k) { try { return s.getItem(k); } catch (e) { return null; } }
   function tulis(s, k, v) { try { if (v === null) s.removeItem(k); else s.setItem(k, v); } catch (e) { /* storan disekat */ } }
@@ -104,8 +104,6 @@
       if (!d) return;
       if (!d.ok) { if (d.ralat === 'SESI_TAMAT') { buang(); keLobi('tamat'); } return; }
       tulis(sessionStorage, ULANG, null);                // berjaya: set semula pengesan gelung
-      var s = d.data || {};
-      if (BILIK_IDENTITI[BILIK] && s.bilik && s.bilik[BILIK] === false) keLobi('tiada-akses');
     })
     .catch(function () { /* luar talian atau pelayan sibuk: teruskan */ });
 

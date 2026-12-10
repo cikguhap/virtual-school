@@ -1,4 +1,4 @@
-// Sesi Identiti di lobi: log masuk sekali, peranan, gerbang yang boleh dilihat dan sasaran ?kembali=.
+// Sesi Identiti di lobi: log masuk sekali, peranan dan sasaran ?kembali=.
 //
 // Penting: semakan peranan di lobi hanya panduan paparan. Lobi ini statik, jadi sesiapa boleh
 // membaca kod dan URL. Kawalan akses sebenar dibuat oleh pelayan setiap bilik (dan pengawal.js).
@@ -6,8 +6,7 @@ import './identiti.js';
 
 const I = window.SekolahMayaIdentiti;
 const PROFIL = 'sekolah-maya-profil';            // {id, nama, peranan, bilik} tanpa token
-export const PERANAN = ['murid', 'guru', 'pengawas', 'pentadbir'];
-const BILIK_IDENTITI = ['pbs', 'erph', 'disiplin'];
+export const PERANAN = ['murid', 'guru', 'guru-disiplin', 'pengawas', 'pentadbir'];
 
 /** Peranan daripada Identiti; pelayan lama tanpa medan peranan: diteka daripada akses bilik. */
 export function peranan(sesi) {
@@ -52,15 +51,9 @@ export async function logMasuk(id, kata) {
 export async function tukarKataLaluan(lama, baharu) { return simpanProfil(await I.tukarKataLaluan(lama, baharu)); }
 export async function logKeluar() { buangProfil(); await I.logKeluar(); }
 
-/** Bolehkah profil ini melihat gerbang b? Tanpa profil: semua kecuali gerbang khas pentadbir. */
-export function dibenarkan(b, profil) {
-  const senarai = b['peranan-dibenarkan'] || PERANAN;
-  if (!profil) return senarai.some((p) => p !== 'pentadbir');
-  if (profil.peranan === 'pentadbir') return true;
-  if (!senarai.includes(profil.peranan)) return false;
-  if (BILIK_IDENTITI.includes(b.id) && profil.bilik?.[b.id] === false) return false;
-  return true;
-}
+/** Sekolah Maya 2.2: semua gerbang dipaparkan dan boleh dimasuki oleh semua pengguna. Skrin, rak dan pautan
+ * di dalam bilik dihadkan oleh pelayan bilik itu mengikut peranan Identiti. */
+export function dibenarkan() { return true; }
 
 /** Id bilik (atau id pilihan seperti matematik-t4) -> {bilik, nama, url}. Hanya alamat dalam rooms.json. */
 export function cariSasaran(semua, id) {

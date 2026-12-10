@@ -6,7 +6,7 @@ import { buatUI } from './ui.js';
 import { buatJam } from './jam.js';
 import { buatHologram } from './hologram.js';
 import { semakSesi, dibenarkan, logKeluar } from './auth.js';
-import { bunyi } from './bunyi.js';
+import { bunyi, NAMA_MOD, IKON_MOD } from './bunyi.js';
 import { JEJARI } from './gerbang.js';
 import { sediaPasang } from './pasang.js';
 import { R, TINGGI } from './lobi.js';
@@ -15,6 +15,7 @@ const LAJU = 4.5; // meter sesaat
 const JARAK_PORTAL = JEJARI * 0.9;   // memijak bulatan portal membuka jam
 const JARAK_LEPAS = JEJARI + 0.5;    // selepas Batal, mesti keluar sejauh ini sebelum portal yang sama aktif semula
 const JARAK_DENGUNG = 4;
+const PILIH_WATAK = 'sekolah-maya-pilih';
 const SIMPAN = 'sekolah-maya-kedudukan';
 const KURANG_GERAK = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -88,6 +89,7 @@ export async function mula(sesi) {
     rendah = !rendah;
     localStorage.setItem('sekolah-maya-kualiti', rendah ? 'rendah' : 'tinggi');
     gunaKualiti();
+    bunyi.kualiti(rendah);
     butang.blur();
   });
 
@@ -173,7 +175,7 @@ export async function mula(sesi) {
     if (mod !== 'menu' && mod !== 'jam') return;
     const dariMenu = mod === 'menu';
     setMod('jam-keluar');
-    bunyi.batal();
+    if (dariMenu) bunyi.batal(); else bunyi.jamTutup();
     jam.nama = null;
     jam.tutupMenu();
     if (dariMenu) await animasi(masaGerak(350), (t) => { jam.zum = 1 - t; });
@@ -193,6 +195,7 @@ export async function mula(sesi) {
     avatar.objek.visible = true;
     avatar.objek.rotation.y = hadapKamera();
     await animasi(masaGerak(800), (t) => { letakKamera(dari, ke, t); jam.angkat = 1 - t; });
+    bunyi.lenyap();
     await hologram.lenyap(animasi);
     location.assign(url);
   }
@@ -207,7 +210,7 @@ export async function mula(sesi) {
     portalTerakhir = d;
     setMod('portal-masuk');
     kawalan.set_semula();
-    bunyi.zon();
+    if (d.bilik.jenis === 'akan-datang') bunyi.kunci(); else bunyi.zon();
     jam.nama = d.bilik.nama;
     const dari = semasa(), ke = pose.fp(avatar.objek.position);
     setTimeout(() => bunyi.jam(), 120);
@@ -222,12 +225,13 @@ export async function mula(sesi) {
   // ---------- Pemilih watak ----------
   const pemilih = buatPemilihWatak(avatar, {
     async buka() {
-      setMod('watak-masuk'); kawalan.set_semula();
+      setMod('watak-masuk'); kawalan.set_semula(); bunyi.buka();
       const dari = semasa(); avatar.objek.rotation.y = hadapKamera();
       await animasi(masaGerak(500), (t) => letakKamera(dari, pose.watak(avatar.objek.position), t));
       setMod('watak');
     },
     async tutup() {
+      try { localStorage.removeItem(PILIH_WATAK); } catch { /* abaikan */ }
       setMod('watak-keluar');
       const dari = semasa(); avatar.objek.rotation.y = belakangKamera();
       await animasi(masaGerak(500), (t) => letakKamera(dari, pose.jalan(avatar.objek.position), t));
@@ -237,7 +241,7 @@ export async function mula(sesi) {
   document.getElementById('butang-watak').addEventListener('click', (e) => { e.currentTarget.blur(); if (mod === 'jalan' && !ui.terbuka()) pemilih.buka(); });
 
   const jam = buatJam(kamera, bilik, {
-    pilih: (b, url) => ui.semak(b, () => pindah(url)),
+    pilih: (b, url) => { bunyi.pilih(); ui.semak(b, () => pindah(url)); },
     tutup: tutupJam,
   });
 
@@ -312,6 +316,8 @@ export async function mula(sesi) {
 
   // Datang dari pintu keluar sesuatu bilik (?jam=1): terus pegang jam
   const param = new URLSearchParams(location.search);
+  // Baru log masuk: pilih watak sekali (bendera ditetapkan oleh masuk.js, dibuang apabila kad watak ditutup)
+  if (!param.has('jam') && localStorage.getItem(PILIH_WATAK) === '1') setTimeout(() => { if (mod === 'jalan' && !ui.terbuka()) pemilih.buka(); }, 400);
   if (param.has('jam')) {
     history.replaceState(null, '', location.pathname + (param.get('dari') ? `?dari=${encodeURIComponent(param.get('dari'))}` : ''));
     bukaJam(true);
@@ -327,10 +333,16 @@ export async function mula(sesi) {
     btnKeluar.disabled = true; btnKeluar.textContent = 'Log keluar…';
     try { await logKeluar(); } finally { location.replace(`${location.pathname}?keluar=1`); }
   });
+  // Butang bunyi 3 keadaan (hidup -> perlahan -> senyap), dikongsi dengan semua bilik
   const btnBunyi = document.getElementById('butang-bunyi');
-  const lukisBunyi = () => { const s = bunyi.senyap(); btnBunyi.textContent = s ? '🔇' : '🔊'; btnBunyi.setAttribute('aria-pressed', String(!s)); btnBunyi.setAttribute('aria-label', s ? 'Hidupkan bunyi' : 'Matikan bunyi'); };
-  btnBunyi.addEventListener('click', (e) => { e.currentTarget.blur(); bunyi.togol(); lukisBunyi(); bunyi.tik(); });
+  const lukisBunyi = () => { const m = bunyi.mod(); btnBunyi.textContent = IKON_MOD[m]; btnBunyi.setAttribute('aria-label', NAMA_MOD[m]); btnBunyi.title = NAMA_MOD[m]; btnBunyi.dataset.mod = m; };
+  btnBunyi.addEventListener('click', (e) => { e.currentTarget.blur(); bunyi.kitar(); lukisBunyi(); bunyi.klik(); });
+  addEventListener('storage', (e) => { if (e.key === 'sekolah-maya-bunyi') lukisBunyi(); });
   lukisBunyi();
+  // Klik dan tuding pada butang antara muka (bar atas, bar bawah, zum); butang lain ada bunyi sendiri
+  const BAR = '#atas, #bawah, #zum';
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b.closest(BAR) && b !== btnBunyi) bunyi.klik(); }, true);
+  document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('button'); if (b && !b.disabled && b.closest(BAR + ', #panel-butang, #watak-dialog') && !b.contains(e.relatedTarget)) bunyi.tik(); });
   if (sebab === 'tiada-akses' && kembali) {
     ui.panel('Tiada akses', `Akaun anda (${profil.peranan}) tidak mempunyai akses ke ${kembali.nama}. Hubungi pentadbir Sekolah Maya jika ini satu kesilapan.`, []);
   } else if (appLama) {
@@ -359,6 +371,11 @@ export async function mula(sesi) {
     },
   };
 
+  // Langkah kaki (ikut lantai: permaidani di tengah, jubin di tempat lain) dan meja peta hologram
+  const LANGKAH = 0.62, MEJA_DEKAT = 2.9, MEJA_JAUH = 3.5;
+  let jejak = 0, dekatMeja = Math.hypot(avatar.objek.position.x, avatar.objek.position.z) < MEJA_JAUH;
+  const lantai = (p) => (Math.abs(p.x) < 3.8 && Math.abs(p.z) < 2.85 ? 'permaidani' : 'jubin');
+
   const jamDetik = new THREE.Clock();
   pelukis.setAnimationLoop(() => {
     const dt = Math.min(jamDetik.getDelta(), 0.05);
@@ -368,7 +385,10 @@ export async function mula(sesi) {
       const kelajuan = Math.hypot(a.x, a.z);
       if (kelajuan > 0) {
         const d = putar(a.x, a.z);                 // gerakan relatif kepada arah kamera
+        const x0 = p.x, z0 = p.z;
         dunia.gerak(p, d.x * LAJU * dt, d.z * LAJU * dt);
+        jejak += Math.hypot(p.x - x0, p.z - z0);
+        if (jejak >= LANGKAH) { jejak -= LANGKAH; bunyi.langkah(lantai(p)); }
         avatar.objek.rotation.y = Math.atan2(d.x, d.z);
       }
       avatar.animasi(dt, kelajuan * LAJU);
@@ -377,6 +397,8 @@ export async function mula(sesi) {
       if (portalTerakhir && Math.hypot(p.x - portalTerakhir.x, p.z - portalTerakhir.z) > JARAK_LEPAS) portalTerakhir = null;
       if (dekat && jarak < JARAK_PORTAL && dekat !== portalTerakhir && !ui.terbuka()) bukaPortal(dekat);
       bunyi.dengung(dekat ? 1 - (jarak - JARAK_PORTAL) / (JARAK_DENGUNG - JARAK_PORTAL) : 0);
+      const jm = Math.hypot(p.x, p.z);
+      if (!dekatMeja && jm < MEJA_DEKAT) { dekatMeja = true; bunyi.peta(); } else if (dekatMeja && jm > MEJA_JAUH) dekatMeja = false;
       ikut(1 - Math.exp(-6 * dt));
     } else {
       avatar.animasi(dt, 0);

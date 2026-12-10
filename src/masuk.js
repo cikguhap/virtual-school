@@ -1,6 +1,7 @@
 // Kad "Log masuk Sekolah Maya" (gaya kad Bilik Disiplin) di atas adegan lobi.
 // Log masuk sekali melalui Identiti; kali pertama dengan kata laluan sementara: wajib tukar.
 import { logMasuk, tukarKataLaluan } from './auth.js';
+import { bunyi } from './bunyi.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -21,6 +22,10 @@ export function mintaLogMasuk(mesej = '') {
   return new Promise((selesai) => {
     let kataLama = '';
     const tamat = (profil) => {
+      bunyi.berjaya();
+      // Pilih watak SEKALI selepas setiap log masuk (di lobi, atau di bilik jika terus ke ?kembali=)
+      try { localStorage.setItem('sekolah-maya-pilih', '1'); } catch { /* storan disekat */ }
+      document.activeElement?.blur?.();   // fokus tidak kekal dalam medan kata laluan: WASD terus menggerakkan watak
       tabir.hidden = true;
       document.body.classList.remove('perlu-masuk');
       el('lm-kata').value = ''; el('lm-baru').value = ''; el('lm-ulang').value = ''; kataLama = '';
@@ -30,7 +35,7 @@ export function mintaLogMasuk(mesej = '') {
     borang.onsubmit = async (e) => {
       e.preventDefault();
       const id = el('lm-id').value.trim(), kata = el('lm-kata').value;
-      if (!id || !kata) return ralat('lm-ralat', 'Masukkan ID pengguna dan kata laluan.');
+      if (!id || !kata) return bunyi.gagal(), ralat('lm-ralat', 'Masukkan ID pengguna dan kata laluan.');
       ralat('lm-ralat', ''); sibuk(borang, true, 'Menyemak…');
       try {
         const r = await logMasuk(id, kata);
@@ -40,6 +45,7 @@ export function mintaLogMasuk(mesej = '') {
           el('lm-baru').focus();
         } else tamat(r.profil);
       } catch (err) {
+        bunyi.gagal();
         ralat('lm-ralat', err.message);
       } finally { sibuk(borang, false, 'Log masuk'); }
     };
@@ -52,7 +58,7 @@ export function mintaLogMasuk(mesej = '') {
       ralat('lm-ralat2', ''); sibuk(tukar, true, 'Menyimpan…');
       try { tamat(await tukarKataLaluan(kataLama, baru)); } catch (err) {
         if (err.message === 'SESI_TAMAT') { tukar.hidden = true; borang.hidden = false; ralat('lm-ralat', 'Sesi tamat. Log masuk semula.'); }
-        else ralat('lm-ralat2', err.message);
+        else { bunyi.gagal(); ralat('lm-ralat2', err.message); }
       } finally { sibuk(tukar, false, 'Simpan dan masuk'); }
     };
   });

@@ -1,5 +1,6 @@
 // Avatar gaya Bilik PBS/e-RPH/Disiplin (watak.js) + pemilih watak seperti kad "Pilih watak anda"
 // Bilik Disiplin. Pilihan disimpan dalam peranti sahaja. Usia (murid/dewasa) ikut peranan Identiti.
+import { bunyi } from './bunyi.js';
 import { buatWatak, GAYA_RAMBUT_L, GAYA_RAMBUT_P, GAYA_TUDUNG } from './watak.js';
 
 const SIMPAN = 'sekolah-maya-watak';
@@ -51,7 +52,7 @@ const butang = (teks, aktif, klik, warna = '') => {
   b.type = 'button';
   if (warna) { b.style.background = warna; b.setAttribute('aria-label', teks); } else b.textContent = teks;
   b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
-  b.addEventListener('click', klik);
+  b.addEventListener('click', () => { bunyi.pilih(); klik(); });
   return b;
 };
 
@@ -83,7 +84,7 @@ export function buatPemilihWatak(avatar, { buka: bilaBuka, tutup: bilaTutup }) {
   }
   function tutup(simpan) {
     if (!terbuka) return;
-    if (simpan) { avatar.tukar({ nama: nama.value.trim().slice(0, 20) }); avatar.simpan(); } else avatar.tukar(sandaran);
+    if (simpan) { avatar.tukar({ nama: nama.value.trim().slice(0, 20) }); avatar.simpan(); bunyi.simpan(); } else { avatar.tukar(sandaran); bunyi.tutup(); }
     terbuka = false; dialog.hidden = true; bilaTutup();
   }
   nama.addEventListener('input', () => avatar.tukar({ nama: nama.value.trim().slice(0, 20) }));

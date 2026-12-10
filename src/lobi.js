@@ -130,12 +130,12 @@ export function binaLobi(adegan, { rendah, kurangGerak, gabung }) {
     adegan.add(l); lampu.push(l);
   });
 
-  // ---------- Papan nama besar di dinding utara (gaya papan "Selamat datang" Bilik Disiplin) ----------
-  const tSambut = T.papan(['Selamat datang ke', 'Sekolah Maya SMK Bugaya II', 'Welcome to SMK Bugaya II Virtual School'], { w: 1024, h: 390, saiz: [60, 84, 50] }, rendah);
-  const sambut = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.98), new THREE.MeshStandardMaterial({ map: tSambut, emissive: '#ffffff', emissiveMap: tSambut, emissiveIntensity: 0.35, roughness: 0.6 }));
+  // ---------- Satu-satunya papan sambutan, di dinding utara (gaya papan Bilik Disiplin) ----------
+  const tSambut = T.papan(['WELCOME TO SMK BUGAYA II', 'VIRTUAL SCHOOL'], { w: 2048, h: 620, saiz: [190, 150], sub: '#f4d58d' }, rendah);
+  const sambut = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.574), new THREE.MeshStandardMaterial({ map: tSambut, emissive: '#ffffff', emissiveMap: tSambut, emissiveIntensity: 0.35, roughness: 0.6 }));
   sambut.position.set(0, 4.55, -APOTEM + 0.42);
   adegan.add(sambut);
-  gabung.tambah(new THREE.BoxGeometry(5.34, 2.12, 0.03), std('#e0b252', { metalness: 0.6, roughness: 0.35 }), 0, 4.55, -APOTEM + 0.39);
+  gabung.tambah(new THREE.BoxGeometry(5.34, 1.71, 0.03), std('#e0b252', { metalness: 0.6, roughness: 0.35 }), 0, 4.55, -APOTEM + 0.39);
 
   // ---------- Tingkap dengan langsir (dinding sisi) ----------
   const tPemandangan = T.pemandangan();
@@ -226,11 +226,6 @@ export function binaLobi(adegan, { rendah, kurangGerak, gabung }) {
   gabung.tambahDalam(kaunter, sektor(1.1, 1.52, Math.PI * 0.43, 0.12), GELAP, 0, 0, -0.9);
   bayang(kaunter.x, kaunter.z, 3.2, 1.8, 0.4, kaunter.ry);
   halangan.push({ x: kaunter.x, z: kaunter.z, r: 1.05 }, { x: kaunter.x + Math.sin(kaunter.ry) * -0.9, z: kaunter.z + Math.cos(kaunter.ry) * -0.9, r: 1.0 });
-  const tK = T.papan(['Kaunter Penyambut', 'Selamat datang'], { w: 1024, h: 300, saiz: [96, 62], bingkai: '#e0b252' }, rendah);
-  const papanK = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.44), new THREE.MeshStandardMaterial({ map: tK, emissive: '#ffffff', emissiveMap: tK, emissiveIntensity: 0.35, roughness: 0.6 }));
-  papanK.position.set(kaunter.x + Math.sin(kaunter.ry) * 0.62, 0.6, kaunter.z + Math.cos(kaunter.ry) * 0.62);
-  papanK.rotation.y = kaunter.ry;
-  adegan.add(papanK);
   // Trofi emas di atas kaunter (Bilik Disiplin)
   const EMAS = std('#e0b252', { metalness: 0.8, roughness: 0.25 });
   for (const [w, h, y] of [[0.06, 0.12, 1.17], [0.02, 0.06, 1.26], [0.1, 0.12, 1.35]]) gabung.tambahDalam(kaunter, new THREE.CylinderGeometry(w, w * 0.7, h, 16), EMAS, -0.7, y, -0.52);
@@ -257,10 +252,6 @@ export function binaLobi(adegan, { rendah, kurangGerak, gabung }) {
   holo.position.set(kaunter.x + Math.sin(kaunter.ry) * -1.25, 0, kaunter.z + Math.cos(kaunter.ry) * -1.25);
   holo.rotation.y = kaunter.ry;
   adegan.add(holo);
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.44), new THREE.MeshBasicMaterial({
-    map: T.papan(['Selamat datang!', 'Pilih bilik di gerbang portal'], { w: 1024, h: 300, saiz: [86, 54], latar: '#052b33', bingkai: '#22d3ee' }, rendah), transparent: true, opacity: 0.92, toneMapped: false,
-  }));
-  label.position.set(0, 2.55, 0); holo.add(label);
 
   let masa = 0;
   return {

@@ -88,7 +88,8 @@
       var keluarB = (args[0] === AUTO || args[0] === TUKAR) ? Promise.resolve({}) : hantar(window.API_URL, 'logKeluar', args).catch(function () { return {}; });
       // Sekolah Maya: log keluar di mana-mana bilik membawa pengguna kembali ke lobi (pautan induk)
       return Promise.all([keluarI, keluarB]).then(function (h) {
-        setTimeout(function () { location.replace('https://cikguhap.github.io/virtual-school/?keluar=1'); }, 30);
+        // Sekolah Maya 2.2: jam-bilik.js menunggu animasi keluar bilik tamat sebelum ke lobi
+        if (!(window.SekolahMaya && window.SekolahMaya.urusKeluar)) setTimeout(function () { location.replace('https://cikguhap.github.io/virtual-school/?keluar=1'); }, 30);
         return h[1];
       });
     }
@@ -109,7 +110,11 @@
     var m;
     try { m = JSON.parse(init.body); } catch (e) { return fetchAsal(input, init); }
     var args = Array.isArray(m.args) ? m.args : [];
-    return urus(String(m.fn || ''), args).then(balas, function (e) {
+    return urus(String(m.fn || ''), args).then(function (d) {
+      // Sekolah Maya 2.2: akses skrin/rak/pautan bilik ini (ditentukan pelayan bilik) untuk notis "Tiada akses"
+      if (d && typeof d === 'object' && 'akses' in d) { window.SekolahMaya = window.SekolahMaya || {}; window.SekolahMaya.akses = d.akses; }
+      return balas(d);
+    }, function (e) {
       if (/menghubungi pelayan/.test(e && e.message)) throw e; // ralat rangkaian kekal ralat rangkaian
       return gagal(tafsir(e));
     });
