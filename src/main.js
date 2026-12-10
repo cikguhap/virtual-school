@@ -13,6 +13,7 @@ import { R, TINGGI } from './lobi.js';
 import { muzik } from './muzik.js';
 import { buatEhap } from './ehap.js';
 import { buatAksi } from './aksi.js';
+import { buatRakan } from './rakan.js';
 
 const LAJU = 4.5; // meter sesaat
 const JARAK_PORTAL = JEJARI * 0.9;   // memijak bulatan portal membuka jam
@@ -275,6 +276,8 @@ export async function mula(sesi) {
 
   // ---------- Aksi watak (semua peranan, sama seperti Bilik PBS) ----------
   const aksi = buatAksi({ avatar, kerusi: dunia.kerusi, boleh: () => mod === 'jalan' && !ui.terbuka(), tween: animasi });
+  // 2.6: guru lain di lobi (guru, guru disiplin, pentadbir sahaja)
+  const rakan = buatRakan({ adegan, avatar, kamera, mod: () => mod });
   // Sembang (bilik/sembang-sm.js): satu panel pada satu masa; semak semula selepas log masuk di halaman ini
   addEventListener('sm-sembang', () => { aksi.tutup(); if (ehap.terbuka()) ehap.tutup(); });
   window.SekolahMaya?.sembang?.semak?.();
@@ -406,6 +409,7 @@ export async function mula(sesi) {
     kena: (x, y) => { const k = kenaTekan(x, y); return k ? (k.ehap ? 'ehap' : k.id) : null; },
     mod: () => mod,
     aksi: () => aksi.keadaan(),
+    rakan: () => ({ bersambung: rakan.bersambung(), senarai: rakan.senarai() }),
     portal: () => (mod === 'menu' && document.getElementById('jam-menu').classList.contains('mod-portal') ? document.getElementById('jp-nama').textContent : null),
     lukisan: () => ({ panggilan: pelukis.info.render.calls, segi3: pelukis.info.render.triangles }),
     pos: () => ({ x: avatar.objek.position.x, z: avatar.objek.position.z }),
@@ -462,6 +466,7 @@ export async function mula(sesi) {
     jam.kemas(dt);
     ehap.kemas(dt, p);
     dunia.kemas(dt, p);
+    rakan.kemas(dt);
     pelukis.render(adegan, kamera);
   });
 }

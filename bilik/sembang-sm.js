@@ -130,6 +130,8 @@
     dari.append(el('span', '', saya ? 'Anda' : namaPendek(m.nama)), el('span', 'sm-lok', NAMA_LOKASI[m.lokasi] || m.lokasi), el('span', 'sm-masa', masa(m.t)));
     b.append(dari, el('p', 'sm-teks', m.teks));
     b.dataset.t = m.t;
+    // Gelembung di atas avatar pengirim (lihat SM.angkutan): hanya mesej baharu
+    if (fb && fb.sedia) { try { window.dispatchEvent(new CustomEvent('sm-mesej', { detail: { uid: m.uid, teks: m.teks, lokasi: m.lokasi, saya: saya } })); } catch (e) { /* abaikan */ } }
     // Susun ikut masa (mesej lama dari pertanyaan awal boleh tiba selepas mesej baharu)
     var selepas = null;
     for (var i = log.children.length - 1; i >= 0; i--) { var c = log.children[i]; if (+c.dataset.t > m.t) selepas = c; else break; }
@@ -148,10 +150,11 @@
       .then(function (d) { if (!d || !d.ok) throw new Error((d && d.ralat) || 'Ralat pelayan'); return d.data; });
   }
 
-  /** Sambung ke Firebase (sekali bagi setiap halaman). */
-  function sambung() {
-    if (sedang) return sedang;
-    sedang = Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-database.js')]).then(function (m) {
+  /** Log masuk Firebase dengan custom token Identiti (sekali bagi setiap halaman): { D, db, uid, claims }. */
+  var masukJanji = null;
+  function masuk() {
+    if (masukJanji) return masukJanji;
+    masukJanji = Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-database.js')]).then(function (m) {
       var A = m[0], Au = m[1], D = m[2], p = profil();
       var app = A.getApps().filter(function (a) { return a.name === NAMA_APP; })[0] || A.initializeApp(CONFIG, NAMA_APP);
       var auth = Au.getAuth(app);
@@ -167,10 +170,18 @@
           if (u) return u;
           return panggilIdentiti('tokenFirebase', [tokenI()]).then(function (d) { return Au.signInWithCustomToken(auth, d.token).then(function (c) { return c.user; }); });
         })
-        .then(function (u) { return u.getIdTokenResult().then(function (r) { return { u: u, claims: r.claims }; }); })
-        .then(function (x) {
-          var db = D.getDatabase(app), rujuk = D.ref(db, 'sembang');
-          fb = { uid: x.u.uid, nama: x.claims.nama, D: D, rujuk: rujuk, sedia: false };
+        .then(function (u) { return u.getIdTokenResult().then(function (r) { return { D: D, db: D.getDatabase(app), uid: u.uid, claims: r.claims }; }); });
+    });
+    masukJanji.catch(function () { masukJanji = null; });
+    return masukJanji;
+  }
+
+  /** Sambung sembang (sekali bagi setiap halaman). */
+  function sambung() {
+    if (sedang) return sedang;
+    sedang = masuk().then(function (x) {
+          var D = x.D, rujuk = D.ref(x.db, 'sembang');
+          fb = { uid: x.uid, nama: x.claims.nama, D: D, rujuk: rujuk, sedia: false };
           var q = D.query(rujuk, D.orderByChild('t'), D.limitToLast(HAD));
           D.onChildAdded(q, function (s) { papar(s.key, s.val()); }, function () { ralat('Sembang tidak dapat dibaca. Sila log masuk semula.'); });
           D.onChildRemoved(q, function (s) { nyahPapar(s.key); });
@@ -188,7 +199,6 @@
           } catch (e) { /* abaikan */ }
           if (hantar) hantar.disabled = false;
           return fb;
-        });
     }).catch(function (e) {
       sedang = null;
       var m = String(e && e.message || '');
@@ -239,6 +249,80 @@
     // Sambung di latar belakang supaya lencana mesej baharu berfungsi
     setTimeout(function () { sambung().catch(function () {}); }, 2500);
   }
+  // ===================== KEHADIRAN (2.6): guru nampak satu sama lain =====================
+  // Antara muka sama seperti lapisan rangkaian Bilik PBS: { jenis, set, peers, onPeers, emit, on, connected, peerSaya }.
+  // hadir-sm/<lokasi>/<uid> = keadaan avatar (dibuang bila terputus); acara-sm/<lokasi>/<id> = reaksi (30 s).
+  // Hanya guru, guru disiplin dan pentadbir (peraturan Firebase); peranan lain: null (tiada rangkaian).
+  var LAPUK = 60000, DEGUP = 20000;
+  function angkutan(lokasi) {
+    var p = profil();
+    if (BOLEH.indexOf(p.peranan) === -1 || !tokenI()) return Promise.resolve(null);
+    lokasi = String(lokasi || LOKASI);
+    return masuk().then(function (x) {
+      var D = x.D, uid = x.uid;
+      if (/[.#$\[\]\/]/.test(uid)) return null;   // tidak sah sebagai kunci Firebase (ID guru tidak bertitik)
+      var rHadir = D.ref(x.db, 'hadir-sm/' + lokasi), rSaya = D.ref(x.db, 'hadir-sm/' + lokasi + '/' + uid), rAcara = D.ref(x.db, 'acara-sm/' + lokasi);
+      var offset = 0, saya = {}, terakhir = {}, akhir = 0, jadual = null, tunda = null;
+      var lain = {}, pendengarPeers = [], pendengarTopik = {};
+      var kini = function () { return Date.now() + offset; };
+      var senarai = function () {
+        var l = [{ peer: uid, sameTab: true, presence: saya }];
+        Object.keys(lain).forEach(function (k) { if (kini() - (lain[k].t || 0) < LAPUK) l.push({ peer: k, sameTab: false, presence: lain[k] }); });
+        return l;
+      };
+      var maklum = function () { if (tunda) return; tunda = setTimeout(function () { tunda = null; var l = senarai(); pendengarPeers.forEach(function (f) { f(l); }); }, 60); };
+      D.onValue(D.ref(x.db, '.info/serverTimeOffset'), function (s) { offset = s.val() || 0; });
+      D.onValue(D.ref(x.db, '.info/connected'), function (s) {
+        if (s.val() !== true) return;
+        D.onDisconnect(rSaya).remove().catch(function () {});
+        if (Object.keys(saya).length) { var d = JSON.parse(JSON.stringify(saya)); d.t = D.serverTimestamp(); D.set(rSaya, d).catch(function () {}); }
+      });
+      var terima = function (s) { if (s.key === uid) return; var v = s.val(); if (v && typeof v === 'object') { lain[s.key] = v; maklum(); } };
+      D.onChildAdded(rHadir, terima);
+      D.onChildChanged(rHadir, terima);
+      D.onChildRemoved(rHadir, function (s) { if (lain[s.key]) { delete lain[s.key]; maklum(); } });
+      setInterval(maklum, 15000);   // buang rakan lapuk (tab ditutup tanpa sempat memadam)
+      D.onChildAdded(D.query(rAcara, D.orderByChild('t'), D.startAt(kini())), function (s) {
+        var m = s.val();
+        if (!m || !m.topic || m.peer === uid) return;
+        (pendengarTopik[m.topic] || []).forEach(function (f) { f({ peer: m.peer, sameTab: false, data: m.data }); });
+      });
+      // Hantar paling kerap 4 kali sesaat (medan yang berubah sahaja) + degupan setiap 20 s
+      var hantarKini = function () {
+        jadual = null; akhir = Date.now();
+        var ubah = {}, ada = false;
+        Object.keys(saya).forEach(function (k) { if (JSON.stringify(saya[k]) !== JSON.stringify(terakhir[k])) { ubah[k] = saya[k]; ada = true; } });
+        if (!ada && Date.now() - (terakhir.__t || 0) < DEGUP) return;
+        terakhir = JSON.parse(JSON.stringify(saya)); terakhir.__t = Date.now();
+        ubah.t = D.serverTimestamp();
+        D.update(rSaya, ubah).catch(function () {});
+      };
+      setInterval(function () { if (Object.keys(saya).length) hantarKini(); }, DEGUP);
+      addEventListener('pagehide', function () { D.remove(rSaya).catch(function () {}); });
+      return {
+        jenis: 'sekolah-maya', lokasi: lokasi, uid: uid,
+        set: function (q) {
+          Object.keys(q || {}).forEach(function (k) { saya[k] = q[k]; });
+          if (jadual) return;
+          jadual = setTimeout(hantarKini, Math.max(0, 250 - (Date.now() - akhir)));
+        },
+        peers: senarai,
+        onPeers: function (fn) { pendengarPeers.push(fn); setTimeout(function () { fn(senarai()); }, 0); },
+        emit: function (topic, data) {
+          (pendengarTopik[topic] || []).forEach(function (f) { f({ peer: uid, sameTab: true, data: data }); });
+          if (topic !== 'reaksi') return Promise.resolve();   // sembang: gunakan panel Sembang Sekolah Maya
+          var r = D.push(rAcara);
+          return D.set(r, { topic: topic, data: data, peer: uid, t: D.serverTimestamp() })
+            .then(function () { setTimeout(function () { D.remove(r).catch(function () {}); }, 30000); }).catch(function () {});
+        },
+        on: function (topic, fn) { (pendengarTopik[topic] = pendengarTopik[topic] || []).push(fn); },
+        connected: function () { return true; },
+        peerSaya: function () { return uid; },
+      };
+    }).catch(function () { return null; });
+  }
+  SM.angkutan = angkutan;
+
   // semak(): panggil semula selepas log masuk di halaman yang sama (lobi)
   SM.sembang = { buka: function () { if (butang) buka(); }, tutup: tutup, terbuka: function () { return terbuka; }, ada: function () { return !!butang; }, semak: mula };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mula); else mula();

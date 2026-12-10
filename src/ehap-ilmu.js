@@ -126,6 +126,12 @@ export const TOPIK = [
       + ' Jangan kongsi kata laluan atau maklumat peribadi murid dalam sembang.',
   },
   {
+    id: 'rakan', kata: ['nampak guru', 'guru lain', 'rakan', 'avatar guru', 'siapa ada', 'berjumpa', 'jumpa guru'],
+    jawab: (c) => (guruSahaja(c)
+      ? 'Guru, guru disiplin dan pentadbir nampak satu sama lain di lobi, Bilik PBS, Bilik e-RPH dan Bilik Disiplin apabila berada di tempat yang sama. Gerakan, aksi dan mesej sembang anda kelihatan kepada guru lain di situ.'
+      : 'Hanya guru, guru disiplin dan pentadbir nampak satu sama lain dalam Sekolah Maya. Kedudukan anda tidak dikongsi.'),
+  },
+  {
     id: 'aksi', kata: ['aksi', 'tarian', 'menari', 'tari', 'lambai', 'emote', 'dab', 'floss', 'lompat'],
     jawab: () => 'Butang "Aksi" ada di lobi dan dalam bilik. Watak anda boleh lari, lompat, duduk di sofa atau lantai, menari (twist, sumazau, mengalai, zapin, random), bersilat dan tidur. Watak kembali biasa apabila anda berjalan. Di komputer: Shift untuk lari, Space untuk lompat, 1 hingga 6 untuk tarian.',
   },

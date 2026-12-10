@@ -115,3 +115,16 @@ Tangkapan skrin ada dalam `Documents/sekolah-maya-muat-naik/tangkapan-fasa3/` da
 ## Isu kosmetik yang diketahui
 
 - e-HAP boleh muncul di hadapan kamera semasa kesan hologram ketika masuk bilik (sejak Fasa 2).
+
+## 2.6.0 — Guru nampak satu sama lain (10 Dis 2026)
+
+**Siap (belum push):** guru, guru disiplin dan pentadbir nampak avatar satu sama lain di lobi, Bilik PBS, Bilik e-RPH dan Bilik Disiplin (pilihan A: PBS guna sistem yang sama; kehadiran lama `bilik/` ditutup).
+- Pengangkutan: `SekolahMaya.angkutan(lokasi)` dalam `bilik/sembang-sm.js` (token Identiti yang sama dengan Sembang). Firebase `hadir-sm/<lokasi>/<uid>` dan `acara-sm/<lokasi>` (reaksi PBS), guru sahaja.
+- Lobi: `src/rakan.js`. e-RPH dan Disiplin: `bilik/rakan-bilik.js` + cangkuk `window.__sm3d` / `window.__smKemas` (tampalan index.html). PBS: `Promise.race([...angkutan("pbs")...])` menggantikan log masuk tanpa nama.
+- Gelembung mesej Sembang di atas avatar pengirim (acara `sm-mesej`). Maksimum 12 rakan dipapar.
+- ID bertitik (contohnya murid `nama.nama`) tidak sah sebagai kunci Firebase: kehadiran dilangkau.
+- Versi: lobi 2.6.0, PBS 0.9.16, e-RPH 1.20, Disiplin 0.13.
+
+**Ujian:** peraturan 79/79; kehadiran 89 lulus + 3 semakan "berjalan" bawah ambang (pelayar ujian perlahan, kedudukan tetap berubah); regresi Fasa 3 641 lulus.
+
+**Langkah seterusnya:** push empat repo, kemudian terbitkan semula `pelayan-2.5/firebase/database.rules.json` dalam Firebase Console (lihat PANDUAN-SEMBANG.md).

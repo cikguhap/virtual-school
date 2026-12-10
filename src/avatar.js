@@ -31,6 +31,7 @@ export function buatAvatar() {
     get aksi() { return w.aksi; },
     setAksi(a) { w.setAksi(a); },
     lompat() { w.lompat(); },
+    cakap(teks, saat) { w.cakap(teks, saat); },
     get pilihan() { return { ...pilihan }; },
     tukar(baru) {
       pilihan = { ...pilihan, ...baru };
