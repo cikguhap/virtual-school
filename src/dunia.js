@@ -21,6 +21,7 @@ export function binaDunia(adegan, bilik, { rendah = false, kecil = rendah, kuran
   return {
     pintu: gerbang.pintu,
     peta,
+    kerusi: lobi.kerusi,
     halangan,   // boleh ditambah halangan bergerak (cth. robot e-HAP)
     lampu: lobi.lampu,
     mula,

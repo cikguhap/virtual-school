@@ -27,6 +27,10 @@ export function buatAvatar() {
   return {
     objek: w.g,
     animasi(dt, laju) { masa += dt; w.anim(dt, laju, masa); },
+    // Aksi (2.5): sama seperti Bilik PBS
+    get aksi() { return w.aksi; },
+    setAksi(a) { w.setAksi(a); },
+    lompat() { w.lompat(); },
     get pilihan() { return { ...pilihan }; },
     tukar(baru) {
       pilihan = { ...pilihan, ...baru };

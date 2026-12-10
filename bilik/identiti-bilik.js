@@ -23,7 +23,14 @@
   var fetchAsal = window.fetch.bind(window);
   function tokenI() { try { return localStorage.getItem(KUNCI_I) || ''; } catch (e) { return ''; } }
   function simpanI(t) { try { if (t) localStorage.setItem(KUNCI_I, t); } catch (e) { /* abaikan */ } }
-  function buangI() { try { localStorage.removeItem(KUNCI_I); } catch (e) { /* abaikan */ } }
+  function buangI() { try { localStorage.removeItem(KUNCI_I); localStorage.removeItem(PROFIL_I); } catch (e) { /* abaikan */ } }
+  // 2.5: profil Identiti (tanpa token) dikongsi dengan lobi; sembang-sm.js memaparkan butang Sembang mengikut peranan ini
+  var PROFIL_I = 'sekolah-maya-profil';
+  function simpanProfil(d) {
+    try { if (d && d.id) localStorage.setItem(PROFIL_I, JSON.stringify({ id: d.id, nama: d.nama, peranan: d.peranan, bilik: d.bilik })); } catch (e) { /* abaikan */ }
+    var s = window.SekolahMaya && window.SekolahMaya.sembang;
+    if (s && s.semak) setTimeout(s.semak, 0);
+  }
   function hantar(url, fn, args) {
     return fetchAsal(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
       .then(function (r) { return r.json(); }, function () { throw new Error('Tidak dapat menghubungi pelayan. Semak sambungan Internet.'); })
@@ -57,14 +64,14 @@
   function urus(fn, args) {
     if (fn === 'logMasuk') {
       return I('logMasuk', [args[0], args[1]]).then(function (d) {
-        simpanI(d.token);
+        simpanI(d.token); simpanProfil(d);
         if (d.mestiTukar) return sementara(d.nama);
         return masukBilik(null);
       });
     }
     if (fn === 'tukarKataLaluan') {
       return I('tukarKataLaluan', [tokenI(), args[1], args[2]]).then(function (d) {
-        simpanI(d.token);
+        simpanI(d.token); simpanProfil(d);
         return masukBilik(args[0] === TUKAR || args[0] === AUTO ? args[0] : null);
       });
     }

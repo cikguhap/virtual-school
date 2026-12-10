@@ -12,6 +12,7 @@ import { sediaPasang } from './pasang.js';
 import { R, TINGGI } from './lobi.js';
 import { muzik } from './muzik.js';
 import { buatEhap } from './ehap.js';
+import { buatAksi } from './aksi.js';
 
 const LAJU = 4.5; // meter sesaat
 const JARAK_PORTAL = JEJARI * 0.9;   // memijak bulatan portal membuka jam
@@ -209,7 +210,7 @@ export async function mula(sesi) {
     profil,
     versi: document.querySelector('meta[name="versi"]')?.content || '',
     kurangGerak: KURANG_GERAK,
-    buka: () => { setMod('ehap'); kawalan.set_semula(); },
+    buka: () => { aksi.tutup(); window.SekolahMaya?.sembang?.tutup(); setMod('ehap'); kawalan.set_semula(); },
     tutup: () => { if (mod === 'ehap') setMod('jalan'); },
   });
   dunia.halangan.push(ehap.halangan);
@@ -270,7 +271,13 @@ export async function mula(sesi) {
       setMod('jalan');
     },
   });
-  document.getElementById('butang-watak').addEventListener('click', (e) => { e.currentTarget.blur(); if (mod === 'jalan' && !ui.terbuka()) pemilih.buka(); });
+  document.getElementById('butang-watak').addEventListener('click', (e) => { e.currentTarget.blur(); if (mod === 'jalan' && !ui.terbuka()) { aksi.tutup(); pemilih.buka(); } });
+
+  // ---------- Aksi watak (semua peranan, sama seperti Bilik PBS) ----------
+  const aksi = buatAksi({ avatar, kerusi: dunia.kerusi, boleh: () => mod === 'jalan' && !ui.terbuka(), tween: animasi });
+  // Sembang (bilik/sembang-sm.js): satu panel pada satu masa; semak semula selepas log masuk di halaman ini
+  addEventListener('sm-sembang', () => { aksi.tutup(); if (ehap.terbuka()) ehap.tutup(); });
+  window.SekolahMaya?.sembang?.semak?.();
 
   const jam = buatJam(kamera, bilik, {
     pilih: (b, url) => { bunyi.pilih(); ui.semak(b, () => pindah(url)); },
@@ -398,6 +405,7 @@ export async function mula(sesi) {
     peta: () => dunia.peta.sasaran.map((s) => ({ id: s.id, nama: s.nama, pudar: s.pudar, url: s.url, ...keSkrin(s.objek.getWorldPosition(new THREE.Vector3())) })),
     kena: (x, y) => { const k = kenaTekan(x, y); return k ? (k.ehap ? 'ehap' : k.id) : null; },
     mod: () => mod,
+    aksi: () => aksi.keadaan(),
     portal: () => (mod === 'menu' && document.getElementById('jam-menu').classList.contains('mod-portal') ? document.getElementById('jp-nama').textContent : null),
     lukisan: () => ({ panggilan: pelukis.info.render.calls, segi3: pelukis.info.render.triangles }),
     pos: () => ({ x: avatar.objek.position.x, z: avatar.objek.position.z }),
@@ -425,12 +433,14 @@ export async function mula(sesi) {
       if (kelajuan > 0) {
         const d = putar(a.x, a.z);                 // gerakan relatif kepada arah kamera
         const x0 = p.x, z0 = p.z;
-        dunia.gerak(p, d.x * LAJU * dt, d.z * LAJU * dt);
+        aksi.bergerak();
+        const laju = LAJU * aksi.laju();
+        dunia.gerak(p, d.x * laju * dt, d.z * laju * dt);
         jejak += Math.hypot(p.x - x0, p.z - z0);
         if (jejak >= LANGKAH) { jejak -= LANGKAH; bunyi.langkah(lantai(p)); }
         avatar.objek.rotation.y = Math.atan2(d.x, d.z);
       }
-      avatar.animasi(dt, kelajuan * LAJU);
+      avatar.animasi(dt, kelajuan * LAJU * aksi.laju());
       let dekat = null, jarak = Infinity;
       for (const d of pintu) { const j = Math.hypot(p.x - d.x, p.z - d.z); if (j < jarak) { jarak = j; dekat = d; } }
       if (portalTerakhir && Math.hypot(p.x - portalTerakhir.x, p.z - portalTerakhir.z) > JARAK_LEPAS) portalTerakhir = null;

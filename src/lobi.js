@@ -165,7 +165,11 @@ export function binaLobi(adegan, { rendah, kecil = rendah, kurangGerak, gabung }
     bayang(p.x, p.z, 2.1, 1.3, 0.5, p.ry);
     const c = Math.cos(p.ry), s = Math.sin(p.ry);
     for (const x of [-0.6, 0, 0.6]) halangan.push({ x: p.x + x * c, z: p.z - x * s, r: 0.5 });
+    // Dua tempat duduk (Aksi > Duduk di sofa); keluar = titik berdiri di hadapan sofa
+    const ke = (lx, lz) => ({ x: p.x + lx * c + lz * Math.sin(p.ry), z: p.z - lx * s + lz * Math.cos(p.ry) });
+    for (const x of [-0.38, 0.38]) kerusi.push({ ...ke(x, 0.12), ry: p.ry, keluar: ke(x, 1.05) });
   };
+  const kerusi = [];
   for (const s of [-108, -144, 108]) sofa(s);
 
   // ---------- Lampu meja sisi ----------
@@ -257,6 +261,7 @@ export function binaLobi(adegan, { rendah, kecil = rendah, kurangGerak, gabung }
   let masa = 0;
   return {
     halangan,
+    kerusi,
     lampu,
     kemas(dt) {
       if (kurangGerak) return;

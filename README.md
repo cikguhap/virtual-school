@@ -195,3 +195,21 @@ akses sebenar dibuat oleh pelayan setiap bilik.
   mengikut urutan gerbang di sekeliling teras "Lobi" dengan laluan cahaya beranimasi; titik kuning = kedudukan anda.
   Tekan model untuk masuk (serlah + kesan lenyap hologram). Bilik akan datang kelabu pudar ("Akan datang").
   Isian, garis dan laluan masing-masing satu draw call.
+
+## Lobi 2.5: Aksi dan Sembang
+
+- **Aksi** (`src/aksi.js`) tersedia untuk semua peranan, dengan senarai yang sama seperti Bilik PBS:
+  - lari (togol, atau tahan Shift)
+  - lompat (Space)
+  - duduk di sofa: berjalan ke sofa lobi terdekat
+  - duduk di lantai
+  - twist, sumazau, mengalai, zapin dan silat (kekunci 1 hingga 5)
+  - tarian random (kekunci 6)
+  - tidur dan berdiri
+
+  Watak kembali biasa apabila pengguna berjalan. Bilik PBS, e-RPH dan Disiplin sudah mempunyai butang Aksi masing-masing.
+- **Sembang** (`bilik/sembang-sm.js`, disalin ke setiap bilik) ialah satu saluran Firebase yang dikongsi oleh lobi, PBS, e-RPH dan Disiplin. Setiap mesej dilabel dengan bilik pengirim. Sembang ini **hanya untuk guru, guru disiplin dan pentadbir**, dan sekatan dikuatkuasakan di pelayan:
+  - `Identiti.tokenFirebase` hanya mengeluarkan custom token (dengan tuntutan `peranan` dan `nama`) kepada tiga peranan itu.
+  - Peraturan Realtime Database pada laluan `sembang/` menyemak `auth.token.peranan`.
+
+  Murid dan pengawas tidak melihat butang Sembang. Walaupun profil peranti dipalsukan, mereka tetap tidak dapat membaca mesej. Sembang lama Bilik PBS disekat. Panduan penyediaan (kunci akaun perkhidmatan dan peraturan) ada dalam `sekolah-maya-muat-naik/pelayan-2.5/PANDUAN-SEMBANG.md`.

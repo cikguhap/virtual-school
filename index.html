@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>Sekolah Maya SMK Bugaya II</title>
   <meta name="theme-color" content="#13233d">
-  <meta name="versi" content="2.4.0">
+  <meta name="versi" content="2.5.0">
   <link rel="icon" type="image/png" href="ikon/favicon.png">
   <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
-  <link rel="stylesheet" href="gaya.css?v=2.4.0">
+  <link rel="stylesheet" href="gaya.css?v=2.5.0">
   <script>
     // Aplikasi Sekolah Maya (PWA): hanya lobi boleh dipasang. Bilik yang dibuka dari aplikasi ini mengenali tanda ini.
     if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) {
@@ -57,7 +57,15 @@
 
   <div id="bawah">
     <button id="butang-watak" class="btn" type="button" title="Tukar rupa avatar">Watak</button>
+    <button id="butang-aksi" class="btn" type="button" title="Aksi watak" aria-haspopup="dialog" aria-expanded="false">Aksi</button>
   </div>
+
+  <section id="aksi-panel" role="dialog" aria-modal="false" aria-labelledby="aksi-tajuk" hidden>
+    <div class="aksi-kepala"><h2 id="aksi-tajuk">Aksi watak</h2><button id="aksi-tutup" type="button" aria-label="Tutup aksi">✕</button></div>
+    <div id="aksi-grid"></div>
+    <p class="aksi-nota">Di komputer: tahan Shift untuk lari, Space untuk lompat, 1 hingga 5 untuk menari dan bersilat, 6 untuk tarian random.</p>
+  </section>
+  <div id="toast" role="status" hidden></div>
 
 
   <div id="jam-menu" role="dialog" aria-modal="true" aria-labelledby="jam-tajuk" hidden>
@@ -152,6 +160,8 @@
     </section>
   </div>
 
+  <!-- Sembang Sekolah Maya: hanya guru, guru disiplin dan pentadbir (dikuatkuasakan oleh peraturan Firebase) -->
+  <script src="bilik/sembang-sm.js?v=2.5.0" data-lokasi="lobi" data-bar="#bawah" defer></script>
   <script type="module">
     const status = document.getElementById('status-muat');
     const lambat = setTimeout(() => {

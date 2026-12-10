@@ -119,13 +119,13 @@ export const TOPIK = [
   },
   {
     id: 'sembang', kata: ['sembang', 'chat', 'mesej', 'berbual', 'bercakap', 'hantar mesej'],
-    jawab: (c) => 'Sembang digunakan untuk berhubung dengan pengguna lain dalam Sekolah Maya, dan hanya untuk guru, guru disiplin dan pentadbir. '
-      + (guruSahaja(c) ? 'Tekan butang "Sembang" untuk membuka.' : 'Peranan anda tidak menggunakan sembang.')
+    jawab: (c) => 'Sembang ialah satu saluran yang dikongsi di lobi, Bilik PBS, Bilik e-RPH dan Bilik Disiplin, dan hanya untuk guru, guru disiplin dan pentadbir. Setiap mesej menunjukkan bilik pengirim. '
+      + (guruSahaja(c) ? 'Tekan butang "Sembang" di bahagian bawah skrin untuk membuka.' : 'Peranan anda tidak menggunakan sembang.')
       + ' Jangan kongsi kata laluan atau maklumat peribadi murid dalam sembang.',
   },
   {
     id: 'aksi', kata: ['aksi', 'tarian', 'menari', 'tari', 'lambai', 'emote', 'dab', 'floss', 'lompat'],
-    jawab: () => 'Butang "Aksi" membolehkan watak anda melambai, bertepuk, menari dan banyak lagi (contohnya Tarian Robot, Floss, Dab). Pilih satu aksi; watak kembali biasa apabila anda berjalan.',
+    jawab: () => 'Butang "Aksi" ada di lobi dan dalam bilik. Watak anda boleh lari, lompat, duduk di sofa atau lantai, menari (twist, sumazau, mengalai, zapin, random), bersilat dan tidur. Watak kembali biasa apabila anda berjalan. Di komputer: Shift untuk lari, Space untuk lompat, 1 hingga 6 untuk tarian.',
   },
   {
     id: 'watak', kata: ['watak', 'avatar', 'baju', 'rambut', 'tudung', 'rupa', 'kulit', 'nama paparan'],
