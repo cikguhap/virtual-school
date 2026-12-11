@@ -54,15 +54,17 @@
     return ctx;
   }
   ['pointerdown', 'keydown', 'touchend'].forEach(function (e) { addEventListener(e, function () { sedia(); }, { capture: true, passive: true }); });
+  // Senyap semasa lagu bilik sedang berbunyi (cth. Sir Azwan menyanyi di e-RPH): window.Bunyi.solo() bilik itu
+  function solo() { try { return !!(window.Bunyi && typeof window.Bunyi.solo === 'function' && window.Bunyi.solo()); } catch (e) { return false; } }
   function nada(f0, f1, ms, jenis, vol, lewat) {
-    if (!sedia() || ctx.state !== 'running' || !mod()) return;
+    if (solo() || !sedia() || ctx.state !== 'running' || !mod()) return;
     var t = ctx.currentTime + (lewat || 0) / 1000, d = ms / 1000, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = jenis || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.1, t + Math.min(0.02, d / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(induk); o.start(t); o.stop(t + d + 0.02);
   }
   function desir(f0, f1, ms, vol, lewat) {
-    if (!sedia() || ctx.state !== 'running' || !mod()) return;
+    if (solo() || !sedia() || ctx.state !== 'running' || !mod()) return;
     var t = ctx.currentTime + (lewat || 0) / 1000, d = ms / 1000;
     var buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * d), ctx.sampleRate), x = buf.getChannelData(0);
     for (var i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
