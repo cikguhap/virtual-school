@@ -71,7 +71,7 @@ Avatar ialah `src/watak.js`, disalin daripada sumber Bilik PBS supaya rupanya sa
   mengikut bahan (lebih kurang 100 draw call keseluruhan).
 - **Kualiti: Rendah**: tanpa bayang, tekstur separuh saiz, resolusi 0.75, tiada antialias. Dipilih sendiri
   untuk peranti 4 teras atau kurang; pilihan pengguna disimpan.
-- "Kurangkan gerakan" dalam tetapan peranti menghentikan putaran portal, model peta dan hologram penyambut.
+- "Kurangkan gerakan" dalam tetapan peranti menghentikan putaran portal, dan model peta.
 
 ## Mengganti URL
 
@@ -163,7 +163,7 @@ akses sebenar dibuat oleh pelayan setiap bilik.
 | `index.html`, `gaya.css` | antara muka |
 | `src/main.js` | permulaan, gerakan, kamera, kualiti, mod jam/watak |
 | `src/dunia.js` | menghimpun lobi, gerbang dan meja peta; perlanggaran |
-| `src/lobi.js` | bilik gaya Bilik Disiplin: lantai putih, permaidani, dinding, siling, lampu, kaunter, sofa, pokok |
+| `src/lobi.js` | bilik gaya Bilik Disiplin: lantai putih, permaidani, dinding, siling, lampu, sofa, pokok |
 | `src/gerbang.js` | portal warp hologram, laluan LED |
 | `src/peta.js` | meja peta hologram |
 | `src/tekstur.js` | tekstur yang dilukis pada canvas (tiada fail imej) |

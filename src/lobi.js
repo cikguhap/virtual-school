@@ -1,6 +1,6 @@
 // Lobi Sekolah Maya, gaya Ruang Tamu Bilik Disiplin: lantai jubin putih, permaidani corak moden,
 // dinding panel putih bergaris litar dengan lis LED cyan, siling putih berlampu panel, tingkap,
-// sofa, lampu meja, pokok dan kaunter penyambut dengan hologram. Geometri statik digabungkan
+// sofa, lampu meja dan pokok. Geometri statik digabungkan
 // mengikut bahan supaya bilangan draw call kecil.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -218,46 +218,6 @@ export function binaLobi(adegan, { rendah, kecil = rendah, kurangGerak, gabung }
   tikar.rotation.x = -Math.PI / 2; tikar.position.set(0, 0.008, R + 0.1);
   adegan.add(tikar);
 
-  // ---------- Kaunter penyambut (kanan pintu masuk, antara pintu dan portal tenggara) menghadap tengah lobi ----------
-  const kaunter = diDinding(160, 7.6);
-  const sektor = (r1, r2, a, h) => {
-    const k = new THREE.Shape(), c = -Math.PI / 2;
-    k.absarc(0, 0, r2, c - a, c + a, false); k.absarc(0, 0, r1, c + a, c - a, true);
-    return new THREE.ExtrudeGeometry(k, { depth: h, bevelEnabled: false, curveSegments: 20 }).rotateX(-Math.PI / 2);
-  };
-  gabung.tambahDalam(kaunter, sektor(1.12, 1.5, Math.PI * 0.42, 1.05), std('#7a5230', { roughness: 0.6 }), 0, 0, -0.9);
-  gabung.tambahDalam(kaunter, sektor(1.05, 1.58, Math.PI * 0.44, 0.06), std('#6b4426', { roughness: 0.5 }), 0, 1.05, -0.9);
-  gabung.tambahDalam(kaunter, new THREE.CylinderGeometry(1.52, 1.52, 0.03, 24, 1, true, -Math.PI * 0.42, Math.PI * 0.84), LED, 0, 0.13, -0.9);
-  gabung.tambahDalam(kaunter, sektor(1.1, 1.52, Math.PI * 0.43, 0.12), GELAP, 0, 0, -0.9);
-  bayang(kaunter.x, kaunter.z, 3.2, 1.8, 0.4, kaunter.ry);
-  halangan.push({ x: kaunter.x, z: kaunter.z, r: 1.05 }, { x: kaunter.x + Math.sin(kaunter.ry) * -0.9, z: kaunter.z + Math.cos(kaunter.ry) * -0.9, r: 1.0 });
-  // Trofi emas di atas kaunter (Bilik Disiplin)
-  const EMAS = std('#e0b252', { metalness: 0.8, roughness: 0.25 });
-  for (const [w, h, y] of [[0.06, 0.12, 1.17], [0.02, 0.06, 1.26], [0.1, 0.12, 1.35]]) gabung.tambahDalam(kaunter, new THREE.CylinderGeometry(w, w * 0.7, h, 16), EMAS, -0.7, y, -0.52);
-
-  // Hologram penyambut: figura lut sinar berimbasan di belakang kaunter
-  const holo = new THREE.Group();
-  const imb = T.imbasan();
-  const bahanHolo = new THREE.MeshBasicMaterial({ color: '#5eead4', map: imb, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
-  const tubuh = (geo, y) => { const m = new THREE.Mesh(geo, bahanHolo); m.position.y = y; holo.add(m); return m; };
-  tubuh(new THREE.CylinderGeometry(0.2, 0.3, 0.7, 16, 1, true), 1.55);
-  tubuh(new THREE.SphereGeometry(0.17, 16, 12), 2.07);
-  tubuh(new THREE.CylinderGeometry(0.3, 0.36, 0.9, 16, 1, true), 0.95);
-  const lambai = new THREE.Group(); lambai.position.set(0.24, 1.82, 0); holo.add(lambai);   // lengan melambai dari bahu
-  const lengan = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.42, 8), bahanHolo); lengan.position.y = 0.2; lambai.add(lengan);
-  lambai.rotation.z = -0.5;
-  { const t = tubuh(new THREE.CylinderGeometry(0.045, 0.04, 0.5, 8), 1.58); t.position.x = -0.26; t.rotation.z = 0.12; }
-  const kon = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.08, 2.0, 24, 1, true),
-    new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
-  kon.position.y = 1.15; holo.add(kon);
-  const dulang = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.08, 24), LOGAM);
-  dulang.position.y = 0.04; holo.add(dulang);
-  const gelangHolo = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.34, 32).rotateX(-Math.PI / 2), nyala('#22d3ee'));
-  gelangHolo.position.y = 0.085; holo.add(gelangHolo);
-  holo.position.set(kaunter.x + Math.sin(kaunter.ry) * -1.25, 0, kaunter.z + Math.cos(kaunter.ry) * -1.25);
-  holo.rotation.y = kaunter.ry;
-  adegan.add(holo);
-
   let masa = 0;
   return {
     halangan,
@@ -266,10 +226,6 @@ export function binaLobi(adegan, { rendah, kecil = rendah, kurangGerak, gabung }
     kemas(dt) {
       if (kurangGerak) return;
       masa += dt;
-      imb.offset.y = (imb.offset.y - dt * 0.15) % 1;
-      holo.position.y = Math.sin(masa * 1.6) * 0.03;
-      lambai.rotation.z = -0.5 - Math.sin(masa * 3) * 0.35;
-      bahanHolo.opacity = 0.5 + Math.sin(masa * 9) * 0.04;
     },
   };
 }

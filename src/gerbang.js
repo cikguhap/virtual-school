@@ -1,4 +1,4 @@
-// Portal warp hologram, disusun mengelilingi meja peta (ruang kosong di selatan untuk pintu masuk dan kaunter).
+// Portal warp hologram, disusun mengelilingi meja peta (ruang kosong di selatan untuk pintu masuk).
 // Arah setiap portal SAMA dengan arah model biliknya pada peta 3D di tengah lobi (peta.js guna pintu[].sudut). Setiap portal: bulatan bercahaya di lantai,
 // pusaran, silinder hologram bertulis nama bilik, cincin atas dan zarah naik. Berjalan ke dalam bulatan
 // membuka jam tangan (main.js).
