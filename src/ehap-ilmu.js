@@ -74,7 +74,7 @@ export const TOPIK = [
   },
   {
     id: 'matematik', kata: ['matematik', 'math', 'modul', 'tingkatan', 't4', 't5', 'ulang kaji', 'ulangkaji', 'latihan', 'soalan matematik'],
-    jawab: () => 'Modul Matematik ialah modul ulang kaji KSSM untuk Tingkatan 4 dan Tingkatan 5, dibuka untuk semua peranan. Masuk melalui portal ungu (pilih Tingkatan 4 atau 5) atau tekan blok T4 / T5 pada peta hologram. Modul boleh digunakan luar talian selepas dibuka sekali.',
+    jawab: () => 'Modul Matematik ialah modul ulang kaji KSSM untuk Tingkatan 4 dan Tingkatan 5, dibuka untuk semua peranan. Masuk melalui portal ungu (pilih Tingkatan 4 atau 5). Modul boleh digunakan luar talian selepas dibuka sekali.',
   },
   {
     id: 'akan-datang', kata: ['masa nyata', 'akan datang', 'portal pentadbir', 'baharu', 'belum siap', 'kelabu', 'pudar'],
@@ -91,10 +91,10 @@ export const TOPIK = [
   {
     id: 'masuk-bilik', label: 'Cara masuk bilik',
     kata: ['masuk bilik', 'cara masuk', 'portal', 'peta', 'pindah', 'tukar bilik', 'gerbang', 'pergi bilik'],
-    jawab: () => 'Dua cara masuk bilik:\n' + senarai([
+    jawab: () => 'Masuk bilik melalui portal warp sahaja:\n' + senarai([
+      'Lihat peta hologram di tengah lobi: setiap model bilik terletak pada arah yang sama dengan portalnya.',
       'Berjalan ke dalam bulatan portal bercahaya: jam tangan muncul dengan butang Masuk dan Batal.',
-      'Tekan model bilik pada peta hologram di tengah lobi: anda terus dipindahkan dengan kesan hologram.',
-    ]) + '\nBilik yang pudar pada peta masih akan datang.',
+    ]) + '\nPeta hanya penunjuk arah, tidak boleh ditekan. Bilik yang pudar masih akan datang.',
   },
   {
     id: 'log-masuk', label: 'Log masuk',

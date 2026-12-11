@@ -150,7 +150,7 @@ export function binaLobi(adegan, { rendah, kecil = rendah, kurangGerak, gabung }
     for (const s of [-1, 1]) gabung.tambahDalam(p, new THREE.BoxGeometry(0.28, 1.55, 0.05), LANGSIR, s, 1.7, 0.08);
     gabung.tambahDalam(p, new THREE.BoxGeometry(2.4, 0.03, 0.03), ROD, 0, 2.53, 0.1);
   };
-  for (const s of [-108, -144, 108, 126]) tingkap(s);
+  for (const s of [-108, -160, 108, 126]) tingkap(s);
 
   // ---------- Sofa (Bilik Disiplin) di bawah tingkap ----------
   const SOFA = std('#2f6f8f', { roughness: 0.95 }), SOFA2 = std(new THREE.Color('#2f6f8f').offsetHSL(0, 0, 0.07).getStyle(), { roughness: 0.95 }), KAKI = std('#3a2a1e');
@@ -170,7 +170,7 @@ export function binaLobi(adegan, { rendah, kecil = rendah, kurangGerak, gabung }
     for (const x of [-0.38, 0.38]) kerusi.push({ ...ke(x, 0.12), ry: p.ry, keluar: ke(x, 1.05) });
   };
   const kerusi = [];
-  for (const s of [-108, -144, 108]) sofa(s);
+  for (const s of [-108, -160, 108]) sofa(s);
 
   // ---------- Lampu meja sisi ----------
   const KAYU = std('#7a5230', { roughness: 0.5 }), KROM = std('#9ca3af', { metalness: 0.8, roughness: 0.3 });
@@ -218,8 +218,8 @@ export function binaLobi(adegan, { rendah, kecil = rendah, kurangGerak, gabung }
   tikar.rotation.x = -Math.PI / 2; tikar.position.set(0, 0.008, R + 0.1);
   adegan.add(tikar);
 
-  // ---------- Kaunter penyambut (kanan pintu masuk) menghadap tengah lobi ----------
-  const kaunter = { x: 3.6, z: 6.6, ry: Math.atan2(-3.6, -6.6) };
+  // ---------- Kaunter penyambut (kanan pintu masuk, antara pintu dan portal tenggara) menghadap tengah lobi ----------
+  const kaunter = diDinding(160, 7.6);
   const sektor = (r1, r2, a, h) => {
     const k = new THREE.Shape(), c = -Math.PI / 2;
     k.absarc(0, 0, r2, c - a, c + a, false); k.absarc(0, 0, r1, c + a, c - a, true);

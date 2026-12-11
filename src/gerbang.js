@@ -1,4 +1,5 @@
-// Portal warp hologram, disusun separuh bulatan di utara lobi. Setiap portal: bulatan bercahaya di lantai,
+// Portal warp hologram, disusun mengelilingi meja peta (ruang kosong di selatan untuk pintu masuk dan kaunter).
+// Arah setiap portal SAMA dengan arah model biliknya pada peta 3D di tengah lobi (peta.js guna pintu[].sudut). Setiap portal: bulatan bercahaya di lantai,
 // pusaran, silinder hologram bertulis nama bilik, cincin atas dan zarah naik. Berjalan ke dalam bulatan
 // membuka jam tangan (main.js).
 // Semuanya dijana daripada config/rooms.json: bilangan, susunan (kiri ke kanan), warna, jenis dan pilihan T4/T5.
@@ -24,7 +25,7 @@ function subtajuk(b) {
 
 export function binaGerbang(adegan, bilik, { rendah, kecil = rendah, kurangGerak, gabung, dari }) {
   const n = bilik.length;
-  const julat = THREE.MathUtils.degToRad(Math.min(150, Math.max(0, n - 1) * 34));
+  const julat = THREE.MathUtils.degToRad(Math.min(270, Math.max(0, n - 1) * 54));   // 6 bilik: -135° hingga 135°
   const LOGAM = std('#1e293b', { metalness: 0.75, roughness: 0.3 });
   const GELAP = std('#0f172a', { metalness: 0.6, roughness: 0.35 });
   const tCahaya = T.cahaya();

@@ -184,27 +184,7 @@ export async function mula(sesi) {
     location.assign(url);
   }
 
-  // ---------- Peta hologram: tekan model bilik -> serlah -> kesan lenyap hologram -> bilik ----------
-  async function masukPeta(s) {
-    if (mod !== 'jalan' || ui.terbuka()) return;
-    if (s.pudar || !s.url) {
-      bunyi.kunci(); dunia.peta.serlah(s);
-      ui.panel(s.nama, 'Akan datang. Bilik ini sedang dibina.', []);
-      return;
-    }
-    setMod('pindah');
-    kawalan.set_semula();
-    bunyi.pilih();
-    await dunia.peta.serlah(s);
-    bunyi.masuk();
-    muzik.pudar();
-    const dari = semasa(), ke = pose.holo(avatar.objek.position);
-    avatar.objek.rotation.y = hadapKamera();
-    await animasi(masaGerak(800), (t) => letakKamera(dari, ke, t));
-    bunyi.lenyap();
-    await hologram.lenyap(animasi);
-    location.assign(s.url);
-  }
+  // Peta hologram di tengah lobi hanya paparan: bilik dimasuki melalui portal warp sahaja.
 
   // ---------- e-HAP: robot pembantu yang meronda; tekan untuk berbual ----------
   const ehap = buatEhap(adegan, {
@@ -216,22 +196,15 @@ export async function mula(sesi) {
   });
   dunia.halangan.push(ehap.halangan);
 
-  // Tekan (bukan seret) pada kanvas: e-HAP atau model bilik pada peta
+  // Tekan (bukan seret) pada kanvas: e-HAP sahaja (peta tidak lagi membawa ke bilik)
   const pemancar = new THREE.Raycaster();
-  const sasaranTekan = () => [ehap.sasaran, ...dunia.peta.sasaran.map((s) => s.objek)];
   function kenaTekan(x, y) {
     pemancar.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), kamera);
-    const kena = pemancar.intersectObjects(sasaranTekan(), false);
-    if (!kena.length) return null;
-    // e-HAP diutamakan: kotak tekan peta (tidak kelihatan, sengaja besar) tidak boleh menghalang robot di belakangnya
-    if (kena.some((h) => h.object === ehap.sasaran)) return { ehap: true };
-    return dunia.peta.sasaran.find((s) => s.objek === kena[0].object) || null;
+    return pemancar.intersectObject(ehap.sasaran, false).length ? { ehap: true } : null;
   }
   function ketik(x, y) {
     if (mod !== 'jalan' || ui.terbuka()) return;
-    const k = kenaTekan(x, y);
-    if (!k) return;
-    if (k.ehap) ehap.buka(); else masukPeta(k);
+    if (kenaTekan(x, y)) ehap.buka();
   }
 
   // ---------- Portal warp: memijak bulatan -> jam tangan dizum automatik -> nama bilik, Masuk, Batal ----------
@@ -307,7 +280,7 @@ export async function mula(sesi) {
   let masaTuding = 0;
   kanvas.addEventListener('pointermove', (e) => {
     if (tekan && (e.pointerId !== tekan.id || Math.hypot(e.clientX - tekan.x, e.clientY - tekan.y) > 10)) tekan = null;
-    // Tetikus: kursor tangan di atas e-HAP / model bilik
+    // Tetikus: kursor tangan di atas e-HAP
     if (e.pointerType === 'mouse' && !e.buttons && mod === 'jalan') {
       const kini = performance.now();
       if (kini - masaTuding > 90) { masaTuding = kini; kanvas.style.cursor = kenaTekan(e.clientX, e.clientY) ? 'pointer' : ''; }
@@ -405,8 +378,8 @@ export async function mula(sesi) {
   window.__hub = {
     muzik: () => muzik.keadaan(),
     ehap: () => ({ terbuka: ehap.terbuka(), dx: ehap.kedudukan.x, dz: ehap.kedudukan.z, ...keSkrin(ehap.sasaran.getWorldPosition(new THREE.Vector3())) }),
-    peta: () => dunia.peta.sasaran.map((s) => ({ id: s.id, nama: s.nama, pudar: s.pudar, url: s.url, ...keSkrin(s.objek.getWorldPosition(new THREE.Vector3())) })),
-    kena: (x, y) => { const k = kenaTekan(x, y); return k ? (k.ehap ? 'ehap' : k.id) : null; },
+    peta: () => dunia.peta.model.map((s) => ({ id: s.id, bilik: s.bilik, nama: s.nama, pudar: s.pudar, mx: s.x, mz: s.z, ...keSkrin(new THREE.Vector3(s.x, 1.2, s.z)) })),
+    kena: (x, y) => (kenaTekan(x, y) ? 'ehap' : null),
     mod: () => mod,
     aksi: () => aksi.keadaan(),
     rakan: () => ({ bersambung: rakan.bersambung(), senarai: rakan.senarai() }),

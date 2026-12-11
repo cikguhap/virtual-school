@@ -1,17 +1,18 @@
 // Peta 3D hologram Sekolah Maya di atas meja tengah lobi: model kecil setiap bilik (bentuk tersendiri, warna bilik)
-// disusun mengikut arah gerbangnya, disambung ke teras "Lobi" dengan laluan cahaya beranimasi.
-// Tekan model bilik untuk masuk (main.js: kesan lenyap hologram). Bilik "akan datang" dipaparkan pudar dan kelabu.
+// diletakkan pada arah yang SAMA dengan portal warpnya di lobi (skala R_BILIK / R_PORTAL), disambung ke teras
+// "Lobi" dengan laluan cahaya beranimasi. Peta hanya paparan: bilik dimasuki melalui portal warp sahaja.
+// Bilik "akan datang" dipaparkan pudar dan kelabu.
 // Draw call kecil: semua isian satu mesh (warna bucu), semua garis tepi satu mesh, semua laluan satu mesh.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, nyala } from './lobi.js';
 import * as T from './tekstur.js';
+import { R_PORTAL } from './gerbang.js';
 
 const TINGGI_MEJA = 0.95;
 const PARAS = TINGGI_MEJA + 0.1;      // tapak peta (terapung di atas kaca meja)
 const R_BILIK = 1.18;                 // jarak model bilik dari pusat peta
 const SKALA = 1.5;                    // saiz model bilik
-const SEBAR = 2;                      // sudut peta = sudut gerbang x 2 (urutan sama, bilik tersebar mengelilingi teras)
 const R_TERAS = 0.3;
 const KELABU = '#64748b';
 
@@ -71,7 +72,7 @@ export function binaPeta(adegan, pintu, { kurangGerak, gabung, kecil = false }) 
 
   const peta = new THREE.Group(); peta.position.y = PARAS;
   adegan.add(peta);
-  const isi = [], garis = [], laluan = [], sasaran = [];
+  const isi = [], garis = [], laluan = [], model = [];
   const w = new THREE.Color();
   const lukisLabel = (teks, x, y, z, pudar, skala = 1) => {
     const t = T.papan([teks], { w: 512, h: 128, saiz: [60], latar: pudar ? 'rgba(15,23,42,0.6)' : 'rgba(6,32,43,0.85)', bingkai: pudar ? '#64748b' : '#22d3ee' }, kecil);
@@ -94,24 +95,16 @@ export function binaPeta(adegan, pintu, { kurangGerak, gabung, kecil = false }) 
   const tambahModel = (geos, tempat, warna, pudar, maklumat) => {
     const wg = new THREE.Color(pudar ? KELABU : warna).multiplyScalar(pudar ? 0.45 : 1);
     const m4 = new THREE.Matrix4().compose(new THREE.Vector3(tempat.x, 0, tempat.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), tempat.ry), new THREE.Vector3(SKALA, SKALA, SKALA));
-    const geoBilik = [];
     for (const g of geos) {
       g.applyMatrix4(m4);
       garis.push(warnakan(new THREE.EdgesGeometry(g, 25), wg));
-      geoBilik.push(warnakan(g.clone(), new THREE.Color('#ffffff')));
       isi.push(warnakan(g, wg));
     }
-    // Sasaran tekan: kotak tidak dilukis, lebih besar daripada model (mudah ditekan di telefon)
-    const kotakTekan = new THREE.Mesh(new THREE.BoxGeometry(maklumat.lebar || 0.62, 0.8, 0.6), new THREE.MeshBasicMaterial());
-    kotakTekan.position.set(tempat.x, 0.36, tempat.z); kotakTekan.rotation.y = tempat.ry; kotakTekan.visible = false;
-    peta.add(kotakTekan);
-    const sorot = new THREE.Mesh(mergeGeometries(geoBilik), new THREE.MeshBasicMaterial({ color: pudar ? KELABU : warna, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-    sorot.visible = false; peta.add(sorot);
-    sasaran.push({ ...maklumat, objek: kotakTekan, sorot, pudar });
+    model.push({ ...maklumat, x: tempat.x, z: tempat.z, pudar });
   };
 
   for (const p0 of pintu) {
-    const p = { ...p0, sudut: p0.sudut * SEBAR };
+    const p = p0;                                   // sudut sama dengan portal (gerbang.js)
     const b = p.bilik, pudar = b.jenis === 'akan-datang';
     // Laluan cahaya dari teras ke bilik (UV v mengalir keluar ke arah bilik)
     const mula = R_TERAS + 0.04, tamat = R_BILIK - 0.3, panjang = tamat - mula, tengah = (mula + tamat) / 2;
@@ -129,12 +122,12 @@ export function binaPeta(adegan, pintu, { kurangGerak, gabung, kecil = false }) 
       b.pilihan.forEach((pil, i) => {
         const sisi = (i - (b.pilihan.length - 1) / 2) * 0.36;
         const tempat = tempatModel(p.sudut, sisi);
-        tambahModel(BENTUK.blokMat(0.2 + i * 0.08), tempat, b.warna, pudar, { id: pil.id, bilik: b, nama: `${b.nama} ${pil.nama}`, url: pil.url, lebar: 0.36 });
+        tambahModel(BENTUK.blokMat(0.2 + i * 0.08), tempat, b.warna, pudar, { id: pil.id, bilik: b.id, nama: `${b.nama} ${pil.nama}` });
         lukisLabel('Matematik ' + pil.nama.replace('Tingkatan ', 'T'), tempat.x, 0.62 + i * 0.12, tempat.z, pudar, 0.8);
       });
     } else {
       const tempat = tempatModel(p.sudut);
-      tambahModel((BENTUK[b.id] || BENTUK.lain)(), tempat, b.warna, pudar, { id: b.id, bilik: b, nama: b.nama, url: pudar ? '' : b.url });
+      tambahModel((BENTUK[b.id] || BENTUK.lain)(), tempat, b.warna, pudar, { id: b.id, bilik: b.id, nama: b.nama });
       lukisLabel(b.id === 'disiplin' ? 'Disiplin · Pengawas' : b.nama, tempat.x, 0.72, tempat.z, pudar, 1.05);
     }
   }
@@ -160,25 +153,14 @@ export function binaPeta(adegan, pintu, { kurangGerak, gabung, kecil = false }) 
     new THREE.MeshBasicMaterial({ color: '#67e8f9', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   adegan.add(imbas);
 
-  let masa = 0, sorotan = null;
+  let masa = 0;
   return {
     halangan: [{ x: 0, z: 0, r: 1.8 }],
-    /** Sasaran tekan: { id, bilik, nama, url, objek, pudar } */
-    sasaran,
-    /** Serlah model yang ditekan (denyut cahaya). */
-    serlah(s, ms = 650) {
-      if (sorotan) sorotan.sorot.visible = false;
-      sorotan = s; s.sorot.visible = true; s.mulaSorot = masa;
-      return new Promise((siap) => setTimeout(siap, kurangGerak ? 150 : ms));
-    },
+    /** Model bilik pada peta (paparan sahaja, tidak boleh ditekan): { id, bilik, nama, x, z, pudar } */
+    model,
     kemas(dt, pos) {
       masa += dt;
-      if (pos) { const k = R_BILIK / 7.4; anda.position.x = THREE.MathUtils.clamp(pos.x * k, -1.5, 1.5); anda.position.z = THREE.MathUtils.clamp(pos.z * k, -1.5, 1.5); }
-      if (sorotan) {
-        const t = masa - sorotan.mulaSorot;
-        sorotan.sorot.material.opacity = 0.9 * Math.abs(Math.sin(t * 9)) * Math.max(0, 1 - t / 1.4);
-        if (t > 1.4) { sorotan.sorot.visible = false; sorotan = null; }
-      }
+      if (pos) { const k = R_BILIK / R_PORTAL; anda.position.x = THREE.MathUtils.clamp(pos.x * k, -1.5, 1.5); anda.position.z = THREE.MathUtils.clamp(pos.z * k, -1.5, 1.5); }
       if (kurangGerak) return;
       tLaluan.offset.y = (tLaluan.offset.y - dt * 0.9) % 1;
       peta.position.y = PARAS + Math.sin(masa * 1.3) * 0.012;
