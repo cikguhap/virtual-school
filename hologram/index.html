@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sekolah Maya Hologram</title>
-<meta name="versi" content="2.11.0">
+<meta name="versi" content="2.11.1">
 <meta name="claude:search" content="Prototaip lobi sekolah maya dengan skrin hologram 3D sebenar yang terapung di atas paparan kamera. Leret atau pusingkan telefon untuk memilih bilik, ketik untuk membukanya. Panel kaca biru siber dengan model 3D berputar, gaya AR fiksyen sains.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
@@ -32,7 +32,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #undur button{width:auto;min-height:56px;padding:0 20px;border-radius:28px;background:rgba(4,30,48,.82);color:#e9fdff;box-shadow:0 0 16px rgba(56,242,255,.45)}
 #undurBtn[aria-expanded="true"]{background:#38f2ff;color:#03202c}
 #toast{bottom:calc(118px + env(safe-area-inset-bottom))}
-@media(orientation:landscape) and (max-height:520px){#start{padding-bottom:12px;gap:6px}#start p:first-child{display:none}button{min-height:46px}}
+@media(orientation:landscape) and (max-height:520px){#start{padding-bottom:12px;gap:6px}button{min-height:46px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <script src="../src/identiti.js"></script>
@@ -58,11 +58,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <button id="undurBtn" aria-expanded="false" aria-controls="pilihan">↩ Kembali</button>
 </div>
 <div id="start">
-  <p>Leret atau pusingkan telefon untuk memilih bilik. Ketik hologram untuk membukanya.</p>
   <button id="go">Mula dengan kamera</button>
   <button id="nocam">Tanpa kamera</button>
   <p class="n">Imej kamera hanya dipaparkan pada peranti ini. Ia tidak dirakam atau dihantar.</p>
-  <p class="n">Versi 2.11.0</p>
+  <p class="n">Versi 2.11.1</p>
 </div>
 
 <script type="module">
