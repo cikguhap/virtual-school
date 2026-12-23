@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sekolah Maya Hologram</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#01060b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--c:#38f2ff;--ink:#e6fdff;--glow:0 0 12px rgba(56,242,255,.75),0 0 30px rgba(56,242,255,.3);--w:min(62vw,36vh,320px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#01060b;color:var(--ink);font:16px/1.4 system-ui,sans-serif;touch-action:none;user-select:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+#bg,video,#tint{position:fixed;inset:0;width:100%;height:100%}
+#bg{background:radial-gradient(ellipse at 50% 70%,#0b3a55,#04121f 55%,#01060b)}
+video{object-fit:cover;opacity:0;transition:opacity .6s}video.on{opacity:1}
+#tint{pointer-events:none;background:linear-gradient(rgba(0,15,30,.55),rgba(0,20,40,.15) 30%,rgba(0,20,40,.2) 65%,rgba(0,10,22,.7)),repeating-linear-gradient(0deg,rgba(56,242,255,.05) 0 1px,transparent 1px 4px)}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+h1{font-size:clamp(14px,4.3vw,28px);white-space:nowrap;letter-spacing:.05em;text-transform:uppercase;color:var(--c);text-shadow:var(--glow)}
+h1 small{display:block;font-size:11px;color:var(--ink);opacity:.8;letter-spacing:.2em;text-shadow:none}
+.tools{display:flex;gap:8px}
+button{font:600 14px system-ui,sans-serif;color:var(--ink);background:rgba(4,30,48,.6);border:1.5px solid var(--c);border-radius:999px;min-width:46px;min-height:46px;padding:0 12px;box-shadow:0 0 10px rgba(56,242,255,.4)}
+button[aria-pressed=true]{background:rgba(56,242,255,.35)}
+button:focus-visible{outline:3px solid #fff}
+#stage{position:fixed;inset:0;perspective:1000px;display:grid;place-items:center;z-index:2}
+#ring{position:relative;width:var(--w);height:calc(var(--w)*1.3);transform-style:preserve-3d;margin-bottom:5vh}
+.f{position:absolute;inset:0;border:1.5px solid var(--c);border-radius:20px;background:linear-gradient(160deg,rgba(56,242,255,.24),rgba(20,90,200,.14) 55%,rgba(56,242,255,.2));box-shadow:var(--glow),inset 0 0 30px rgba(56,242,255,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;backface-visibility:hidden;transition:opacity .3s}
+.f svg{width:38%;fill:rgba(56,242,255,.18);stroke:var(--c);stroke-width:1.5;filter:drop-shadow(0 0 6px var(--c))}
+.f b{font-size:calc(var(--w)*.1);line-height:1.15;text-shadow:0 0 10px var(--c)}
+.f span{font-size:calc(var(--w)*.062);opacity:.85}
+.f.dim{opacity:.4}
+#base{position:fixed;left:50%;bottom:19vh;width:calc(var(--w)*1.5);height:56px;transform:translateX(-50%);border-radius:50%;border:2px solid var(--c);box-shadow:var(--glow),inset 0 0 30px rgba(56,242,255,.5);z-index:1}
+#bot{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);z-index:6;width:62px;height:62px;padding:8px;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+nav{position:fixed;z-index:6;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:52px minmax(0,320px) 52px;justify-content:center;gap:12px}
+nav button{min-height:52px}
+#open{font-size:17px}
+.modal{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(1,8,14,.75)}
+.box{width:100%;max-width:380px;max-height:100%;overflow:auto;border:1.5px solid var(--c);border-radius:20px;padding:24px;text-align:center;background:rgba(4,25,40,.92);box-shadow:var(--glow);display:flex;flex-direction:column;gap:12px}
+.box h2{color:var(--c);text-shadow:var(--glow);font-size:22px}
+.note{font-size:13px;opacity:.75}
+@media(orientation:landscape) and (max-height:520px){:root{--w:36vh}#base{display:none}}
+@media(prefers-reduced-motion:reduce){#bot{animation:none}}
+</style>
+</head>
+<body>
+<div id="bg"></div><video id="cam" playsinline muted autoplay></video><div id="tint"></div>
+<header>
+  <h1>Sekolah Maya<small>LOBI HOLOGRAM</small></h1>
+  <div class="tools">
+    <button id="gyro" aria-pressed="false">Gerak</button>
+    <button id="camBtn" aria-pressed="false">Kamera</button>
+    <button id="full" aria-label="Skrin penuh">⛶</button>
+  </div>
+</header>
+<div id="base"></div>
+<div id="stage"><div id="ring"></div></div>
+<button id="bot" aria-label="Robot e-HAP"><svg viewBox="0 0 24 24" fill="none" stroke="#38f2ff" stroke-width="1.5"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V3M9 16h6"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/></svg></button>
+<nav><button id="prev" aria-label="Sebelum">◀</button><button id="open">Masuk</button><button id="next" aria-label="Seterusnya">▶</button></nav>
+
+<div class="modal" id="start"><div class="box">
+  <h2>Sekolah Maya</h2>
+  <p>Versi hologram. Kamera menjadi latar belakang anda.</p>
+  <button id="go">Mula skrin penuh</button>
+  <button id="nocam">Tanpa kamera</button>
+  <p class="note">Imej kamera hanya dipaparkan pada peranti ini. Ia tidak dirakam atau dihantar.</p>
+</div></div>
+
+<div class="modal" id="panel" hidden><div class="box">
+  <h2 id="pTitle"></h2><p id="pText"></p><button id="close">Tutup</button>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const I={pbs:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',erph:'M5 3h10l4 4v14H5zM9 12h6M9 16h6',dis:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',mat:'M4 4h16v16H4zM8 8h3M14 14l3 3M17 14l-3 3M8 15h3',live:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-7 12-7 12 0M17 6a3 3 0 0 1 0 6M18 15c2 1 3 2 3 5'};
+/* url kosong = belum disambung */
+const rooms=[
+ {n:'Bilik PBS',d:'Peperiksaan dan pentaksiran',i:'pbs',url:''},
+ {n:'Bilik e-RPH',d:'Rancangan pengajaran harian',i:'erph',url:''},
+ {n:'Bilik Disiplin',d:'Disiplin dan pengawas',i:'dis',url:''},
+ {n:'Matematik',d:'Modul Tingkatan 4 dan 5',i:'mat',url:''},
+ {n:'Bilik Masa Nyata',d:'Akan datang',i:'live',url:''}];
+const N=rooms.length,step=360/N,ring=$('ring');
+ring.innerHTML=rooms.map(r=>`<div class="f"><svg viewBox="0 0 24 24"><path d="${I[r.i]}"/></svg><b>${r.n}</b><span>${r.d}</span></div>`).join('');
+const els=[...ring.children];
+let angle=0,target=0;
+const idx=()=>((Math.round(-target/step)%N)+N)%N;
+function layout(){const r=ring.offsetWidth*.5/Math.tan(Math.PI/N)+28;els.forEach((e,i)=>e.style.transform=`rotateY(${i*step}deg) translateZ(${r}px)`);ring.dataset.r=r}
+function draw(){angle+=(target-angle)*.14;ring.style.transform=`translateZ(${-ring.dataset.r}px) rotateY(${angle}deg)`;const c=idx();els.forEach((e,i)=>e.classList.toggle('dim',i!==c));requestAnimationFrame(draw)}
+layout();addEventListener('resize',layout);draw();
+
+const go=d=>target=(Math.round(target/step)-d)*step;
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+function show(t,x){$('pTitle').textContent=t;$('pText').textContent=x;$('panel').hidden=false}
+function enter(){const r=rooms[idx()];if(r.url)location.href=r.url;else show(r.n,'Prototaip: bilik ini belum disambungkan kepada log masuk dan pangkalan data.')}
+$('open').onclick=enter;
+$('bot').onclick=()=>show('e-HAP','Leret untuk memilih bilik, kemudian tekan Masuk.');
+$('close').onclick=()=>$('panel').hidden=true;
+
+let sx=null,st=0,moved=false;
+$('stage').addEventListener('pointerdown',e=>{sx=e.clientX;st=target;moved=false});
+addEventListener('pointermove',e=>{if(sx===null)return;const d=e.clientX-sx;if(Math.abs(d)>8)moved=true;if(moved)target=st+d*.35});
+addEventListener('pointerup',e=>{if(sx===null)return;sx=null;if(moved){target=Math.round(target/step)*step;base=null}else{const f=e.target.closest('.f');if(f&&els.indexOf(f)===idx())enter()}});
+addEventListener('pointercancel',()=>sx=null);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
+
+/* gerakkan telefon untuk memusingkan hologram */
+let gyro=false,base=null,from=0;
+addEventListener('deviceorientation',e=>{if(!gyro||e.alpha==null||sx!==null)return;if(base===null){base=e.alpha;from=target;return}const d=((e.alpha-base+540)%360)-180;target=from-d*1.6});
+async function setGyro(on){
+  if(on&&window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){try{on=await DeviceOrientationEvent.requestPermission()==='granted'}catch{on=false}}
+  gyro=on;base=null;if(!on)target=Math.round(target/step)*step;$('gyro').setAttribute('aria-pressed',on)}
+$('gyro').onclick=()=>setGyro(!gyro);
+
+let stream=null,lock=null;
+async function camOn(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});$('cam').srcObject=stream;await $('cam').play().catch(()=>{});$('cam').classList.add('on');$('camBtn').setAttribute('aria-pressed',true);return true}catch{return false}}
+function camOff(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').classList.remove('on');$('camBtn').setAttribute('aria-pressed',false)}
+const noCam=()=>show('Kamera tidak dibuka','Benarkan akses kamera dalam tetapan pelayar, atau buka pautan ini dalam Chrome atau Safari. Latar digital digunakan buat sementara.');
+$('camBtn').onclick=async()=>{if(stream)camOff();else if(!await camOn())noCam()};
+
+async function full(){const d=document.documentElement;if(document.fullscreenElement)return;
+  if(!d.requestFullscreen){if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)show('Skrin penuh','Pada iPhone: tekan butang Share dalam Safari, pilih Add to Home Screen, kemudian buka daripada ikon tersebut.');return}
+  try{await d.requestFullscreen({navigationUI:'hide'})}catch{show('Skrin penuh','Skrin penuh disekat dalam paparan ini. Buka terus dalam Chrome.')}}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():full();
+const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('start').hidden)awake()});
+async function begin(cam){$('start').hidden=true;full();awake();if(cam&&!await camOn())noCam()}
+$('go').onclick=()=>begin(true);$('nocam').onclick=()=>begin(false);
+</script>
+</body>
+</html>
