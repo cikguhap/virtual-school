@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>Sekolah Maya SMK Bugaya II</title>
   <meta name="theme-color" content="#13233d">
-  <meta name="versi" content="2.7.1">
+  <meta name="versi" content="2.8.0">
   <link rel="icon" type="image/png" href="ikon/favicon.png">
   <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
-  <link rel="stylesheet" href="gaya.css?v=2.7.1">
+  <link rel="stylesheet" href="gaya.css?v=2.8.0">
   <script>
     // Aplikasi Sekolah Maya (PWA): hanya lobi boleh dipasang. Bilik yang dibuka dari aplikasi ini mengenali tanda ini.
     if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) {
@@ -43,6 +43,7 @@
       <span id="pengguna" hidden></span>
       <button id="butang-pasang" class="btn kecil" type="button" hidden>Pasang aplikasi</button>
       <button id="butang-kualiti" class="btn kecil" type="button">Kualiti: Tinggi</button>
+      <a class="btn kecil" href="hologram/" style="text-decoration:none;display:inline-flex;align-items:center">Hologram</a>
       <button id="butang-keluar" class="btn kecil" type="button" hidden>Log keluar</button>
     </div>
   </header>
@@ -163,7 +164,7 @@
   </div>
 
   <!-- Sembang Sekolah Maya: hanya guru, guru disiplin dan pentadbir (dikuatkuasakan oleh peraturan Firebase) -->
-  <script src="bilik/sembang-sm.js?v=2.7.1" data-lokasi="lobi" data-bar="#bawah" defer></script>
+  <script src="bilik/sembang-sm.js?v=2.8.0" data-lokasi="lobi" data-bar="#bawah" defer></script>
   <script type="module">
     const status = document.getElementById('status-muat');
     const lambat = setTimeout(() => {
@@ -174,7 +175,11 @@
       const utama = import('./src/main.js');
       utama.catch(() => {});
       const { sediaSesi } = await import('./src/sesi-awal.js');
+      await import('./src/identiti.js'); await import('./src/had-sesi.js');
+      if (await window.smHadSesi()) { location.replace('?sebab=tamat'); await new Promise(() => {}); }
       const sesi = await sediaSesi();
+      const { pilihPaparan } = await import('./src/pilih.js');
+      await pilihPaparan(sesi);
       const { mula } = await utama;
       await mula(sesi);
       document.getElementById('pemuatan').hidden = true;

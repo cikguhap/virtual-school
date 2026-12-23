@@ -46,6 +46,7 @@ export async function semakSesi() {
 /** {profil, mestiTukar} */
 export async function logMasuk(id, kata) {
   const s = await I.logMasuk(id, kata);
+  try { localStorage.setItem('sekolah-maya-masa', String(Date.now())); } catch { /* storan disekat */ }
   return { profil: simpanProfil(s), mestiTukar: !!s.mestiTukar };
 }
 export async function tukarKataLaluan(lama, baharu) { return simpanProfil(await I.tukarKataLaluan(lama, baharu)); }
