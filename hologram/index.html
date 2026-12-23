@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sekolah Maya Hologram</title>
-<meta name="versi" content="2.8.0">
+<meta name="versi" content="2.9.0">
 <meta name="claude:search" content="Prototaip lobi sekolah maya dengan skrin hologram 3D sebenar yang terapung di atas paparan kamera. Leret atau pusingkan telefon untuk memilih bilik, ketik untuk membukanya. Panel kaca biru siber dengan model 3D berputar, gaya AR fiksyen sains.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
@@ -53,9 +53,35 @@ const $=id=>document.getElementById(id);
 
 /* ===== Menu hologram. TIADA pautan ditulis di sini: pautan PBS dihantar oleh pelayan bilik mengikut peranan. ===== */
 const I=window.SekolahMayaIdentiti;
+/* Bunyi dijana dengan Web Audio (tiada fail). Tahap dikongsi dengan lobi: sekolah-maya-bunyi 0 senyap, 1 perlahan, 2 penuh. */
+const SFX=(()=>{
+  let ac=null,utama=null,aras=2;try{const v=localStorage.getItem('sekolah-maya-bunyi');if(v!==null)aras=+v}catch{}
+  const kuat=()=>[0,.35,.9][aras]??.9;
+  function hidup(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    if(!ac){ac=new C();utama=ac.createGain();utama.gain.value=kuat();utama.connect(ac.destination)}
+    if(ac.state!=='running')ac.resume().catch(()=>{})}
+  function nada(f,{ke=f,mula=0,lama=.12,jenis='sine',v=.22}={}){if(!ac||!aras)return;
+    const t=ac.currentTime+mula,o=ac.createOscillator(),g=ac.createGain();o.type=jenis;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(ke,t+lama);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+lama);o.connect(g).connect(utama);o.start(t);o.stop(t+lama+.02)}
+  const jujuk=(n,j,o)=>n.forEach((f,i)=>nada(f,{...o,mula:i*j}));
+  return{hidup,tahap:()=>aras,
+    tukar(){aras=(aras+2)%3;try{localStorage.setItem('sekolah-maya-bunyi',aras)}catch{}if(utama)utama.gain.value=kuat();jujuk([660,990],.09)},
+    mula(){nada(180,{ke:900,lama:.6,jenis:'sawtooth',v:.08});jujuk([523,659,784,1047],.09,{lama:.3})},
+    leret(){nada(1500,{ke:2100,lama:.06,jenis:'triangle',v:.16})},
+    pilih(){nada(330,{ke:1320,lama:.28,v:.24});jujuk([784,988,1319],.07,{lama:.2,jenis:'triangle',v:.14})},
+    balik(){nada(1100,{ke:300,lama:.26,jenis:'triangle'})},
+    pautan(){jujuk([1047,1319,1568,2093],.06,{lama:.22})},
+    kunci(){jujuk([160,130],.16,{lama:.14,jenis:'square',v:.16})},
+    mesej(){jujuk([880,880],.11,{lama:.09,v:.12})},
+    keluar(){jujuk([784,587,440,294],.1,{lama:.24,jenis:'triangle'})},
+    ketik(){nada(700,{ke:500,lama:.07,v:.14})}};
+})();
 const H4=['Analisis Keseluruhan','Analisis Gagal Silang','Lembaran Markah Murid','Slip'];
 const HN=['Analisis Keseluruhan','Lembaran Markah Murid','Slip'], HI=['Analisis Keseluruhan','Lembaran Pencapaian Murid','Slip'];
 const rak=(k,n,d,h)=>({k,n,d,h});
+const IKON_BAHAGIAN={'PBD':'pbd','SEGAK':'jantung','Peperiksaan Dalaman':'jam','PAJSK':'piala','Psikometrik':'teka'};
+const IKON_RAK={pbd_s1:'klip',pbd_s2:'buku',upsa:'pasir',uasa:'bendera',segak_s1:'randik',segak_s2:'dumbel',ppsa_t4:'pensel',ppsa_t5:'mortar',ppc:'sasaran',pasa:'kalendar'};
+const IKON_SKRIN={'Analisis Keseluruhan':'pai','Analisis Gagal Silang':'silang','Lembaran Markah Murid':'jadual','Lembaran Pencapaian Murid':'podium','Slip':'slip'};
 const PBS=[
  {n:'PBD',d:'Pentaksiran Bilik Darjah',rak:[rak('pbd_s1','PBD SEM 1','PBD Semester 1',HN),rak('pbd_s2','PBD SEM 2','PBD Semester 2',HN),rak('upsa','UPSA','Ujian Pertengahan Sesi Akademik',HN),rak('uasa','UASA','Ujian Akhir Sesi Akademik',HN)]},
  {n:'SEGAK',d:'Kecergasan fizikal murid',rak:[rak('segak_s1','SEGAK SEM 1','SEGAK Semester 1',HI),rak('segak_s2','SEGAK SEM 2','SEGAK Semester 2',HI)]},
@@ -71,17 +97,18 @@ const UTAMA=()=>[
  akanDatang('Matematik','Modul Tingkatan 4 dan 5','matematik'),
  {n:'Bilik Masa Nyata',d:'Akan datang',m:'masa',go:()=>toast('Bilik Masa Nyata akan datang.')},
  {n:'Menu',d:'Tukar paparan atau log keluar',m:'menu',go:()=>masuk([
-   {n:'Virtual School',d:'Tukar ke paparan lobi 3D',m:'matematik',go:()=>location.href='../?paparan=3d'},
+   {n:'Virtual School',d:'Tukar ke paparan lobi 3D',m:'sekolah',go:()=>location.href='../?paparan=3d'},
+   {n:'Bunyi',d:'Penuh, perlahan atau senyap',m:'bunyi',go:()=>{SFX.tukar();toast('Bunyi: '+['senyap','perlahan','penuh'][SFX.tahap()],2500,true);setTimeout(()=>opened=-1,500)}},
    {n:'Log keluar',d:'Keluar dari semua bilik',m:'keluar',go:keluar},balik])}];
 
-const tiada=()=>toast('MAAF, TIADA AKSES. Peranan anda tidak dibenarkan membuka skrin ini.');
+const tiada=()=>(SFX.kunci(),toast('MAAF, TIADA AKSES. Peranan anda tidak dibenarkan membuka skrin ini.',6000,true));
 const kunci=o=>sesiPBS&&sesiPBS.akses===false?{...o,m:'kunci',go:tiada}:o;
 const halaman=rk=>rk.h.map((t,i)=>{
   const url=sesiPBS?.pautan?.[rk.k]?.[i], ok=/^https:\/\//.test(url||'');
-  return kunci({n:t,d:ok?rk.n:rk.n+' · belum ada pautan',m:'halaman',pautan:true,
-    go:()=>ok?bukaPautan(url):toast('Pautan untuk skrin ini belum diisi.')})});
-const senaraiRak=b=>[...b.rak.map(rk=>kunci({n:rk.n,d:rk.d,m:'rak',go:()=>masuk([...halaman(rk),balik])})),balik];
-const bahagian=()=>[...PBS.map(b=>kunci({n:b.n,d:b.d,m:b.rak.length>1?'rak':'halaman',
+  return kunci({n:t,d:ok?rk.n:rk.n+' · belum ada pautan',m:IKON_SKRIN[t],pautan:true,
+    go:()=>{if(ok){SFX.pautan();bukaPautan(url)}else toast('Pautan untuk skrin ini belum diisi.')}})});
+const senaraiRak=b=>[...b.rak.map(rk=>kunci({n:rk.n,d:rk.d,m:IKON_RAK[rk.k],go:()=>masuk([...halaman(rk),balik])})),balik];
+const bahagian=()=>[...PBS.map(b=>kunci({n:b.n,d:b.d,m:IKON_BAHAGIAN[b.n],
   go:()=>masuk(b.rak.length>1?senaraiRak(b):[...halaman(b.rak[0]),balik])})),balik];
 
 /* ---------- pelayan bilik PBS: sesi dan pautan ---------- */
@@ -104,7 +131,8 @@ async function bukaPBS(){
   sedangBuka=false;
 }
 async function keluar(){
-  toast('Sedang log keluar…',30000);
+  SFX.keluar();
+  toast('Sedang log keluar…',30000,true);
   try{localStorage.removeItem('sekolah-maya-profil')}catch{}
   await I.logKeluar();location.replace('../?keluar=1');
 }
@@ -156,14 +184,81 @@ function extrude(pts,d,curve){const s=curve||new T.Shape(pts.map(p=>new T.Vector
   const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2,curveSegments:14});g.translate(0,0,-d/2);return g}
 
 /* ---------- model 3D setiap bilik ---------- */
+/* bentuk kecil untuk ikon */
+const bar=(w,h,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,.02),line(1,0xeaffff));m.position.set(x,y,z);return m};
+const dot=(r,c=0xffffff)=>new T.Mesh(new T.SphereGeometry(r,12,10),line(1,c));
+const stroke=(p,r,c)=>{const v=p.map(q=>new T.Vector3(q[0],q[1],0)),path=new T.CurvePath();for(let i=1;i<v.length;i++)path.add(new T.LineCurve3(v[i-1],v[i]));return new T.Mesh(new T.TubeGeometry(path,v.length*12,r,6),line(1,c))};
+
 const MODEL={
- rak(){const g=new T.Group(),f=[];g.add(box(.9,.62,.08,0,0,-.14));
-  for(let i=0;i<3;i++){const s=box(.66,.56,.02,(i-1)*.06,.12,-.07+i*.06);g.add(s);f.push(s)}
-  g.add(box(.9,.44,.07,0,-.11,.14),box(.34,.1,.08,-.27,.34,-.14));
-  g.userData.anim=t=>f.forEach((s,i)=>s.position.y=.1+.11*Math.max(0,Math.sin(t*2.4-i*.9)));return g},
- halaman(){const g=new T.Group(),l=[];g.add(box(.72,.96,.07,0,0,0));
-  for(let i=0;i<5;i++){const m=new T.Mesh(new T.BoxGeometry(.46,.035,.02),line(1,0xeaffff));m.position.set(0,.26-i*.13,.07);g.add(m);l.push(m)}
-  g.userData.anim=t=>l.forEach((m,i)=>{const v=Math.max(.001,Math.min(1,(t*2.2)%7-i));m.scale.x=v;m.position.x=-.23*(1-v)});return g},
+ pbd(){const g=new T.Group(),t=[];g.add(box(1.04,.76,.08,0,.04,0),box(1.1,.06,.16,0,-.38,.04));
+  for(let i=0;i<3;i++){const y=.26-i*.22,m=stroke([[-.4,0],[-.34,-.06],[-.22,.08]],.02,0xfff2a8);m.position.set(0,y,.09);g.add(m);t.push(m);g.add(bar(.5,.035,.18,y,.08))}
+  g.userData.anim=q=>t.forEach((m,i)=>m.scale.setScalar(Math.max(.001,Math.min(1,(q*1.8)%4.5-i))));return g},
+ jantung(){const g=new T.Group(),h=new T.Shape();h.moveTo(0,-.45);h.bezierCurveTo(-.7,.02,-.5,.55,0,.22);h.bezierCurveTo(.5,.55,.7,.02,0,-.45);
+  const j=solid(extrude(0,.18,h));g.add(j);const e=stroke([[-.6,0],[-.25,0],[-.14,.2],[0,-.22],[.14,.1],[.24,0],[.6,0]],.018,0xffffff);e.position.z=.17;g.add(e);
+  g.userData.anim=q=>{const p=(q*1.3)%1;j.scale.setScalar(1+(p<.3?Math.sin(p/.3*Math.PI)*.16:0));e.scale.x=.2+.8*Math.min(1,p*1.6)};return g},
+ jam(){const g=new T.Group();g.add(solid(new T.CylinderGeometry(.5,.5,.14,40).rotateX(Math.PI/2)));
+  for(let i=0;i<12;i++){const a=i*Math.PI/6,m=dot(.025);m.position.set(Math.sin(a)*.4,Math.cos(a)*.4,.09);g.add(m)}
+  const [p,m]=[[.24,.045],[.36,.028]].map(([l,w])=>{const h=new T.Group(),x=bar(w,l,0,l/2,.11);h.add(x);g.add(h);return h});
+  g.userData.anim=q=>{m.rotation.z=-q*2.6;p.rotation.z=-q*.45};return g},
+ piala(){const g=new T.Group(),c=new T.Group();
+  c.add(solid(new T.CylinderGeometry(.34,.17,.46,24),0,.18,0),solid(new T.CylinderGeometry(.06,.06,.24,10),0,-.17,0,false),box(.44,.14,.26,0,-.38,0));
+  for(const x of[-.34,.34]){const t=new T.Mesh(new T.TorusGeometry(.14,.028,8,24),line(1,0xbffaff));t.position.set(x,.22,0);c.add(t)}g.add(c);
+  const k=[0,1,2,3].map(i=>{const m=solid(new T.OctahedronGeometry(.07),[-.5,.5,-.4,.45][i],[.42,.34,-.02,-.12][i],.1,false);g.add(m);return m});
+  g.userData.anim=q=>{c.rotation.y=q*1.6;k.forEach((m,i)=>{m.scale.setScalar(Math.max(.05,Math.sin(q*4+i*1.7)));m.rotation.y=q*3})};return g},
+ teka(){const g=new T.Group(),p=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([x,y],i)=>{const o=new T.Group();o.add(box(.38,.38,.16,0,0,0));
+   const n=solid(new T.CylinderGeometry(.08,.08,.16,16).rotateX(Math.PI/2),i%2?0:.21,i%2?(y>0?-.21:.21):0,0,false);o.add(n);g.add(o);return[o,x,y]});
+  g.userData.anim=q=>{const e=.04+.14*Math.abs(Math.sin(q*1.5));p.forEach(([o,x,y])=>o.position.set(x*(.2+e),y*(.2+e),0))};return g},
+ klip(){const g=new T.Group(),l=[];g.add(box(.76,.98,.07,0,-.02,0),box(.34,.14,.14,0,.49,.04));
+  for(let i=0;i<3;i++){const y=.22-i*.24,b=box(.11,.11,.05,-.22,y,.07);g.add(b);const t=stroke([[-.27,y],[-.23,y-.04],[-.15,y+.07]],.017,0xfff2a8);t.position.z=.12;g.add(t);g.add(bar(.32,.035,.1,y,.07));l.push(b)}
+  g.userData.anim=q=>l.forEach((b,i)=>b.scale.setScalar(1+.5*Math.max(0,Math.sin(q*3-i))));return g},
+ buku(){const g=new T.Group(),b=[-.32,-.04,.24].map((y,i)=>{const o=new T.Group();o.add(box(.86-i*.08,.2,.56,0,0,0),bar(.05,.2,-.3+i*.04,0,.29));o.position.y=y;g.add(o);return o});
+  g.userData.anim=q=>b.forEach((o,i)=>{o.position.x=Math.sin(q*1.9+i*2)*.12;o.rotation.y=Math.sin(q*1.3+i)*.3});g.rotation.x=.3;const w=new T.Group();w.add(g);w.userData.anim=g.userData.anim;return w},
+ pasir(){const g=new T.Group(),h=new T.Group();
+  h.add(solid(new T.ConeGeometry(.3,.44,24).rotateX(Math.PI),0,.23,0,false),solid(new T.ConeGeometry(.3,.44,24),0,-.23,0,false),box(.74,.09,.4,0,.5,0),box(.74,.09,.4,0,-.5,0));
+  const d=[0,1,2].map(()=>{const m=dot(.04,0xfff2a8);m.position.z=.2;h.add(m);return m});g.add(h);
+  g.userData.anim=q=>{const c=q%3.2;h.rotation.z=c>2.5?(c-2.5)/.7*Math.PI:0;d.forEach((m,i)=>m.position.y=.2-((q*1.6+i/3)%1)*.55)};return g},
+ bendera(){const g=new T.Group();g.add(solid(new T.CylinderGeometry(.04,.04,1.1,10),-.38,0,0,false),box(.3,.08,.24,-.38,-.56,0));
+  const f=new T.PlaneGeometry(.74,.46,14,8),p=f.attributes.position,col=[],c=new T.Color();for(let i=0;i<p.count;i++){c.set((Math.floor((p.getX(i)+.37)/.19)+Math.floor((p.getY(i)+.23)/.16))%2?0xffffff:0x1479a8);col.push(c.r,c.g,c.b)}
+  f.setAttribute('color',new T.Float32BufferAttribute(col,3));const m=new T.Mesh(f,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true}));m.position.set(0,.3,0);g.add(m);
+  const x=Float32Array.from({length:p.count},(_,i)=>p.getX(i));g.userData.anim=q=>{for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(x[i]*9-q*6)*.09*(x[i]+.37));p.needsUpdate=true};return g},
+ randik(){const g=new T.Group();g.add(solid(new T.CylinderGeometry(.44,.44,.14,40).rotateX(Math.PI/2),0,-.08,0),box(.14,.16,.12,0,.45,0),box(.3,.07,.14,0,.55,0));
+  const o=new T.Mesh(new T.TorusGeometry(.35,.016,6,56),line());o.position.set(0,-.08,.09);g.add(o);const h=new T.Group(),j=bar(.035,.3,0,.15,0);j.material.color.set(0xfff2a8);h.add(j);h.position.set(0,-.08,.12);g.add(h);
+  g.userData.anim=q=>h.rotation.z=-Math.floor(q*8)*Math.PI/12;return g},
+ dumbel(){const g=new T.Group(),d=new T.Group(),sil=(r,w,x)=>solid(new T.CylinderGeometry(r,r,w,24).rotateZ(Math.PI/2),x,0,0);
+  d.add(sil(.06,.9,0),sil(.3,.12,-.38),sil(.3,.12,.38),sil(.21,.1,-.53),sil(.21,.1,.53));g.add(d);
+  g.userData.anim=q=>{d.position.y=Math.sin(q*3)*.2;d.rotation.z=Math.sin(q*1.5)*.12};return g},
+ pensel(){const g=new T.Group(),p=new T.Group();g.add(box(1,.2,.08,0,-.4,0));for(let i=0;i<9;i++)g.add(bar(.015,i%2?.06:.1,-.4+i*.1,-.34,.06));
+  p.add(solid(new T.CylinderGeometry(.1,.1,.62,6),0,.14,0),solid(new T.ConeGeometry(.1,.22,6).rotateX(Math.PI),0,-.28,0),box(.19,.1,.19,0,.5,0));g.add(p);const t=bar(1,.025,0,-.24,.1);t.material.color.set(0xfff2a8);g.add(t);
+  g.userData.anim=q=>{const k=(q*.55)%1,x=-.38+k*.76;p.position.set(x+.14,.17,.06);p.rotation.z=-.34;t.scale.x=Math.max(.001,k*.76);t.position.x=-.38+k*.38};return g},
+ mortar(){const g=new T.Group(),h=new T.Group();h.add(solid(new T.BoxGeometry(.84,.08,.84).rotateY(Math.PI/4),0,.16,0),solid(new T.CylinderGeometry(.28,.32,.28,24),0,-.04,0));
+  const t=new T.Group();t.add(bar(.022,.36,0,-.18,0),solid(new T.ConeGeometry(.075,.18,12),0,-.42,0,false));t.position.set(.42,.18,.2);h.add(t);h.rotation.x=.34;g.add(h);
+  g.userData.anim=q=>{const c=q%2.6,up=c<1?Math.sin(c*Math.PI):0;h.position.y=up*.24;h.rotation.y=c<1?c*Math.PI*2:0;t.rotation.z=Math.sin(q*4)*.35};return g},
+ sasaran(){const g=new T.Group();[[.5,.05],[.33,.045],[.16,.04]].forEach(([r,w])=>g.add(new T.Mesh(new T.TorusGeometry(r,w,10,48),line(1,0x8ff8ff))));const c=dot(.07,0xfff2a8);g.add(c);
+  const a=new T.Group();a.add(solid(new T.CylinderGeometry(.022,.022,.6,8).rotateX(Math.PI/2),0,0,.34,false),solid(new T.ConeGeometry(.07,.16,12).rotateX(-Math.PI/2),0,0,0,false),box(.18,.02,.14,0,0,.62),box(.02,.18,.14,0,0,.62));g.add(a);
+  g.userData.anim=q=>{const k=(q*.7)%1,f=Math.min(1,k/.3);a.position.set((1-f)*.7,(1-f)*.45,.08+(1-f)*.5);a.rotation.set(-(1-f)*.5,(1-f)*.8,0);c.scale.setScalar(k>.3&&k<.55?1.8:1)};const o=new T.Group();g.rotation.y=-.45;o.add(g);o.userData.anim=g.userData.anim;return o},
+ kalendar(){const g=new T.Group(),d=[];g.add(box(.94,.84,.08,0,-.06,0),box(.94,.18,.14,0,.34,0));for(const x of[-.24,.24])g.add(solid(new T.TorusGeometry(.07,.022,8,20),x,.46,.06,false));
+  for(let y=0;y<3;y++)for(let x=0;x<4;x++){const b=box(.13,.13,.04,-.3+x*.2,.1-y*.2,.08);g.add(b);d.push(b)}
+  const k=new T.Mesh(new T.TorusGeometry(.11,.018,6,28),line(1,0xfff2a8));g.add(k);
+  g.userData.anim=q=>{const i=Math.floor(q*3)%12;k.position.set(-.3+(i%4)*.2,.1-Math.floor(i/4)*.2,.13);d.forEach((b,j)=>b.position.z=j===i?.14:.08)};return g},
+ pai(){const g=new T.Group(),h=new T.Group(),p=[[0,.42],[.42,.68],[.68,1]].map(([a,b])=>{const s=new T.Shape();s.moveTo(0,0);s.absarc(0,0,.46,a*Math.PI*2,b*Math.PI*2,false);s.lineTo(0,0);const o=new T.Group();o.add(solid(extrude(0,.18,s)));h.add(o);return[o,(a+b)*Math.PI]});
+  g.add(h);h.rotation.x=-.5;g.userData.anim=q=>{h.rotation.z=q*.8;p.forEach(([o,m],i)=>{const e=.03+.1*Math.max(0,Math.sin(q*2.2-i*2.1));o.position.set(Math.cos(m)*e,Math.sin(m)*e,0)})};return g},
+ silang(){const g=new T.Group(),x=new T.Group();for(const u of[-.33,0,.33])for(const v of[-.33,0,.33])g.add(box(.29,.29,.05,u,v,-.04));
+  for(const a of[1,-1]){const b=box(1.05,.11,.12,0,0,0);b.rotation.z=a*Math.PI/4;x.add(b)}x.position.z=.14;g.add(x);
+  g.userData.anim=q=>{const c=q%2.2,f=Math.min(1,c/.4);x.scale.setScalar(1.6-.6*f);x.rotation.z=(1-f)*1.6};return g},
+ jadual(){const g=new T.Group(),k=[];g.add(box(1,.86,.05,0,0,-.04));
+  for(let y=0;y<4;y++)for(let x=0;x<3;x++){const b=box(x?.22:.38,.14,.05,[-.26,.11,.36][x],.3-y*.2,.04);g.add(b);k.push(b)}
+  g.userData.anim=q=>k.forEach((b,i)=>{const v=Math.max(0,Math.sin(q*3.2-(i%3)*.5-Math.floor(i/3)));b.position.z=.04+v*.12});return g},
+ podium(){const g=new T.Group();[[0,.5],[-.34,.34],[.34,.22]].forEach(([x,h])=>g.add(box(.31,h,.3,x,-.48+h/2,0)));
+  const st=[];for(let i=0;i<10;i++){const r=i%2?.09:.21,a=Math.PI/2+i*Math.PI/5;st.push([Math.cos(a)*r,Math.sin(a)*r])}
+  const b=solid(extrude(st,.09));g.add(b);g.userData.anim=q=>{b.position.y=.3+Math.abs(Math.sin(q*2.6))*.18;b.rotation.y=q*2.2};return g},
+ slip(){const g=new T.Group(),k=new T.Group();k.add(box(.62,.8,.03,0,0,0));for(let i=0;i<4;i++)k.add(bar(i==3?.2:.4,.035,i==3?.1:0,.24-i*.13,.03));g.add(k,box(.9,.22,.24,0,.4,.04));
+  g.userData.anim=q=>{const e=Math.min(1,((q*.5)%1)*1.5);k.scale.y=Math.max(.05,e);k.position.y=.3-.4*e};return g},
+ sekolah(){const g=new T.Group();g.add(box(1.1,.5,.4,0,-.24,0),box(.4,.34,.42,0,.18,0));g.add(solid(new T.ConeGeometry(.34,.24,4).rotateY(Math.PI/4),0,.48,0));
+  const w=[-.4,-.2,.2,.4].map(x=>{const b=box(.11,.13,.03,x,-.18,.22);g.add(b);return b});g.add(box(.17,.3,.03,0,-.34,.22));
+  g.userData.anim=q=>w.forEach((b,i)=>b.scale.setScalar(1+.35*Math.max(0,Math.sin(q*3-i))));return g},
+ bunyi(){const g=new T.Group();g.add(box(.22,.34,.22,-.34,0,0),solid(new T.ConeGeometry(.36,.34,20).rotateZ(Math.PI/2),-.12,0,0));
+  const w=[.18,.34,.5].map(r=>{const m=new T.Mesh(new T.TorusGeometry(r,.025,6,32,Math.PI*.6).rotateZ(-Math.PI*.3),line(1,0xfff2a8));m.position.x=.02;g.add(m);return m});
+  g.userData.anim=q=>w.forEach((m,i)=>m.scale.setScalar(SFX.tahap()===0?.001:SFX.tahap()===1&&i===2?.001:1+.1*Math.sin(q*6-i*1.2)));return g},
  balik(){const g=new T.Group(),a=new T.Group();
   a.add(solid(extrude([[-.46,0],[-.08,.36],[-.08,.14],[.42,.14],[.42,-.14],[-.08,-.14],[-.08,-.36]],.16)));g.add(a);
   g.userData.anim=t=>a.position.x=-.08*Math.abs(Math.sin(t*3));return g},
@@ -276,12 +371,12 @@ function buang(){for(const c of cards){scene.remove(c.g);c.g.traverse(m=>{if(!m.
 /* cincin cahaya apabila hologram terbuka */
 const nova=new T.Mesh(new T.TorusGeometry(1,.018,8,96),line(0,0xd8ffff));nova.material.depthTest=false;nova.renderOrder=999;scene.add(nova);
 let base=null,from=0,pitch0=0;
-let muncul=1,novaT=1,aras=0;
+let lepas=-1,muncul=1,novaT=1,aras=0;
 const tindanan=[];
-function papar(senarai,p=0){buang();N=senarai.length;cards=senarai.map(buat);pos=target=p;opened=-1;zoom=0;muncul=calm?1:0;base=null}
+function papar(senarai,p=0){lepas=-1;buang();N=senarai.length;cards=senarai.map(buat);pos=target=p;opened=-1;zoom=0;muncul=calm?1:0;base=null}
 function kilat(){novaT=0}
-function masuk(senarai){const i=cur();opened=i;kilat();setTimeout(()=>{tindanan.push({s:cards.map(c=>c.r),p:i});aras=tindanan.length;history.pushState({aras},'');$('toast').hidden=true;papar(senarai)},calm?0:420)}
-addEventListener('popstate',()=>{const t=tindanan.pop();if(t){aras=tindanan.length;kilat();$('toast').hidden=true;papar(t.s,t.p)}});
+function masuk(senarai){const i=cur();opened=i;kilat();SFX.pilih();setTimeout(()=>{tindanan.push({s:cards.map(c=>c.r),p:i});aras=tindanan.length;history.pushState({aras},'');$('toast').hidden=true;papar(senarai)},calm?0:420)}
+addEventListener('popstate',()=>{const t=tindanan.pop();if(t){aras=tindanan.length;kilat();SFX.balik();$('toast').hidden=true;papar(t.s,t.p)}});
 let lift=1,pos=0,target=0,opened=-1,zoom=0,px=0,py=0,tpx=0,tpy=0;
 const mod=(a,n)=>((a%n)+n)%n, cur=()=>mod(Math.round(target),N);
 const clock=new T.Clock();
@@ -290,6 +385,7 @@ function frameStep(dt,t){
   const k=1-Math.exp(-dt*7);
   pos+=(target-pos)*k;muncul+=(1-muncul)*(1-Math.exp(-dt*5));
   if(novaT<1){novaT=Math.min(1,novaT+dt*1.8);nova.scale.setScalar(.3+novaT*2.4);nova.material.opacity=(1-novaT)*.9;nova.position.set(0,.3,.8)}else nova.material.opacity=0;zoom+=((opened>=0?1:0)-zoom)*k;lift+=(($('start').hidden?0:1)-lift)*k;px+=(tpx-px)*k;py+=(tpy-py)*k;
+  if($('start').hidden&&cur()!==lepas){if(lepas>=0)SFX.leret();lepas=cur()}
   cards.forEach((c,i)=>{
     const d=mod(i-pos+N/2,N)-N/2,a=Math.abs(d),f=Math.max(0,1-a),op=opened===i?zoom:0;
     c.g.visible=a<2.1;
@@ -311,10 +407,11 @@ papar(UTAMA());
 function loop(){frameStep(Math.min(clock.getDelta(),.05),clock.elapsedTime);requestAnimationFrame(loop)}
 
 /* ---------- kawalan ---------- */
-let tt=0;function toast(s,ms=6000){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms)}
+let tt=0;function toast(s,ms=6000,senyap=false){if(!senyap)SFX.mesej();$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms)}
 function open(i){
   if(opened>=0)return;
   const r=cards[i].r;$('toast').hidden=true;
+  SFX.ketik();
   if(r.pautan){opened=i;kilat();setTimeout(()=>opened=-1,900)}
   r.go();
 }
@@ -322,7 +419,7 @@ function close(){opened=-1;$('toast').hidden=true}
 const step=d=>{close();target=Math.round(target)+d;base=null};
 const ray=new T.Raycaster(),cv=$('holo');
 let sx=null,st=0,moved=false;
-cv.addEventListener('pointerdown',e=>{sx=e.clientX;st=target;moved=false;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerdown',e=>{SFX.hidup();sx=e.clientX;st=target;moved=false;cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{
   if(sx===null){if(e.pointerType==='mouse'){tpx=e.clientX/innerWidth*2-1;tpy=1-e.clientY/innerHeight*2}return}
   const d=e.clientX-sx;if(Math.abs(d)>9&&!moved){moved=true;close()}
@@ -337,7 +434,7 @@ cv.addEventListener('pointerup',e=>{
   if(!h)return;const i=h.object.userData.i;
   if(i===cur())open(i);else step(mod(i-cur()+N/2,N)-N/2>0?1:-1)});
 cv.addEventListener('pointercancel',()=>{sx=null;target=Math.round(target);base=null});
-addEventListener('keydown',e=>{if(!$('start').hidden)return;if(e.key==='Backspace'&&aras)history.back();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Enter')open(cur());if(e.key==='Escape')close()});
+addEventListener('keydown',e=>{if(!$('start').hidden)return;SFX.hidup();if(e.key==='Backspace'&&aras)history.back();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Enter')open(cur());if(e.key==='Escape')close()});
 
 /* arah kamera belakang sebenar, supaya stabil walaupun telefon ditegakkan */
 addEventListener('deviceorientation',e=>{
@@ -364,6 +461,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!$('start'
   const tr=$('cam').srcObject?.getTracks()[0];if(pakaiKamera&&(!tr||tr.readyState==='ended'))camera();else $('cam').play().catch(()=>{})});
 cv.addEventListener('pointerup',()=>{if($('start').hidden&&!document.fullscreenElement&&moved)document.documentElement.requestFullscreen?.().catch(()=>{})});
 async function begin(useCam){
+  SFX.hidup();SFX.mula();
   const el=document.documentElement;
   const ios=window.DeviceOrientationEvent?.requestPermission?.().catch(()=>{});
   el.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});
