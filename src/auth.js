@@ -43,9 +43,22 @@ export async function semakSesi() {
   }
 }
 
+// Telefon dikongsi: buang sisa sesi bilik pengguna sebelumnya supaya pengguna baharu tidak mewarisinya.
+// Watak (avatar dan nama paparan) dibuang hanya apabila ID berlainan.
+function bersihkanSisa(id) {
+  try {
+    const lama = localStorage.getItem('sekolah-maya-id-akhir');
+    localStorage.removeItem('upp_token');
+    for (const k of Object.keys(sessionStorage)) if (k !== 'sekolah-maya-hub') sessionStorage.removeItem(k);
+    if (lama && lama !== id) for (const k of ['sekolah-maya-watak', 'upp_watak', 'erph_watak', 'disiplin_watak']) localStorage.removeItem(k);
+    localStorage.setItem('sekolah-maya-id-akhir', id);
+  } catch { /* storan disekat */ }
+}
+
 /** {profil, mestiTukar} */
 export async function logMasuk(id, kata) {
   const s = await I.logMasuk(id, kata);
+  bersihkanSisa(String(s.id || id).toLowerCase());
   try { localStorage.setItem('sekolah-maya-masa', String(Date.now())); } catch { /* storan disekat */ }
   return { profil: simpanProfil(s), mestiTukar: !!s.mestiTukar };
 }
