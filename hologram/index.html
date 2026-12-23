@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sekolah Maya Hologram</title>
-<meta name="versi" content="2.9.0">
+<meta name="versi" content="2.10.0">
 <meta name="claude:search" content="Prototaip lobi sekolah maya dengan skrin hologram 3D sebenar yang terapung di atas paparan kamera. Leret atau pusingkan telefon untuk memilih bilik, ketik untuk membukanya. Panel kaca biru siber dengan model 3D berputar, gaya AR fiksyen sains.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
@@ -33,6 +33,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script src="../src/identiti.js"></script>
 <script src="../src/had-sesi.js"></script>
 <script src="https://cikguhap.github.io/portal-pbs-smkb2/tetapan.js"></script>
+<script>window.API_BILIK={pbs:window.API_URL};</script>
+<script src="https://cikguhap.github.io/bilik-erph/tetapan.js"></script>
+<script>window.API_BILIK.erph=window.API_URL;</script>
+<script src="https://cikguhap.github.io/bilik-disiplin/tetapan.js"></script>
+<script>window.API_BILIK.disiplin=window.API_URL;</script>
 <script>if(!window.SekolahMayaIdentiti.ada())location.replace('../');</script>
 </head>
 <body>
@@ -44,7 +49,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <p>Leret atau pusingkan telefon untuk memilih bilik. Ketik hologram untuk membukanya.</p>
   <button id="go">Mula dengan kamera</button>
   <button id="nocam">Tanpa kamera</button>
+  <button id="uji">Uji bunyi</button>
   <p class="n">Imej kamera hanya dipaparkan pada peranti ini. Ia tidak dirakam atau dihantar.</p>
+  <p class="n">Versi 2.10.0</p>
 </div>
 
 <script type="module">
@@ -56,15 +63,21 @@ const I=window.SekolahMayaIdentiti;
 /* Bunyi dijana dengan Web Audio (tiada fail). Tahap dikongsi dengan lobi: sekolah-maya-bunyi 0 senyap, 1 perlahan, 2 penuh. */
 const SFX=(()=>{
   let ac=null,utama=null,aras=2;try{const v=localStorage.getItem('sekolah-maya-bunyi');if(v!==null)aras=+v}catch{}
-  const kuat=()=>[0,.35,.9][aras]??.9;
+  const kuat=()=>[0,1,2.4][aras]??2.4;
   function hidup(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-    if(!ac){ac=new C();utama=ac.createGain();utama.gain.value=kuat();utama.connect(ac.destination)}
-    if(ac.state!=='running')ac.resume().catch(()=>{})}
+    // iPhone: tanpa ini, bunyi Web Audio senyap apabila suis senyap dihidupkan
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+    if(!ac){ac=new C();utama=ac.createGain();utama.gain.value=kuat();const had=ac.createDynamicsCompressor();utama.connect(had).connect(ac.destination)}
+    if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}
+  // telefon hanya membenarkan audio dibuka semasa sentuhan; cuba pada setiap jenis sentuhan
+  for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,hidup,{capture:true,passive:true});
   function nada(f,{ke=f,mula=0,lama=.12,jenis='sine',v=.22}={}){if(!ac||!aras)return;
     const t=ac.currentTime+mula,o=ac.createOscillator(),g=ac.createGain();o.type=jenis;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(ke,t+lama);
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+lama);o.connect(g).connect(utama);o.start(t);o.stop(t+lama+.02)}
   const jujuk=(n,j,o)=>n.forEach((f,i)=>nada(f,{...o,mula:i*j}));
   return{hidup,tahap:()=>aras,
+    uji(){hidup();if(!aras){aras=2;try{localStorage.setItem('sekolah-maya-bunyi',aras)}catch{}}if(utama)utama.gain.value=kuat();jujuk([523,659,784,1047],.18,{lama:.4,jenis:'triangle',v:.35})},
+    sedia:()=>ac?.state==='running',
     tukar(){aras=(aras+2)%3;try{localStorage.setItem('sekolah-maya-bunyi',aras)}catch{}if(utama)utama.gain.value=kuat();jujuk([660,990],.09)},
     mula(){nada(180,{ke:900,lama:.6,jenis:'sawtooth',v:.08});jujuk([523,659,784,1047],.09,{lama:.3})},
     leret(){nada(1500,{ke:2100,lama:.06,jenis:'triangle',v:.16})},
@@ -88,13 +101,13 @@ const PBS=[
  {n:'Peperiksaan Dalaman',d:'PPSA, Percubaan SPM dan PASA',rak:[rak('ppsa_t4','PPSA T4','Pertengahan Sesi Tingkatan 4',H4),rak('ppsa_t5','PPSA T5','Pertengahan Sesi Tingkatan 5',H4),rak('ppc','PERCUBAAN SPM','Peperiksaan Percubaan SPM',H4),rak('pasa','PASA T4','Akhir Sesi Tingkatan 4',H4)]},
  {n:'PAJSK',d:'Jasmani, sukan dan kokurikulum',rak:[rak('pajsk','PAJSK','Dokumen PAJSK',HI)]},
  {n:'Psikometrik',d:'Ujian psikometrik',rak:[rak('psiko','PSIKOMETRIK','Dokumen Psikometrik',HI)]}];
-const akanDatang=(n,d,m)=>({n,d,m,go:()=>toast(n+' akan disambungkan dalam Fasa 1b. Buat masa ini, gunakan Virtual School 3D.')});
 const balik={n:'Kembali',d:'Ke paparan sebelumnya',m:'balik',go:()=>history.back()};
 const UTAMA=()=>[
- {n:'Bilik PBS',d:'Peperiksaan dan pentaksiran',m:'pbs',go:bukaPBS},
- akanDatang('Bilik e-RPH','Rancangan pengajaran harian','erph'),
- akanDatang('Bilik Disiplin','Disiplin dan pengawas','disiplin'),
- akanDatang('Matematik','Modul Tingkatan 4 dan 5','matematik'),
+ {n:'Bilik PBS',d:'Peperiksaan dan pentaksiran',m:'pbs',go:()=>bukaBilik('pbs',bahagian)},
+ {n:'Bilik e-RPH',d:'Rancangan pengajaran harian',m:'erph',go:()=>bukaBilik('erph',bidang)},
+ {n:'Bilik Disiplin',d:'Disiplin dan pengawas',m:'disiplin',go:()=>bukaBilik('disiplin',ruang)},
+ {n:'Matematik',d:'Modul Tingkatan 4 dan 5',m:'matematik',go:()=>masuk([...[['4','t4'],['5','t5']].map(([n,m])=>
+   ({n:'Tingkatan '+n,d:'Modul Matematik',m,pautan:true,go:()=>{SFX.pautan();bukaPautan(PAUTAN_BILIK['matematik-t'+n])}})),balik])},
  {n:'Bilik Masa Nyata',d:'Akan datang',m:'masa',go:()=>toast('Bilik Masa Nyata akan datang.')},
  {n:'Menu',d:'Tukar paparan atau log keluar',m:'menu',go:()=>masuk([
    {n:'Virtual School',d:'Tukar ke paparan lobi 3D',m:'sekolah',go:()=>location.href='../?paparan=3d'},
@@ -102,34 +115,73 @@ const UTAMA=()=>[
    {n:'Log keluar',d:'Keluar dari semua bilik',m:'keluar',go:keluar},balik])}];
 
 const tiada=()=>(SFX.kunci(),toast('MAAF, TIADA AKSES. Peranan anda tidak dibenarkan membuka skrin ini.',6000,true));
-const kunci=o=>sesiPBS&&sesiPBS.akses===false?{...o,m:'kunci',go:tiada}:o;
+const kunci=o=>sesi.pbs&&sesi.pbs.akses===false?{...o,m:'kunci',go:tiada}:o;
 const halaman=rk=>rk.h.map((t,i)=>{
-  const url=sesiPBS?.pautan?.[rk.k]?.[i], ok=/^https:\/\//.test(url||'');
+  const url=sesi.pbs?.pautan?.[rk.k]?.[i], ok=/^https:\/\//.test(url||'');
   return kunci({n:t,d:ok?rk.n:rk.n+' · belum ada pautan',m:IKON_SKRIN[t],pautan:true,
     go:()=>{if(ok){SFX.pautan();bukaPautan(url)}else toast('Pautan untuk skrin ini belum diisi.')}})});
 const senaraiRak=b=>[...b.rak.map(rk=>kunci({n:rk.n,d:rk.d,m:IKON_RAK[rk.k],go:()=>masuk([...halaman(rk),balik])})),balik];
 const bahagian=()=>[...PBS.map(b=>kunci({n:b.n,d:b.d,m:IKON_BAHAGIAN[b.n],
   go:()=>masuk(b.rak.length>1?senaraiRak(b):[...halaman(b.rak[0]),balik])})),balik];
 
-/* ---------- pelayan bilik PBS: sesi dan pautan ---------- */
-let sesiPBS=null,janji=null;
+/* ---------- pelayan bilik: sesi dan pautan ---------- */
+const PAUTAN_BILIK={disiplin:'https://cikguhap.github.io/bilik-disiplin/','matematik-t4':'https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-4/','matematik-t5':'https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-5/'};
+const sesi={},janji={};
 function tamat(){try{localStorage.removeItem('sekolah-maya-identiti');localStorage.removeItem('sekolah-maya-profil')}catch{}location.replace('../?sebab=tamat')}
-function muatPBS(){
-  if(sesiPBS)return Promise.resolve(sesiPBS);
-  return janji??=fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'logMasukIdentiti',args:[I.token()]})})
+function muat(b){
+  if(sesi[b])return Promise.resolve(sesi[b]);
+  return janji[b]??=fetch(window.API_BILIK[b],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'logMasukIdentiti',args:[I.token()]})})
    .then(x=>x.json()).then(x=>{
      if(!x.ok){if(['IDENTITI_TAMAT','SESI_TAMAT','MESTI_TUKAR'].includes(x.ralat))tamat();throw new Error(x.ralat)}
-     return sesiPBS=x.data})
-   .finally(()=>janji=null);
+     return sesi[b]=x.data})
+   .finally(()=>delete janji[b]);
 }
+// Akses bilik daripada profil Identiti (sama seperti pengawal.js bilik 3D)
+function bilikDitutup(b){try{return JSON.parse(localStorage.getItem('sekolah-maya-profil'))?.bilik?.[b]===false}catch{return false}}
 let sedangBuka=false;
-async function bukaPBS(){
-  if(sedangBuka)return;sedangBuka=true;
-  if(!sesiPBS)toast('Menyambung ke Bilik PBS…',30000);
-  try{await muatPBS();$('toast').hidden=true;if(aras===0)masuk(bahagian());if(sesiPBS.akses===false)tiada()}
-  catch{toast('Tidak dapat menghubungi Bilik PBS. Semak Internet, kemudian cuba lagi.')}
+const NAMA_BILIK={pbs:'Bilik PBS',erph:'Bilik e-RPH',disiplin:'Bilik Disiplin'};
+async function bukaBilik(b,senarai){
+  if(sedangBuka)return;
+  if(bilikDitutup(b))return tiada();
+  sedangBuka=true;
+  if(!sesi[b])toast('Menyambung ke '+NAMA_BILIK[b]+'…',30000);
+  try{const x=await muat(b);$('toast').hidden=true;if(aras===0){masuk(senarai());if(x.akses===false)tiada()}}
+  catch(e){if(/AKSES/i.test(e.message))tiada();else toast('Tidak dapat menghubungi '+NAMA_BILIK[b]+'. Semak Internet, kemudian cuba lagi.')}
   sedangBuka=false;
 }
+
+/* ---------- Bilik e-RPH: bidang > subjek > skrin (subjek dan akses ditentukan pelayan) ---------- */
+const BIDANG=[['Bahasa','bdBahasa',[['Bahasa Melayu','bm'],['Bahasa Inggeris','bi'],['Kesusasteraan Melayu Komunikatif','kmk']]],
+ ['STEM','bdStem',[['Matematik','mt'],['Sains','sains'],['Biologi','bio'],['Fizik','fizik'],['Kimia','kimia'],['Matematik Tambahan','mtt']]],
+ ['Votek','bdVotek',[['RBT','rbt'],['SRT','srt'],['Sains Komputer','sk'],['Asas Sains Komputer','ask'],['Perniagaan','niaga'],['Ekonomi','ekonomi']]],
+ ['Kemanusiaan','bdKem',[['Sejarah','sejarah'],['Geografi','geo'],['Pendidikan Islam','pi'],['Tasawwur Islam','tas'],['PSV','psv'],['PJPK','pjpk']]]];
+const AUTO_ERPH='https://cikguhap.github.io/auto-erph/';
+const bolehSubjek=s=>sesi.erph.akses!==false&&(!Array.isArray(sesi.erph.subjek)||sesi.erph.subjek.includes(s));
+const kunciJika=(boleh,o)=>boleh?o:{...o,m:'kunci',pautan:false,go:tiada};
+const skrinSubjek=s=>[
+  {n:'Auto eRPH',d:s,m:'auto',pautan:true,go:()=>{SFX.pautan();bukaPautan(AUTO_ERPH)}},
+  {n:'Folder eRPH Saya',d:s,m:'folder',pautan:true,go:()=>{const u=sesi.erph.folder;if(/^https:\/\//.test(u||'')){SFX.pautan();bukaPautan(u)}else toast('Pautan folder anda belum direkodkan. Sila hubungi pentadbir.')}},balik];
+const bidang=()=>[...BIDANG.map(([n,m,subjek])=>kunciJika(subjek.some(([s])=>bolehSubjek(s)),{n,d:subjek.length+' subjek',m,
+  go:()=>masuk([...subjek.map(([s,ms])=>kunciJika(bolehSubjek(s),{n:s,d:n,m:ms,go:()=>masuk(skrinSubjek(s))})),balik])})),balik];
+
+/* ---------- Bilik Disiplin: ruang > unit > skrin ---------- */
+const UNIT={ 'Unit Rokok':['uRokok','rokok'],'Unit Ponteng':['uPonteng','ponteng'],'Unit Gaduh':['uGaduh','gaduh'],'Unit Sahsiah':['uSahsiah','sahsiah'],
+  'Unit Pengawas':['uPengawas','pengawas'],'Laporan Harian':['lHarian','harian'],'Laporan Mingguan':['lMingguan','mingguan']};
+const UNIT_GURU=['Unit Rokok','Unit Ponteng','Unit Gaduh','Unit Sahsiah'];
+const bolehUnit=u=>{const a=sesi.disiplin.akses;if(a==null)return true;if(typeof a==='boolean')return a;return UNIT_GURU.includes(u)?!!a.guruDisiplin:!!a.pengawas};
+const skrinData=(u,k)=>[['Statistik kes '+k,'stat-'+k],['Senarai murid '+k,'murid-'+k]].map(([n,m])=>
+  ({n,d:'Dibuka di Bilik Disiplin 3D',m,pautan:true,go:()=>{SFX.pautan();bukaPautan(PAUTAN_BILIK.disiplin)}}));
+const skrinPautan=(u,senarai)=>senarai.map(([kod,n,m])=>{
+  let url=sesi.disiplin.pautan?.[kod]||'';const ok=/^https:\/\//.test(url);
+  // borang pengawas menerima token sesi bilik dalam serpihan URL, sama seperti versi 3D
+  if(ok&&kod.startsWith('pengawas-')&&sesi.disiplin.token)url+=(url.includes('#')?'&':'#')+'t='+encodeURIComponent(sesi.disiplin.token);
+  return{n,d:ok?u:u+' · belum ada pautan',m,pautan:true,go:()=>{if(ok){SFX.pautan();bukaPautan(url)}else toast('Pautan untuk skrin ini belum diisi.')}}});
+const SKRIN_UNIT={'Unit Pengawas':[['pengawas-laporan','Laporan Pengawas','lapor'],['pengawas-petugas','Senarai Petugas','petugas']],
+  'Laporan Harian':[['pengawas-harian','Isi Laporan Harian','isiHarian']],'Laporan Mingguan':[['pengawas-mingguan','Isi Laporan Mingguan','isiMingguan']]};
+const unit=u=>kunciJika(bolehUnit(u),{n:u,d:'Disiplin',m:UNIT[u][0],go:()=>masuk([...(UNIT_GURU.includes(u)?skrinData(u,UNIT[u][1]):skrinPautan(u,SKRIN_UNIT[u])),balik])});
+const ruang=()=>[...[['Bilik Guru Disiplin','Lima unit disiplin','guru',[...UNIT_GURU,'Unit Pengawas']],['Bilik Pengawas','Laporan harian dan mingguan','wisel',['Laporan Harian','Laporan Mingguan']]]
+  .map(([n,d,m,u])=>kunciJika(u.some(bolehUnit),{n,d,m,go:()=>masuk([...u.map(unit),balik])})),balik];
+
 async function keluar(){
   SFX.keluar();
   toast('Sedang log keluar…',30000,true);
@@ -367,6 +419,99 @@ function buat(r,i){
   scene.add(g);return{g,mats,mdl,hit,tm,r}}
 function buang(){for(const c of cards){scene.remove(c.g);c.g.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();m.material.map?.dispose();m.material.dispose()})}cards=[]}
 
+/* ---------- ikon Fasa 1b: setiap tajuk mempunyai lambang sendiri ---------- */
+const P=0xffffff, K=0xfff2a8, B=0x8ff8ff, TAU=Math.PI*2;
+const L=(p,c=P,r=.028)=>stroke(p,r,c);
+const O=(r,x=0,y=0,c=B,w=.028,arc=TAU,mula=0)=>{const m=new T.Mesh(new T.TorusGeometry(r,w,8,48,arc).rotateZ(mula),line(1,c));m.position.set(x,y,0);return m};
+const D=(r,x,y,c=P,z=0)=>{const m=dot(r,c);m.position.set(x,y,z);return m};
+const V=(pts,d=.12,x=0,y=0,z=0)=>solid(extrude(pts,d),x,y,z);
+const X=(w,h,d,x=0,y=0,z=0)=>box(w,h,d,x,y,z);
+const S=(r,x=0,y=0)=>solid(new T.SphereGeometry(r,24,16),x,y,0,false);
+const C=(a,b,h,x=0,y=0,n=24)=>solid(new T.CylinderGeometry(a,b,h,n),x,y,0,n<9);
+const Z=(o,z)=>(o.position.z=z,o);
+const bintang=(R,r,x,y,c=K)=>{const p=[];for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,q=i%2?r:R;p.push([Math.cos(a)*q,Math.sin(a)*q])}const m=new T.Mesh(extrude(p,.08),line(1,c));m.position.set(x,y,0);return m};
+const bulan=(r,x,y)=>{const s=new T.Shape();s.absarc(0,0,r,Math.PI*.35,Math.PI*1.65,false);s.quadraticCurveTo(-r*.45,0,Math.cos(Math.PI*.35)*r,Math.sin(Math.PI*.35)*r);return solid(extrude(0,.1,s),x,y,0)};
+const orang=(x,y,k=1)=>{const g=new T.Group();g.add(S(.12,0,.22),C(.07,.17,.3,0,-.06));g.position.set(x,y,0);g.scale.setScalar(k);return g};
+const GERAK={
+  apung:(h,q)=>h.position.y=Math.sin(q*2.6)*.07,
+  denyut:(h,q)=>h.scale.setScalar(1+.09*Math.sin(q*4)),
+  goyang:(h,q)=>h.rotation.z=Math.sin(q*3)*.17,
+  pusing:(h,q)=>h.rotation.y=q*1.5,
+  putar:(h,q)=>h.rotation.z=-q*1.1,
+  angguk:(h,q)=>h.rotation.x=Math.sin(q*2.4)*.35,
+  lompat:(h,q)=>h.position.y=Math.abs(Math.sin(q*3))*.14-.04};
+const ik=(gerak,bina)=>()=>{const g=new T.Group(),h=new T.Group();h.add(...bina());g.add(h);g.userData.anim=q=>GERAK[gerak](h,q);return g};
+const gelembung=(x,y,k)=>{const g=new T.Group();g.add(V([[-.4,.28],[.4,.28],[.4,-.16],[-.08,-.16],[-.28,-.36],[-.24,-.16],[-.4,-.16]],.12));
+  for(const i of[0,1,2])g.add(D(.045,-.18+i*.18,.06,P,.1));g.position.set(x,y,0);g.scale.setScalar(k);return g};
+/* lambang unit disiplin, dikongsi oleh ikon unit dan skrin statistik / senarai */
+const LAMBANG={
+  rokok:()=>[X(.62,.14,.14,-.06,-.04),X(.16,.14,.14,.34,-.04),L([[.34,.12],[.26,.24],[.36,.36]],P,.018),Z(O(.52,0,0,K,.035),.1),Z(L([[-.37,.37],[.37,-.37]],K,.035),.12)],
+  ponteng:()=>[X(.6,.6,.24,0,-.12),O(.17,0,.2,P,.035,Math.PI),X(.4,.24,.08,0,-.22,.16),L([[-.3,.04],[.3,.04]],K)].map(m=>(m.position.z+=.02,m)),
+  gaduh:()=>[V([[0,.5],[.56,-.42],[-.56,-.42]],.14),Z(L([[0,.2],[0,-.12]],K,.055),.14),D(.065,0,-.28,K,.14)],
+  sahsiah:()=>[V([[-.14,.46],[.14,.46],[.08,.26],[-.08,.26]]),V([[-.08,.24],[.08,.24],[.2,-.28],[0,-.52],[-.2,-.28]]),Z(L([[-.42,.5],[-.14,.34]]),.05),Z(L([[.42,.5],[.14,.34]]),.05)]};
+const kecil=(k)=>{const g=new T.Group();g.add(...LAMBANG[k]());g.scale.setScalar(.52);g.position.y=.24;return g};
+for(const [k,u] of[['rokok','uRokok'],['ponteng','uPonteng'],['gaduh','uGaduh'],['sahsiah','uSahsiah']]){
+  MODEL[u]=ik(k==='gaduh'?'denyut':k==='ponteng'?'lompat':'goyang',LAMBANG[k]);
+  MODEL['stat-'+k]=()=>{const g=new T.Group(),b=[.18,.32,.24,.42].map((h,i)=>X(.14,h,.14,-.3+i*.2,-.5+h/2));g.add(kecil(k),...b);
+    g.userData.anim=q=>b.forEach((m,i)=>m.scale.y=.75+.25*Math.sin(q*3+i*1.4));return g};
+  MODEL['murid-'+k]=()=>{const g=new T.Group(),r=[0,1,2].map(i=>{const y=-.14-i*.17,o=new T.Group();o.add(D(.055,-.34,y,K),bar(.5,.05,.04,y,0));g.add(o);return o});g.add(kecil(k));
+    g.userData.anim=q=>r.forEach((o,i)=>o.position.x=Math.max(0,Math.sin(q*2.6-i*.9))*.1);return g}}
+Object.assign(MODEL,{
+  bdBahasa:ik('apung',()=>[gelembung(-.17,.2,.82),Z(gelembung(.2,-.22,.72),.14)]),
+  bm:ik('goyang',()=>[gelembung(0,.06,1.15),Z(L([[-.18,.3],[0,.37],[.18,.3]],K,.022),.13)]),
+  bi:ik('apung',()=>[L([[-.52,-.32],[-.28,.36],[-.04,-.32]],P,.055),L([[-.43,-.06],[-.13,-.06]],P,.045),O(.17,.25,-.15,K,.05),L([[.43,.04],[.43,-.33]],K,.05)]),
+  kmk:ik('goyang',()=>{const s=new T.Shape();s.moveTo(-.3,-.3);s.quadraticCurveTo(-.3,.34,.42,.5);s.quadraticCurveTo(.36,-.06,-.3,-.3);return[solid(extrude(0,.06,s)),Z(L([[-.46,-.5],[.24,.28]],K,.022),.08)]}),
+  bdStem:ik('lompat',()=>[C(.17,.17,.46,0,.04),solid(new T.ConeGeometry(.17,.28,24),0,.41,0,false),V([[-.16,-.04],[-.36,-.3],[-.16,-.24]],.06),V([[.16,-.04],[.36,-.3],[.16,-.24]],.06),Z(O(.07,0,.1,K),.18),D(.08,0,-.3,K),D(.05,0,-.44,K)]),
+  mt:ik('denyut',()=>[L([[-.42,.24],[-.12,.24]],P,.05),L([[-.27,.39],[-.27,.09]],P,.05),L([[.12,.24],[.42,.24]],K,.05),L([[-.39,-.12],[-.15,-.36]],K,.05),L([[-.15,-.12],[-.39,-.36]],K,.05),L([[.12,-.24],[.42,-.24]],P,.05),D(.055,.27,-.1),D(.055,.27,-.38)]),
+  sains:()=>{const g=new T.Group(),b=[0,1,2].map(()=>D(.05,0,0,K,.14));g.add(solid(new T.CylinderGeometry(.11,.42,.6,24),0,-.12,0,false),C(.11,.11,.26,0,.3),X(.3,.05,.3,0,.45),...b);
+    g.userData.anim=q=>b.forEach((m,i)=>{const p=(q*.7+i/3)%1;m.position.set(Math.sin(i*2+q*2)*.08,-.32+p*.9,.16);m.scale.setScalar(.6+p)});return g},
+  bio:ik('pusing',()=>{const o=[];for(let i=0;i<9;i++){const a=i*.75,y=-.48+i*.12,x=Math.cos(a)*.25,z=Math.sin(a)*.25;o.push(D(.055,x,y,B,z),D(.055,-x,y,K,-z));
+      const l=new T.Mesh(cyl,line(.8,P));l.scale.set(.012,Math.hypot(x,z)*2,.012);l.position.y=y;l.quaternion.setFromUnitVectors(UP,new T.Vector3(x,0,z).normalize());o.push(l)}return o}),
+  fizik:()=>{const g=new T.Group(),e=[0,1,2].map(i=>{const o=new T.Group();o.rotation.z=i*Math.PI/3;const r=O(.5,0,0,B,.016);r.scale.y=.36;const d=D(.06,0,0,K);o.add(r,d);g.add(o);return d});g.add(S(.13));
+    g.userData.anim=q=>e.forEach((d,i)=>d.position.set(Math.cos(q*2.6+i*2)*.5,Math.sin(q*2.6+i*2)*.18,0));return g},
+  kimia:ik('putar',()=>{const p=[0,1,2,3,4,5].map(i=>[Math.sin(i*TAU/6)*.34,Math.cos(i*TAU/6)*.34]);return[L([...p,p[0]],B,.035),...p.map(([x,y],i)=>D(.09,x,y,i%2?K:P)),L([p[0],[0,.56]]),D(.07,0,.56,K),O(.15,0,0,P,.018)]}),
+  mtt:ik('apung',()=>[L([[.3,.3],[.3,.44],[-.34,.44],[.04,0],[-.34,-.44],[.3,-.44],[.3,-.3]],P,.06),D(.07,.44,.04,K),O(.14,.44,.04,K,.014)]),
+  bdVotek:ik('goyang',()=>{const a=new T.Group(),b=new T.Group();a.add(C(.055,.055,.74,0,-.08),X(.38,.17,.17,0,.34));a.rotation.z=.7;b.add(C(.06,.06,.66,0,-.1),O(.15,0,.33,K,.06,Math.PI*1.5,Math.PI*.75));b.rotation.z=-.7;b.position.z=.14;return[a,b]}),
+  rbt:ik('putar',()=>{const o=[O(.28,0,0,B,.09),O(.09,0,0,K,.035)];for(let i=0;i<8;i++){const a=i*TAU/8,m=X(.15,.16,.14,Math.cos(a)*.42,Math.sin(a)*.42);m.rotation.z=a-Math.PI/2;o.push(m)}return o}),
+  srt:()=>{const g=new T.Group(),w=[-.2,0,.2].map(x=>{const m=L([[x,.14],[x-.07,.26],[x+.07,.38],[x,.5]],P,.018);g.add(m);return m});g.add(C(.38,.32,.4,0,-.22),C(.42,.42,.07,0,.04),D(.06,0,.11,K),X(.16,.07,.12,-.48,-.1),X(.16,.07,.12,.48,-.1));
+    g.userData.anim=q=>w.forEach((m,i)=>{const p=(q*.8+i/3)%1;m.position.y=p*.12-.04;m.scale.x=1+p*.3;m.visible=p<.85});return g},
+  sk:ik('apung',()=>[X(1,.66,.08,0,.08),X(.1,.18,.1,0,-.34),X(.5,.06,.24,0,-.44),Z(L([[-.2,.24],[-.36,.08],[-.2,-.08]],K),.08),Z(L([[.2,.24],[.36,.08],[.2,-.08]],K),.08),Z(L([[.07,.28],[-.07,-.12]]),.08)]),
+  ask:ik('denyut',()=>{const o=[X(.56,.56,.12),Z(O(.13,0,0,K,.03),.09),D(.04,0,0,K,.09)];for(const u of[-.16,0,.16])o.push(bar(.04,.18,u,.37,0),bar(.04,.18,u,-.37,0),bar(.18,.04,.37,u,0),bar(.18,.04,-.37,u,0));return o}),
+  niaga:ik('goyang',()=>[X(.94,.6,.24,0,-.12),O(.18,0,.19,P,.045,Math.PI),X(.96,.06,.27,0,-.04),Z(X(.16,.14,.06,0,-.04),.16)]),
+  ekonomi:()=>{const g=new T.Group(),k=[];[2,4,6].forEach((n,i)=>{const o=new T.Group();for(let j=0;j<n;j++)o.add(C(.14,.14,.06,-.32+i*.32,-.46+j*.085));g.add(o);k.push(o)});const a=L([[-.46,-.02],[-.08,.22],[.1,.14],[.46,.46]],K,.035);g.add(a,Z(L([[.26,.46],[.46,.46],[.46,.27]],K,.035),0));
+    g.userData.anim=q=>k.forEach((o,i)=>o.position.y=Math.max(0,Math.sin(q*3-i))*.07);return g},
+  bdKem:ik('apung',()=>[orang(0,.1,1.25),orang(-.38,-.14,.95),orang(.38,-.14,.95),O(.6,0,0,K,.016,Math.PI,Math.PI)]),
+  sejarah:ik('pusing',()=>[V([[-.54,.2],[0,.5],[.54,.2]],.4),...[-.34,0,.34].map(x=>C(.075,.075,.52,x,-.09,12)),X(1,.08,.44,0,.16),X(1.04,.09,.48,0,-.39),X(1.14,.07,.54,0,-.48)]),
+  geo:()=>{const g=new T.Group(),pin=new T.Group();pin.add(O(.12,0,.1,K,.055),V([[-.14,.05],[.14,.05],[0,-.2]],.08));pin.position.set(.18,.3,.16);g.add(V([[-.56,-.46],[-.18,.16],[.2,-.46]],.3),V([[-.1,-.46],[.24,.04],[.56,-.46]],.18),pin);
+    g.userData.anim=q=>pin.position.y=.28+Math.abs(Math.sin(q*3))*.12;return g},
+  pi:ik('apung',()=>{const k=solid(new T.SphereGeometry(.3,28,14,0,TAU,0,Math.PI/2),0,-.1,0,false);return[k,X(.66,.34,.4,0,-.28),C(.06,.06,.66,-.46,-.12),C(.06,.06,.66,.46,-.12),solid(new T.ConeGeometry(.09,.18,16),-.46,.3,0,false),solid(new T.ConeGeometry(.09,.18,16),.46,.3,0,false),bulan(.11,0,.38),Z(O(.09,0,-.36,K,.022,Math.PI),.22)]}),
+  tas:ik('goyang',()=>[bulan(.46,-.04,0),bintang(.17,.07,.2,.02),D(.03,.4,.36,K),D(.025,.46,-.3,P)]),
+  psv:ik('goyang',()=>{const s=new T.Shape();s.absellipse(0,0,.52,.4,0,TAU);const h=new T.Path();h.absellipse(.22,-.12,.09,.08,0,TAU,true);s.holes.push(h);
+    return[solid(extrude(0,.08,s)),...[[-.3,.08,K],[-.1,.22,P],[.16,.21,0x2ee6a6],[-.27,-.16,0xff9bd0],[.34,.07,0x7aa7ff]].map(([x,y,c])=>D(.075,x,y,c,.09)),Z(L([[.02,-.34],[.52,.42]],K,.03),.16)]}),
+  pjpk:()=>{const g=new T.Group(),b=new T.Group();b.add(S(.24),O(.245,0,0,P,.012),O(.245,0,0,P,.012));b.children[2].rotation.y=Math.PI/2;g.add(b,L([[-.56,-.48],[.56,-.48]],B,.03),O(.4,0,-.48,K,.014,Math.PI));
+    g.userData.anim=q=>{const p=(q*1.1)%1,y=Math.sin(p*Math.PI);b.position.y=-.22+y*.56;b.rotation.z=-q*3;b.scale.y=p<.08||p>.92?.82:1};return g},
+  auto:()=>{const g=new T.Group(),w=new T.Group(),k=[[.34,.3],[-.3,.3],[.3,-.22],[.02,.5]].map(([x,y])=>bintang(.11,.045,x,y));w.add(C(.045,.045,.8,0,-.06,10),C(.06,.06,.16,0,.36,10));w.rotation.z=-.7;g.add(w,...k);
+    g.userData.anim=q=>{w.rotation.z=-.7+Math.sin(q*3)*.18;k.forEach((m,i)=>m.scale.setScalar(Math.max(.1,Math.sin(q*4+i*1.6))))};return g},
+  folder:ik('angguk',()=>[V([[-.52,.34],[-.14,.34],[-.04,.22],[.5,.22],[.5,-.36],[-.52,-.36]],.08),Z(X(.8,.52,.03,0,.02),.09),V([[-.52,.08],[.52,.08],[.46,-.38],[-.48,-.38]],.08,0,0,.18)]),
+  guru:()=>{const g=new T.Group(),t=new T.Group();t.add(Z(C(.05,.05,.6,0,-.14,12),0),X(.5,.22,.22,0,.22),bar(.04,.24,-.14,.22,.13),bar(.04,.24,.14,.22,.13));t.position.set(.06,.04,0);g.add(t,X(.66,.12,.34,-.1,-.46));
+    g.userData.anim=q=>{const p=(q*.9)%1;t.rotation.z=p<.5?-.2-p*.6:-.5+(p-.5)*2.4};return g},
+  wisel:ik('goyang',()=>[Z(solid(new T.CylinderGeometry(.3,.3,.24,32).rotateX(Math.PI/2)),0),X(.5,.2,.22,.3,.2),O(.11,0,0,K,.035),O(.12,-.36,.28,P,.022),...[0,1,2].map(i=>L([[.62,.34-i*.14],[.74,.4-i*.2]],K,.018))].map((m,i)=>(i===0&&(m.position.y=-.02),m))),
+  uPengawas:ik('pusing',()=>[V([[-.3,.06],[-.46,-.52],[-.24,-.4],[-.1,-.54],[.04,0]],.06),V([[.3,.06],[.46,-.52],[.24,-.4],[.1,-.54],[-.04,0]],.06),Z(solid(new T.CylinderGeometry(.34,.34,.14,32).rotateX(Math.PI/2),0,.14),0),Z(bintang(.2,.085,0,.14),.12)]),
+  lHarian:()=>{const g=new T.Group(),m=new T.Group();m.add(S(.15));for(let i=0;i<8;i++){const a=i*TAU/8;m.add(L([[Math.cos(a)*.21,Math.sin(a)*.21],[Math.cos(a)*.3,Math.sin(a)*.3]],K,.022))}m.position.y=.24;g.add(m,X(.72,.4,.06,0,-.3),bar(.5,.035,0,-.22,.05),bar(.5,.035,0,-.34,.05));
+    g.userData.anim=q=>m.rotation.z=q*.8;return g},
+  lMingguan:()=>{const g=new T.Group(),d=[...Array(7)].map((_,i)=>X(.1,.3,.1,-.42+i*.14,-.06));g.add(...d,X(1.06,.07,.2,0,.24),X(1.06,.07,.2,0,-.36),O(.09,-.28,.34,K,.025),O(.09,.28,.34,K,.025));
+    g.userData.anim=q=>d.forEach((m,i)=>m.scale.y=Math.floor(q*4)%7===i?1.5:1);return g},
+  lapor:()=>{const g=new T.Group(),z=new T.Group();z.add(O(.21,0,0,K,.04),L([[.16,-.16],[.36,-.36]],K,.05));z.position.z=.18;g.add(X(.66,.9,.06,-.08,0),...[0,1,2,3].map(i=>bar(.42,.035,-.08,.26-i*.17,.05)),z);
+    g.userData.anim=q=>z.position.set(.08+Math.cos(q*2)*.18,Math.sin(q*2)*.22,.18);return g},
+  petugas:ik('apung',()=>[orang(-.34,.08,.9),orang(.34,.08,.9),Z(orang(0,-.06,1.2),.18),Z(bintang(.12,.05,0,-.1),.38),L([[-.56,-.44],[.56,-.44]],K,.02)]),
+  isiHarian:()=>{const g=new T.Group(),p=new T.Group();p.add(C(.065,.065,.5,0,.1,6),solid(new T.ConeGeometry(.065,.15,6).rotateX(Math.PI),0,-.22,0,false));p.rotation.z=-.6;g.add(X(.7,.9,.06,-.06,0),Z(O(.1,-.22,.26,K,.03),.06),...[0,1,2].map(i=>bar(.44,.035,-.06,.04-i*.17,.05)),p);
+    g.userData.anim=q=>p.position.set(.2+Math.sin(q*7)*.07,-.02+Math.cos(q*1.6)*.14,.2);return g},
+  isiMingguan:()=>{const g=new T.Group(),t=[];g.add(X(.9,.8,.06,0,-.04),X(.9,.14,.1,0,.36));for(let i=0;i<7;i++){const x=-.3+(i%4)*.2,y=i<4?.1:-.2;g.add(Z(O(.065,x,y,B,.012),.06));const c=L([[-.045,0],[-.012,-.035],[.05,.05]],K,.018);c.position.set(x,y,.09);g.add(c);t.push(c)}
+    g.userData.anim=q=>{const n=Math.floor(q*3)%9;t.forEach((c,i)=>c.visible=i<n)};return g},
+  t4:ik('pusing',()=>[L([[.14,-.3],[.14,.46],[-.24,-.04],[.34,-.04]],P,.07),X(.8,.12,.4,0,-.44),X(.7,.08,.36,0,-.55)]),
+  t5:ik('lompat',()=>[L([[.24,.46],[-.18,.46],[-.21,.1],[.1,.14],[.28,-.04],[.24,-.26],[0,-.36],[-.22,-.28]],K,.07),bintang(.12,.05,.44,.42,P),X(.8,.1,.4,0,-.5)])
+});
+
 /* ---------- gerakan ---------- */
 /* cincin cahaya apabila hologram terbuka */
 const nova=new T.Mesh(new T.TorusGeometry(1,.018,8,96),line(0,0xd8ffff));nova.material.depthTest=false;nova.renderOrder=999;scene.add(nova);
@@ -470,11 +615,12 @@ async function begin(useCam){
   pakaiKamera=useCam;
   if(useCam)await camera();
 }
+$('uji').onclick=()=>{SFX.uji();setTimeout(()=>toast(SFX.sedia()?'Bunyi dimainkan. Jika tidak kedengaran, naikkan kelantangan media telefon.':'Pelayar belum membenarkan audio. Ketik sekali lagi.',7000,true),250)};
 $('go').onclick=()=>begin(true);$('nocam').onclick=()=>begin(false);
-window.__holo={frameStep,step,open,stop(){R.setAnimationLoop(null);loop=()=>{}}};
+window.__holo={MODEL,masuk,papar,frameStep,step,open,stop(){R.setAnimationLoop(null);loop=()=>{}}};
 requestAnimationFrame(()=>loop());
 window.smHadSesi().then(h=>{if(h)location.replace('../?sebab=tamat')});
-if(I.ada())muatPBS().catch(()=>{});
+if(I.ada())muat('pbs').catch(()=>{});
 </script>
 </body>
 </html>
