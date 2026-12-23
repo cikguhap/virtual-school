@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sekolah Maya Hologram</title>
-<meta name="versi" content="2.10.0">
+<meta name="versi" content="2.11.0">
 <meta name="claude:search" content="Prototaip lobi sekolah maya dengan skrin hologram 3D sebenar yang terapung di atas paparan kamera. Leret atau pusingkan telefon untuk memilih bilik, ketik untuk membukanya. Panel kaca biru siber dengan model 3D berputar, gaya AR fiksyen sains.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
@@ -27,6 +27,11 @@ button{font:600 17px system-ui,sans-serif;width:min(100%,330px);min-height:54px;
 button+button{background:rgba(4,30,48,.7);color:#e9fdff}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #toast{position:fixed;z-index:6;left:20px;right:20px;bottom:max(28px,env(safe-area-inset-bottom));margin:auto;max-width:380px;padding:12px 16px;border-radius:12px;background:rgba(3,22,36,.88);font-size:15px;text-align:center}
+#pilihan{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#undur{position:fixed;z-index:7;right:20px;bottom:calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#undur button{width:auto;min-height:56px;padding:0 20px;border-radius:28px;background:rgba(4,30,48,.82);color:#e9fdff;box-shadow:0 0 16px rgba(56,242,255,.45)}
+#undurBtn[aria-expanded="true"]{background:#38f2ff;color:#03202c}
+#toast{bottom:calc(118px + env(safe-area-inset-bottom))}
 @media(orientation:landscape) and (max-height:520px){#start{padding-bottom:12px;gap:6px}#start p:first-child{display:none}button{min-height:46px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
@@ -45,13 +50,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="holo" tabindex="0" role="application" aria-label="Pilihan bilik hologram. Guna anak panah kiri dan kanan untuk memilih, Enter untuk membuka."></canvas>
 <div id="toast" role="status" hidden></div>
+<div id="undur" hidden>
+  <div id="pilihan" hidden>
+    <button id="uSebelum">Paparan Sebelumnya</button>
+    <button id="uUtama">Paparan Utama</button>
+  </div>
+  <button id="undurBtn" aria-expanded="false" aria-controls="pilihan">↩ Kembali</button>
+</div>
 <div id="start">
   <p>Leret atau pusingkan telefon untuk memilih bilik. Ketik hologram untuk membukanya.</p>
   <button id="go">Mula dengan kamera</button>
   <button id="nocam">Tanpa kamera</button>
-  <button id="uji">Uji bunyi</button>
   <p class="n">Imej kamera hanya dipaparkan pada peranti ini. Ia tidak dirakam atau dihantar.</p>
-  <p class="n">Versi 2.10.0</p>
+  <p class="n">Versi 2.11.0</p>
 </div>
 
 <script type="module">
@@ -60,34 +71,58 @@ const $=id=>document.getElementById(id);
 
 /* ===== Menu hologram. TIADA pautan ditulis di sini: pautan PBS dihantar oleh pelayan bilik mengikut peranan. ===== */
 const I=window.SekolahMayaIdentiti;
-/* Bunyi dijana dengan Web Audio (tiada fail). Tahap dikongsi dengan lobi: sekolah-maya-bunyi 0 senyap, 1 perlahan, 2 penuh. */
+/* Bunyi hologram (gaya sci-fi), dijana dengan Web Audio; sengaja berbeza daripada bunyi lobi 3D.
+   Tahap dikongsi dengan lobi: sekolah-maya-bunyi 0 senyap, 1 perlahan, 2 penuh. */
 const SFX=(()=>{
-  let ac=null,utama=null,aras=2;try{const v=localStorage.getItem('sekolah-maya-bunyi');if(v!==null)aras=+v}catch{}
-  const kuat=()=>[0,1,2.4][aras]??2.4;
+  let ac=null,utama=null,gema=null,hingar=null,aras=2;try{const v=localStorage.getItem('sekolah-maya-bunyi');if(v!==null)aras=+v}catch{}
+  const kuat=()=>[0,.8,1.9][aras]??1.9;
   function hidup(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
     // iPhone: tanpa ini, bunyi Web Audio senyap apabila suis senyap dihidupkan
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-    if(!ac){ac=new C();utama=ac.createGain();utama.gain.value=kuat();const had=ac.createDynamicsCompressor();utama.connect(had).connect(ac.destination)}
-    if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}
+    if(!ac){ac=new C();utama=ac.createGain();utama.gain.value=kuat();const had=ac.createDynamicsCompressor();utama.connect(had).connect(ac.destination);
+      // gema pendek supaya bunyi terasa "terapung"
+      gema=ac.createGain();const d=ac.createDelay(1),u=ac.createGain(),t=ac.createBiquadFilter(),k=ac.createGain();
+      d.delayTime.value=.115;u.gain.value=.38;t.type='highpass';t.frequency.value=600;k.gain.value=.55;
+      gema.connect(d);d.connect(t).connect(u).connect(d);t.connect(k).connect(utama);
+      hingar=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const x=hingar.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}
+    if(ac.state!=='running'){ac.resume?.()?.catch?.(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}
   // telefon hanya membenarkan audio dibuka semasa sentuhan; cuba pada setiap jenis sentuhan
   for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,hidup,{capture:true,passive:true});
-  function nada(f,{ke=f,mula=0,lama=.12,jenis='sine',v=.22}={}){if(!ac||!aras)return;
-    const t=ac.currentTime+mula,o=ac.createOscillator(),g=ac.createGain();o.type=jenis;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(ke,t+lama);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+lama);o.connect(g).connect(utama);o.start(t);o.stop(t+lama+.02)}
-  const jujuk=(n,j,o)=>n.forEach((f,i)=>nada(f,{...o,mula:i*j}));
+  function sampul(t,lama,v,serang,echo){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+serang);g.gain.exponentialRampToValueAtTime(.0001,t+lama);
+    g.connect(utama);if(echo){const s=ac.createGain();s.gain.value=echo;g.connect(s).connect(gema)}return g}
+  /* nada FM: pemodulat memberi warna logam / elektronik */
+  function fm(f,{ke=f,nisbah=2,dalam=2,mula=0,lama=.18,v=.22,serang=.008,echo=.5,jenis='sine'}={}){if(!ac||!aras)return;
+    const t=ac.currentTime+mula,c=ac.createOscillator(),m=ac.createOscillator(),mg=ac.createGain();
+    c.type=jenis;c.frequency.setValueAtTime(f,t);c.frequency.exponentialRampToValueAtTime(ke,t+lama);
+    m.frequency.setValueAtTime(f*nisbah,t);m.frequency.exponentialRampToValueAtTime(ke*nisbah,t+lama);
+    mg.gain.setValueAtTime(f*dalam,t);mg.gain.exponentialRampToValueAtTime(Math.max(1,ke*dalam*.15),t+lama);
+    m.connect(mg).connect(c.frequency);c.connect(sampul(t,lama,v,serang,echo));c.start(t);m.start(t);c.stop(t+lama+.03);m.stop(t+lama+.03)}
+  /* desiran: hingar melalui penapis yang meluncur */
+  function desir(f0,f1,{mula=0,lama=.3,v=.5,q=1.6,puncak=.45,echo=.25}={}){if(!ac||!aras)return;
+    const t=ac.currentTime+mula,s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=hingar;s.loop=true;
+    f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+lama);
+    s.connect(f).connect(sampul(t,lama,v,Math.max(.01,lama*puncak),echo));s.start(t,Math.random()*.6);s.stop(t+lama+.03)}
   return{hidup,tahap:()=>aras,
-    uji(){hidup();if(!aras){aras=2;try{localStorage.setItem('sekolah-maya-bunyi',aras)}catch{}}if(utama)utama.gain.value=kuat();jujuk([523,659,784,1047],.18,{lama:.4,jenis:'triangle',v:.35})},
-    sedia:()=>ac?.state==='running',
-    tukar(){aras=(aras+2)%3;try{localStorage.setItem('sekolah-maya-bunyi',aras)}catch{}if(utama)utama.gain.value=kuat();jujuk([660,990],.09)},
-    mula(){nada(180,{ke:900,lama:.6,jenis:'sawtooth',v:.08});jujuk([523,659,784,1047],.09,{lama:.3})},
-    leret(){nada(1500,{ke:2100,lama:.06,jenis:'triangle',v:.16})},
-    pilih(){nada(330,{ke:1320,lama:.28,v:.24});jujuk([784,988,1319],.07,{lama:.2,jenis:'triangle',v:.14})},
-    balik(){nada(1100,{ke:300,lama:.26,jenis:'triangle'})},
-    pautan(){jujuk([1047,1319,1568,2093],.06,{lama:.22})},
-    kunci(){jujuk([160,130],.16,{lama:.14,jenis:'square',v:.16})},
-    mesej(){jujuk([880,880],.11,{lama:.09,v:.12})},
-    keluar(){jujuk([784,587,440,294],.1,{lama:.24,jenis:'triangle'})},
-    ketik(){nada(700,{ke:500,lama:.07,v:.14})}};
+    tukar(){aras=(aras+2)%3;try{localStorage.setItem('sekolah-maya-bunyi',aras)}catch{}if(utama)utama.gain.value=kuat();
+      fm(500,{ke:1500,nisbah:.5,dalam:3,lama:.14});fm(1500,{ke:2400,mula:.12,nisbah:1.5,lama:.16})},
+    mula(){ // hologram dihidupkan
+      desir(150,6000,{lama:1,v:.45,q:2.5,puncak:.75});fm(70,{ke:560,nisbah:1.5,dalam:5,lama:.9,v:.14,serang:.3});
+      [880,1319,1976].forEach((f,i)=>fm(f,{ke:f*1.01,nisbah:3.5,dalam:1.2,mula:.7+i*.09,lama:.55,v:.14,echo:.8}))},
+    leret(arah=1){ // sapuan udara yang jelas, naik atau turun mengikut arah
+      const [a,b]=arah>0?[350,4200]:[4200,350];desir(a,b,{lama:.34,v:1,q:1.4});desir(a*2,b*2,{lama:.3,v:.35,q:6,mula:.02});
+      fm(arah>0?110:240,{ke:arah>0?240:110,nisbah:.5,dalam:1,lama:.26,v:.1,serang:.1,echo:0})},
+    ketik(){fm(2400,{ke:180,nisbah:.75,dalam:4,lama:.17,v:.2})}, // zap
+    pilih(){ // bilik terbuka
+      fm(160,{ke:1900,nisbah:2.01,dalam:3.5,lama:.38,v:.17,serang:.05});desir(600,7000,{lama:.45,v:.4,q:3,puncak:.7});
+      [1568,2093,2637].forEach((f,i)=>fm(f,{nisbah:3.5,dalam:.8,mula:.26+i*.055,lama:.3,v:.09,echo:.9}))},
+    balik(){fm(1700,{ke:140,nisbah:2.01,dalam:2.5,lama:.34,v:.18});desir(5000,300,{lama:.36,v:.35,q:3,puncak:.2})},
+    pautan(){ // teleport
+      for(let i=0;i<8;i++)fm(440*Math.pow(1.26,i),{ke:440*Math.pow(1.26,i)*1.5,nisbah:1.5,dalam:2,mula:i*.038,lama:.13,v:.12,echo:.7});
+      desir(800,9000,{lama:.5,v:.4,q:4,puncak:.8})},
+    kunci(){for(const m of[0,.2]){fm(150,{ke:105,nisbah:1.41,dalam:8,mula:m,lama:.17,v:.22,jenis:'sawtooth',echo:.15})}},
+    mesej(){fm(1245,{nisbah:3.5,dalam:1,lama:.22,v:.12,echo:.8});fm(1865,{nisbah:3.5,dalam:1,mula:.1,lama:.3,v:.1,echo:.8})},
+    keluar(){ // hologram dimatikan
+      fm(900,{ke:45,nisbah:1.5,dalam:4,lama:.8,v:.18});desir(7000,120,{lama:.85,v:.45,q:2.5,puncak:.1})}};
 })();
 const H4=['Analisis Keseluruhan','Analisis Gagal Silang','Lembaran Markah Murid','Slip'];
 const HN=['Analisis Keseluruhan','Lembaran Markah Murid','Slip'], HI=['Analisis Keseluruhan','Lembaran Pencapaian Murid','Slip'];
@@ -101,18 +136,17 @@ const PBS=[
  {n:'Peperiksaan Dalaman',d:'PPSA, Percubaan SPM dan PASA',rak:[rak('ppsa_t4','PPSA T4','Pertengahan Sesi Tingkatan 4',H4),rak('ppsa_t5','PPSA T5','Pertengahan Sesi Tingkatan 5',H4),rak('ppc','PERCUBAAN SPM','Peperiksaan Percubaan SPM',H4),rak('pasa','PASA T4','Akhir Sesi Tingkatan 4',H4)]},
  {n:'PAJSK',d:'Jasmani, sukan dan kokurikulum',rak:[rak('pajsk','PAJSK','Dokumen PAJSK',HI)]},
  {n:'Psikometrik',d:'Ujian psikometrik',rak:[rak('psiko','PSIKOMETRIK','Dokumen Psikometrik',HI)]}];
-const balik={n:'Kembali',d:'Ke paparan sebelumnya',m:'balik',go:()=>history.back()};
 const UTAMA=()=>[
  {n:'Bilik PBS',d:'Peperiksaan dan pentaksiran',m:'pbs',go:()=>bukaBilik('pbs',bahagian)},
  {n:'Bilik e-RPH',d:'Rancangan pengajaran harian',m:'erph',go:()=>bukaBilik('erph',bidang)},
  {n:'Bilik Disiplin',d:'Disiplin dan pengawas',m:'disiplin',go:()=>bukaBilik('disiplin',ruang)},
  {n:'Matematik',d:'Modul Tingkatan 4 dan 5',m:'matematik',go:()=>masuk([...[['4','t4'],['5','t5']].map(([n,m])=>
-   ({n:'Tingkatan '+n,d:'Modul Matematik',m,pautan:true,go:()=>{SFX.pautan();bukaPautan(PAUTAN_BILIK['matematik-t'+n])}})),balik])},
+   ({n:'Tingkatan '+n,d:'Modul Matematik',m,pautan:true,go:()=>{SFX.pautan();bukaPautan(PAUTAN_BILIK['matematik-t'+n])}}))])},
  {n:'Bilik Masa Nyata',d:'Akan datang',m:'masa',go:()=>toast('Bilik Masa Nyata akan datang.')},
  {n:'Menu',d:'Tukar paparan atau log keluar',m:'menu',go:()=>masuk([
    {n:'Virtual School',d:'Tukar ke paparan lobi 3D',m:'sekolah',go:()=>location.href='../?paparan=3d'},
    {n:'Bunyi',d:'Penuh, perlahan atau senyap',m:'bunyi',go:()=>{SFX.tukar();toast('Bunyi: '+['senyap','perlahan','penuh'][SFX.tahap()],2500,true);setTimeout(()=>opened=-1,500)}},
-   {n:'Log keluar',d:'Keluar dari semua bilik',m:'keluar',go:keluar},balik])}];
+   {n:'Log keluar',d:'Keluar dari semua bilik',m:'keluar',go:keluar}])}];
 
 const tiada=()=>(SFX.kunci(),toast('MAAF, TIADA AKSES. Peranan anda tidak dibenarkan membuka skrin ini.',6000,true));
 const kunci=o=>sesi.pbs&&sesi.pbs.akses===false?{...o,m:'kunci',go:tiada}:o;
@@ -120,9 +154,9 @@ const halaman=rk=>rk.h.map((t,i)=>{
   const url=sesi.pbs?.pautan?.[rk.k]?.[i], ok=/^https:\/\//.test(url||'');
   return kunci({n:t,d:ok?rk.n:rk.n+' · belum ada pautan',m:IKON_SKRIN[t],pautan:true,
     go:()=>{if(ok){SFX.pautan();bukaPautan(url)}else toast('Pautan untuk skrin ini belum diisi.')}})});
-const senaraiRak=b=>[...b.rak.map(rk=>kunci({n:rk.n,d:rk.d,m:IKON_RAK[rk.k],go:()=>masuk([...halaman(rk),balik])})),balik];
+const senaraiRak=b=>[...b.rak.map(rk=>kunci({n:rk.n,d:rk.d,m:IKON_RAK[rk.k],go:()=>masuk([...halaman(rk)])}))];
 const bahagian=()=>[...PBS.map(b=>kunci({n:b.n,d:b.d,m:IKON_BAHAGIAN[b.n],
-  go:()=>masuk(b.rak.length>1?senaraiRak(b):[...halaman(b.rak[0]),balik])})),balik];
+  go:()=>masuk(b.rak.length>1?senaraiRak(b):[...halaman(b.rak[0])])}))];
 
 /* ---------- pelayan bilik: sesi dan pautan ---------- */
 const PAUTAN_BILIK={disiplin:'https://cikguhap.github.io/bilik-disiplin/','matematik-t4':'https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-4/','matematik-t5':'https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-5/'};
@@ -160,9 +194,9 @@ const bolehSubjek=s=>sesi.erph.akses!==false&&(!Array.isArray(sesi.erph.subjek)|
 const kunciJika=(boleh,o)=>boleh?o:{...o,m:'kunci',pautan:false,go:tiada};
 const skrinSubjek=s=>[
   {n:'Auto eRPH',d:s,m:'auto',pautan:true,go:()=>{SFX.pautan();bukaPautan(AUTO_ERPH)}},
-  {n:'Folder eRPH Saya',d:s,m:'folder',pautan:true,go:()=>{const u=sesi.erph.folder;if(/^https:\/\//.test(u||'')){SFX.pautan();bukaPautan(u)}else toast('Pautan folder anda belum direkodkan. Sila hubungi pentadbir.')}},balik];
+  {n:'Folder eRPH Saya',d:s,m:'folder',pautan:true,go:()=>{const u=sesi.erph.folder;if(/^https:\/\//.test(u||'')){SFX.pautan();bukaPautan(u)}else toast('Pautan folder anda belum direkodkan. Sila hubungi pentadbir.')}}];
 const bidang=()=>[...BIDANG.map(([n,m,subjek])=>kunciJika(subjek.some(([s])=>bolehSubjek(s)),{n,d:subjek.length+' subjek',m,
-  go:()=>masuk([...subjek.map(([s,ms])=>kunciJika(bolehSubjek(s),{n:s,d:n,m:ms,go:()=>masuk(skrinSubjek(s))})),balik])})),balik];
+  go:()=>masuk([...subjek.map(([s,ms])=>kunciJika(bolehSubjek(s),{n:s,d:n,m:ms,go:()=>masuk(skrinSubjek(s))}))])}))];
 
 /* ---------- Bilik Disiplin: ruang > unit > skrin ---------- */
 const UNIT={ 'Unit Rokok':['uRokok','rokok'],'Unit Ponteng':['uPonteng','ponteng'],'Unit Gaduh':['uGaduh','gaduh'],'Unit Sahsiah':['uSahsiah','sahsiah'],
@@ -178,9 +212,9 @@ const skrinPautan=(u,senarai)=>senarai.map(([kod,n,m])=>{
   return{n,d:ok?u:u+' · belum ada pautan',m,pautan:true,go:()=>{if(ok){SFX.pautan();bukaPautan(url)}else toast('Pautan untuk skrin ini belum diisi.')}}});
 const SKRIN_UNIT={'Unit Pengawas':[['pengawas-laporan','Laporan Pengawas','lapor'],['pengawas-petugas','Senarai Petugas','petugas']],
   'Laporan Harian':[['pengawas-harian','Isi Laporan Harian','isiHarian']],'Laporan Mingguan':[['pengawas-mingguan','Isi Laporan Mingguan','isiMingguan']]};
-const unit=u=>kunciJika(bolehUnit(u),{n:u,d:'Disiplin',m:UNIT[u][0],go:()=>masuk([...(UNIT_GURU.includes(u)?skrinData(u,UNIT[u][1]):skrinPautan(u,SKRIN_UNIT[u])),balik])});
+const unit=u=>kunciJika(bolehUnit(u),{n:u,d:'Disiplin',m:UNIT[u][0],go:()=>masuk([...(UNIT_GURU.includes(u)?skrinData(u,UNIT[u][1]):skrinPautan(u,SKRIN_UNIT[u]))])});
 const ruang=()=>[...[['Bilik Guru Disiplin','Lima unit disiplin','guru',[...UNIT_GURU,'Unit Pengawas']],['Bilik Pengawas','Laporan harian dan mingguan','wisel',['Laporan Harian','Laporan Mingguan']]]
-  .map(([n,d,m,u])=>kunciJika(u.some(bolehUnit),{n,d,m,go:()=>masuk([...u.map(unit),balik])})),balik];
+  .map(([n,d,m,u])=>kunciJika(u.some(bolehUnit),{n,d,m,go:()=>masuk([...u.map(unit)])}))];
 
 async function keluar(){
   SFX.keluar();
@@ -518,10 +552,15 @@ const nova=new T.Mesh(new T.TorusGeometry(1,.018,8,96),line(0,0xd8ffff));nova.ma
 let base=null,from=0,pitch0=0;
 let lepas=-1,muncul=1,novaT=1,aras=0;
 const tindanan=[];
-function papar(senarai,p=0){lepas=-1;buang();N=senarai.length;cards=senarai.map(buat);pos=target=p;opened=-1;zoom=0;muncul=calm?1:0;base=null}
+function papar(senarai,p=0){$('undur').hidden=!aras;pilihanUndur(false);lepas=-1;buang();N=senarai.length;cards=senarai.map(buat);pos=target=p;opened=-1;zoom=0;muncul=calm?1:0;base=null}
 function kilat(){novaT=0}
 function masuk(senarai){const i=cur();opened=i;kilat();SFX.pilih();setTimeout(()=>{tindanan.push({s:cards.map(c=>c.r),p:i});aras=tindanan.length;history.pushState({aras},'');$('toast').hidden=true;papar(senarai)},calm?0:420)}
-addEventListener('popstate',()=>{const t=tindanan.pop();if(t){aras=tindanan.length;kilat();SFX.balik();$('toast').hidden=true;papar(t.s,t.p)}});
+addEventListener('popstate',e=>{const n=e.state?.aras||0;if(n>=tindanan.length)return;
+  const t=tindanan[n];tindanan.length=n;aras=n;kilat();SFX.balik();$('toast').hidden=true;papar(t.s,t.p)});
+function pilihanUndur(buka){$('pilihan').hidden=!buka;$('undurBtn').setAttribute('aria-expanded',buka)}
+$('undurBtn').onclick=()=>{SFX.ketik();$('toast').hidden=true;pilihanUndur($('pilihan').hidden)};
+$('uSebelum').onclick=()=>{pilihanUndur(false);history.back()};
+$('uUtama').onclick=()=>{pilihanUndur(false);if(aras)history.go(-aras)};
 let lift=1,pos=0,target=0,opened=-1,zoom=0,px=0,py=0,tpx=0,tpy=0;
 const mod=(a,n)=>((a%n)+n)%n, cur=()=>mod(Math.round(target),N);
 const clock=new T.Clock();
@@ -530,7 +569,7 @@ function frameStep(dt,t){
   const k=1-Math.exp(-dt*7);
   pos+=(target-pos)*k;muncul+=(1-muncul)*(1-Math.exp(-dt*5));
   if(novaT<1){novaT=Math.min(1,novaT+dt*1.8);nova.scale.setScalar(.3+novaT*2.4);nova.material.opacity=(1-novaT)*.9;nova.position.set(0,.3,.8)}else nova.material.opacity=0;zoom+=((opened>=0?1:0)-zoom)*k;lift+=(($('start').hidden?0:1)-lift)*k;px+=(tpx-px)*k;py+=(tpy-py)*k;
-  if($('start').hidden&&cur()!==lepas){if(lepas>=0)SFX.leret();lepas=cur()}
+  if($('start').hidden&&cur()!==lepas){if(lepas>=0)SFX.leret(mod(cur()-lepas+N/2,N)-N/2>0?1:-1);lepas=cur()}
   cards.forEach((c,i)=>{
     const d=mod(i-pos+N/2,N)-N/2,a=Math.abs(d),f=Math.max(0,1-a),op=opened===i?zoom:0;
     c.g.visible=a<2.1;
@@ -564,7 +603,7 @@ function close(){opened=-1;$('toast').hidden=true}
 const step=d=>{close();target=Math.round(target)+d;base=null};
 const ray=new T.Raycaster(),cv=$('holo');
 let sx=null,st=0,moved=false;
-cv.addEventListener('pointerdown',e=>{SFX.hidup();sx=e.clientX;st=target;moved=false;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerdown',e=>{SFX.hidup();pilihanUndur(false);sx=e.clientX;st=target;moved=false;cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{
   if(sx===null){if(e.pointerType==='mouse'){tpx=e.clientX/innerWidth*2-1;tpy=1-e.clientY/innerHeight*2}return}
   const d=e.clientX-sx;if(Math.abs(d)>9&&!moved){moved=true;close()}
@@ -579,7 +618,7 @@ cv.addEventListener('pointerup',e=>{
   if(!h)return;const i=h.object.userData.i;
   if(i===cur())open(i);else step(mod(i-cur()+N/2,N)-N/2>0?1:-1)});
 cv.addEventListener('pointercancel',()=>{sx=null;target=Math.round(target);base=null});
-addEventListener('keydown',e=>{if(!$('start').hidden)return;SFX.hidup();if(e.key==='Backspace'&&aras)history.back();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Enter')open(cur());if(e.key==='Escape')close()});
+addEventListener('keydown',e=>{if(!$('start').hidden||e.target.closest?.('button'))return;SFX.hidup();if(e.key==='Backspace'&&aras)history.back();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Enter')open(cur());if(e.key==='Escape'){close();pilihanUndur(false)}});
 
 /* arah kamera belakang sebenar, supaya stabil walaupun telefon ditegakkan */
 addEventListener('deviceorientation',e=>{
@@ -615,7 +654,6 @@ async function begin(useCam){
   pakaiKamera=useCam;
   if(useCam)await camera();
 }
-$('uji').onclick=()=>{SFX.uji();setTimeout(()=>toast(SFX.sedia()?'Bunyi dimainkan. Jika tidak kedengaran, naikkan kelantangan media telefon.':'Pelayar belum membenarkan audio. Ketik sekali lagi.',7000,true),250)};
 $('go').onclick=()=>begin(true);$('nocam').onclick=()=>begin(false);
 window.__holo={MODEL,masuk,papar,frameStep,step,open,stop(){R.setAnimationLoop(null);loop=()=>{}}};
 requestAnimationFrame(()=>loop());
