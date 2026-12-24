@@ -1,5 +1,5 @@
 // Avatar modular Virtual School: badan, muka, gaya kepala dan pakaian berkongsi satu rangka.
-import { sasaranTari, RENTAK } from './tari.js';
+import { sasaranTari, sasaranJoging, TEMPOH_JOGING, RENTAK } from './tari.js';
 import * as T from 'three';
 import { aset, rawak } from './alat.js';
 
@@ -200,10 +200,17 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       const u = sasar.clone().sub(bahu), d = Math.min(u.length(), (l1 + l2) * 0.997); u.normalize(); const k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), t = Math.sqrt(Math.max(0, l1 * l1 - k * k)); kutub.addScaledVector(u, -kutub.dot(u)).normalize();
       halaKe(A, B, u.clone().multiplyScalar(k).addScaledVector(kutub, t), 1); halaKe(B, C, bahu.clone().addScaledVector(u, d).sub(B.getWorldPosition(V())), 1);
     }
+    const JG = { f: 0 };
+    /** Joging menggantikan klip larian; beratnya mengikut peralihan klip itu. */
+    function joging(dt, laju, w) { if (w < 0.003) return; JG.f = (JG.f + dt / TEMPOH_JOGING(laju)) % 1; g.updateWorldMatrix(true, true); gayakan(sasaranJoging(JG.f, laju, jenis !== 'lelaki'), w); }
     function menari(dt) {
       if (R.tari && R.tari !== TR.id && TR.w < 0.02) { TR.id = R.tari; TR.t = RENTAK[TR.id] ? Date.now() / 1000 % RENTAK[TR.id] : 0; }
       const mahu = R.tari && R.tari === TR.id ? 1 : 0; TR.w = Math.max(0, Math.min(1, TR.w + dt * (mahu ? 2.4 : -3))); if (!TR.w) { TR.id = null; return; } TR.t += dt;
-      const w = TR.w * TR.w * (3 - 2 * TR.w), o = sasaranTari(TR.id, TR.t, jenis !== 'lelaki'), dulu = RANTAI.map((n) => tulang[n].quaternion.clone()), hd = tulang.Hips.position.clone();
+      gayakan(sasaranTari(TR.id, TR.t, jenis !== 'lelaki'), TR.w * TR.w * (3 - 2 * TR.w));
+    }
+    /** Selesaikan sasaran badan o dengan kinematik songsang dan campurkan dengan berat w. */
+    function gayakan(o, w) {
+      const dulu = RANTAI.map((n) => tulang[n].quaternion.clone()), hd = tulang.Hips.position.clone();
       const Q0 = g.getWorldQuaternion(new T.Quaternion()).multiply(qE([o.ry || 0, 0, 0])), O = g.getWorldPosition(V()), ke = (x, y, z) => V().set(x, y, z).applyQuaternion(Q0).add(O);
       const qh = Q0.clone().multiply(qE(o.hr)), tegak = (p, h) => V().set(p[0] * h.arah, p[1], p[2]); let dada = qh;
       if (o.atas) dada = tulang.Spine2.getWorldQuaternion(new T.Quaternion()).multiply(ikat.Spine2.clone().invert()); else {
@@ -228,7 +235,8 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       if (w < 0.999) { RANTAI.forEach((n, i) => { const b = tulang[n]; b.quaternion.copy(a.copy(b.quaternion).slerp(dulu[i], 1 - w)); }); tulang.Hips.position.lerp(hd, 1 - w); g.updateWorldMatrix(false, true); }
     }
     /** Capaian ke titik sebenar dalam dunia (menekan skrin, mengambil buku), di atas apa-apa gerakan lain.
-     *  R.capai = { w, condong, pandang: Vector3, Right|Left: { w, p, f, t, j, telunjuk } }: pergelangan p, arah jari f, arah tapak t, genggaman j (0..1). */
+     *  R.capai = { w, condong, pandang: Vector3, Right|Left: { w, p, f, t, j, telunjuk } }: pergelangan p, arah jari f, arah tapak t, genggaman j (0..1);
+     *  lurus: 0 = siku berlipat di hadapan dada, 1 = sampai ke p. */
     let sedangCapai = false;
     function capai() {
       const K = R.capai; if (!K || K.w < 0.002) { if (sedangCapai) { sedangCapai = false; genggam.Left = genggam.Right = -9; } return; } sedangCapai = true; g.updateWorldMatrix(true, true);
@@ -236,7 +244,8 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       if (K.pandang) { const q = new T.Quaternion().setFromUnitVectors(V().set(0, 0, 1).applyQuaternion(Qb), K.pandang.clone().sub(di('Head')).normalize()); putar(tulang.Neck, new T.Quaternion().slerp(q, 0.3 * K.w)); putar(tulang.Head, new T.Quaternion().slerp(q, 0.4 * K.w)); }
       for (const h of tangan) {
         const n = h.s, m = K[n], w = m ? K.w * m.w : 0; if (w < 0.002) continue; const T3 = ['Arm', 'ForeArm', 'Hand'].map((x) => tulang[n + x]), dulu = T3.map((b) => b.quaternion.clone()), [A, B, C] = T3, [l1, l2] = panjang[n];
-        duaTulang(A, B, C, di(n + 'Arm'), m.p.clone(), l1, l2, V().set(0.55 * h.arah, -1, -0.15).applyQuaternion(Qb));
+        const bahu = di(n + 'Arm'), lipat = V().set(0.05 * h.arah, -0.1, 0.25).applyQuaternion(Qb).add(bahu), sasar = lipat.lerp(m.p, m.lurus ?? 1), jr = sasar.clone().sub(bahu), mak = (l1 + l2) * 0.965; if (jr.length() > mak) sasar.copy(bahu).addScaledVector(jr.normalize(), mak);      // sendi siku tidak pernah lurus sepenuhnya
+        duaTulang(A, B, C, bahu, sasar, l1, l2, V().set(0.55 * h.arah, -1, -0.15).applyQuaternion(Qb));
         const paksi = di(n + 'Hand').sub(di(n + 'ForeArm')).normalize(), nn = V().copy(h.tapak).applyQuaternion(C.getWorldQuaternion(new T.Quaternion())), mm = m.t.clone(); nn.addScaledVector(paksi, -nn.dot(paksi)).normalize(); mm.addScaledVector(paksi, -mm.dot(paksi)).normalize(); putar(B, new T.Quaternion().setFromAxisAngle(paksi, Math.atan2(V().crossVectors(nn, mm).dot(paksi), nn.dot(mm)) * 0.6));
         C.quaternion.copy(B.getWorldQuaternion(new T.Quaternion()).invert().multiply(asasTangan(m.f, m.t)).multiply(h.songsang)); T3.forEach((b, i) => { b.quaternion.copy(dulu[i].slerp(b.quaternion, w)); }); A.updateWorldMatrix(false, true);
         kepal(n, genggam[n] + (m.j - genggam[n]) * w); if (m.telunjuk) for (const q of jari) if (q.s === n && /Index/.test(q.b.name)) q.b.quaternion.slerp(q.a, w);
@@ -278,7 +287,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
       pilihPose(dt, mahu === 'diam' && !R.tari && !TR.w && klip.diam.w / jum > 0.85);
       tanganBerpose(Math.min(1, ((klip.lari?.w || 0) * 1.02 + klip.jalan.w * 0.9) / jum + (klip.duduk?.w || 0) / jum * 0.22 + (klip.lompat?.w || 0) / jum * 0.3));
-      menari(dt); capai();
+      joging(dt, laju, (klip.lari?.w || 0) / jum); menari(dt); capai();
     }
     const letak = (x, z, ry) => { R.x = x; R.z = z; R.ry = ry; }; kemas(0, 0);
     /** Warna kulit: tekstur asal didarab dengan nisbah warna pilihan (KULIT[1] ialah warna asal). */

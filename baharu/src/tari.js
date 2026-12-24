@@ -140,3 +140,20 @@ export function sasaranTari(id, t, perempuan) {
   if (perempuan) for (const k of ['L', 'R']) if (o[k] && o[k].p[1] > 0.22) o[k] = { ...o[k], p: [o[k].p[0] * (1 + 0.15 * had((o[k].p[1] - 0.22) * 3)), 0.22, o[k].p[2]] };
   return o;
 }
+
+/** Joging: fasa 0..1 (0 = kaki kiri mendarat), laju m/s. Kaki mendarat hampir di bawah badan, tumit terangkat di belakang,
+ *  siku berlipat kira-kira 90 darjah dan lengan berayun bertentangan dengan kaki sebelah yang sama. */
+export const TEMPOH_JOGING = (laju) => 0.72 - 0.035 * max(0, min(3, laju - 2.2));
+export function sasaranJoging(fasa, laju, perempuan) {
+  const a = had((laju - 2) / 3), PIJAK = 0.38, L = min(0.74, laju * PIJAK * TEMPOH_JOGING(laju)), zf = L * 0.4, zb = L * 0.6, angkat = 0.2 + 0.12 * a, gelek = 2 * PI * fasa;
+  const kaki = (f) => {
+    f = ((f % 1) + 1) % 1; if (f < PIJAK) { const u = f / PIJAK, t = had((u - 0.45) / 0.55); return [-0.025, 0, zf - L * u, 0.05, campur(-0.16, 0, had(u / 0.18)) + 0.95 * t * t]; }
+    const u = (f - PIJAK) / (1 - PIJAK), z = -zb + (L + 0.07) * halus(had(u / 0.86)) - 0.07 * halus(had((u - 0.86) / 0.14)), y = angkat * sin(PI * Math.pow(u, 0.6)) + 0.015 * sin(PI * u);
+    return [-0.02, y, z, 0.05, u < 0.3 ? campur(0.95, 1.2, halus(u / 0.3)) : campur(1.2, -0.16, halus((u - 0.3) / 0.6))];
+  };
+  const kiri = cos(gelek + 0.25), lengan = (d) => {        // d: +1 lengan ke hadapan
+    const t = -0.2 + (0.42 + 0.14 * a) * d, b = 1.5 + 0.22 * d, U = 0.53, F = 0.47, luar = perempuan ? 0.2 : 0.12;
+    return { p: [luar - 0.13 * had(d * 0.5 + 0.5), -U * cos(t) - F * cos(t + b), U * sin(t) + F * sin(t + b)], s: [0.3, -cos(t), sin(t)], f: [-0.22, -cos(t + b), sin(t + b)], t: [-1, -0.1, -0.1], j: 0.62 };
+  };
+  return { ...TEGAK, h: [0, -0.05 - 0.026 * cos(4 * PI * (fasa - 0.19)), 0], hr: [-0.1 * kiri, 0.05, 0.03 * sin(gelek)], d: [0.17 * kiri, 0.13 + 0.05 * a, -0.02 * sin(gelek)], k: [0, -0.07 - 0.03 * a, 0], kL: kaki(fasa), kR: kaki(fasa + 0.5), L: lengan(-kiri), R: lengan(kiri) };
+}
