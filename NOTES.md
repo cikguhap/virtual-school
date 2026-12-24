@@ -1,5 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.2.2 (cara berjalan)
+- `avatar.js`: `LAJU_JALAN` 2.5, `LAJU_LARI` 4.4, `HAD_JALAN` 3.1 m/s dikongsi oleh lobi dan semua bilik. Langkah dipanjangkan semasa berjalan laju (`langkahLuas`); lari hanya apabila dipilih.
+- Versi ringan avatar tidak lagi mencantum lapisan kain atau sempadan tekstur (punca muka dan baju pecah).
+
 ## Virtual School 3.2.1 (postur duduk dan pakaian)
 - `avatar.js`: duduk tegak (`R.capai.tegak`, `tunduk`), badan dinaikkan ke permukaan kerusi 0.42 m, kain di atas kerusi diratakan dalam pelorek (`sediaDuduk`).
 - Pakaian baharu `p-martha` (blaus berkolar dan berbutang, skaf leher, skirt melepasi lutut). Tekstur lengan enam pakaian dibaiki (ketiak).

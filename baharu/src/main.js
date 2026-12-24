@@ -12,7 +12,7 @@ import { suasana } from './suasana.js';
 import { TARI, LUCU } from './tari.js';
 import { buatRakan } from './rakan.js';
 import { sediaPasang } from '../../src/pasang.js';
-import { avatarModular } from './avatar.js';
+import { avatarModular, LAJU_JALAN, LAJU_LARI, HAD_JALAN } from './avatar.js';
 import { wataktersimpan, pemilihWatak, kongsiWatak } from './watak.js';
 import { buatKawalan } from '../../src/kawalan.js';
 import { buatUI } from '../../src/ui.js';
@@ -20,7 +20,7 @@ import { bunyi, NAMA_MOD, IKON_MOD } from '../../src/bunyi.js';
 import { muzik } from '../../src/muzik.js';
 import { semakSesi, logKeluar } from '../../src/auth.js';
 
-const JALAN = 1.65, LARI = 3.4, PICU = 1.0, LEPAS = 1.6, BADAN = 0.27;
+const JALAN = LAJU_JALAN, LARI = LAJU_LARI, PICU = 1.0, LEPAS = 1.6, BADAN = 0.27;
 const TELEFON = matchMedia('(pointer: coarse)').matches, TENANG = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (i) => document.getElementById(i), sudutKecil = (a) => Math.atan2(Math.sin(a), Math.cos(a)), lembut = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k));
 const baca = (s, k) => { try { return JSON.parse(s.getItem(k)); } catch { return null; } }, tulis = (s, k, v) => { try { s.setItem(k, JSON.stringify(v)); } catch { /* storan disekat */ } };
@@ -123,7 +123,7 @@ export async function mula(sesi, kemajuan = () => {}) {
     const k = [...dunia.kerusi].sort((a, b) => Math.hypot(a.x - av.R.x, a.z - av.R.z) - Math.hypot(b.x - av.R.x, b.z - av.R.z))[0];
     setMod('alih'); kawalan.set_semula(); tukarMata(false, false); laju = 0;
     const jauh = Math.hypot(k.keluar.x - av.R.x, k.keluar.z - av.R.z), arah = Math.atan2(k.keluar.x - av.R.x, k.keluar.z - av.R.z);
-    if (jauh > 0.35) { av.R.ry += sudutKecil(arah - av.R.ry); await alih({ ...k.keluar, ry: arah, jalan: jauh > 5 ? LARI : JALAN }, jauh / (jauh > 5 ? LARI : JALAN) * 1000); }
+    if (jauh > 0.35) { av.R.ry += sudutKecil(arah - av.R.ry); await alih({ ...k.keluar, ry: arah, jalan: JALAN }, jauh / JALAN * 1000); }
     await alih({ ...k.keluar, ry: k.ry }, 420);
     kerusi = k; av.R.aksi = 'duduk'; K.tuju = k.ry + 0.55; await alih({ x: k.x, z: k.z, ry: k.ry }, 750);
     setMod('duduk'); tekan('a-duduk', true); el('a-duduk').textContent = 'Bangun';
@@ -252,7 +252,7 @@ export async function mula(sesi, kemajuan = () => {}) {
         if (dekat && j < PICU && dekat !== gerbangLepas && !av.R.aksi) bukaGerbang(dekat); bunyi.dengung(1 - (j - PICU) / 3);
       }
     } else laju = lembut(laju, 0, 11, dt);
-    if (laju && av.R.aksi !== 'lompat') { const l0 = langkah; langkah += laju * dt / (laju > 2.3 ? 1.6 : 1.15); if (Math.floor(langkah * 2) !== Math.floor(l0 * 2)) bunyi.langkah('jubin'); }
+    if (laju && av.R.aksi !== 'lompat') { const l0 = langkah; langkah += laju * dt / (laju > HAD_JALAN ? 1.6 : 1.4); if (Math.floor(langkah * 2) !== Math.floor(l0 * 2)) bunyi.langkah('jubin'); }
     av.R.tenang = mod === 'watak'; av.kemas(dt, t, { laju, belok }); dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera); rakan.kemas(dt, t);
     const jm = Math.hypot(r.x - dunia.meja.x, r.z - dunia.meja.z); if (jm < 2.1 && !dekatMeja) { dekatMeja = true; bunyi.peta(); } else if (jm > 3) dekatMeja = false;
   }

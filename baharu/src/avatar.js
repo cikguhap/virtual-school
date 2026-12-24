@@ -3,6 +3,8 @@ import { sasaranTari, sasaranJoging, TEMPOH_JOGING, RENTAK } from './tari.js';
 import * as T from 'three';
 import { aset, rawak } from './alat.js';
 
+/** Kelajuan (m/s): berjalan pantas, berlari, dan had kelajuan sebelum gerakan bertukar kepada lari. */
+export const LAJU_JALAN = 2.5, LAJU_LARI = 4.4, HAD_JALAN = 3.1;
 export const KULIT = ['#f3cfae', '#e0b089', '#c68e62', '#9a6844', '#6b4630'];
 export const KEPALA = {
   tudung: [['tudung-bawal', 'Bawal'], ['tudung-labuh', 'Labuh'], ['tudung-sarung', 'Sarung'], ['tudung-shawl', 'Shawl'], ['tudung-turban', 'Turban']],
@@ -40,13 +42,15 @@ function muatFail(id) {
   p.catch(() => failBahagian.delete(id)); failBahagian.set(id, p); return p;
 }
 const muatPeta = (n, warna = true) => { if (!petaBahagian.has(n)) petaBahagian.set(n, pemuat.loadAsync(aset(n)).then((t) => { t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (warna) t.colorSpace = T.SRGBColorSpace; return t; })); return petaBahagian.get(n); };
-// Geometri dinyahkod sekali bagi setiap bahagian dan dikongsi oleh semua avatar. Indeks ringan: bucu dalam sel 1.6 cm dicantum
+// Geometri dinyahkod sekali bagi setiap bahagian dan dikongsi oleh semua avatar. Indeks ringan: bucu dalam sel 1.4 cm (muka 0.5 cm)
+// yang sehala dan sekawasan tekstur dicantum
 // (rambut: sebahagian helaian sahaja), jadi avatar rakan yang jauh memerlukan jauh lebih sedikit segi tiga tanpa data tambahan.
-const geoAsas = new WeakMap(), SEL = 0.016;
+const geoAsas = new WeakMap(), SEL = 0.014;
 function indeksRingan(G, e, I = G.index.array) {
   const P = G.attributes.position.array;
   if (e.mat.rambut) { const o = []; for (let i = 0; i < I.length; i += 3) if (((I[i] / 24) | 0) % 5 < 2) o.push(I[i], I[i + 1], I[i + 2]); return o; }
-  const sel = new Map(), wakil = new Uint32Array(P.length / 3), o = []; for (let i = 0; i < wakil.length; i++) { const k = `${Math.round(P[i * 3] / SEL)},${Math.round(P[i * 3 + 1] / SEL)},${Math.round(P[i * 3 + 2] / SEL)}`; if (!sel.has(k)) sel.set(k, i); wakil[i] = sel.get(k); }
+  // Lapisan dalam dan luar kain, serta sempadan tekstur, tidak dicantum: percantuman itu menyebabkan muka dan baju kelihatan pecah
+  const n_ = G.attributes.normal, u_ = G.attributes.uv, sel = new Map(), wakil = new Uint32Array(P.length / 3), o = []; for (let i = 0; i < wakil.length; i++) { const S = e.nama === 'body' && P[i * 3 + 1] > 1.4 ? 0.005 : SEL, k = `${Math.round(P[i * 3] / S)},${Math.round(P[i * 3 + 1] / S)},${Math.round(P[i * 3 + 2] / S)},${n_ ? [n_.getX(i), n_.getY(i), n_.getZ(i)].map((v) => Math.round(v * 1.3)) : ''},${u_ ? [Math.floor(u_.getX(i) * 9), Math.floor(u_.getY(i) * 9)] : ''}`; if (!sel.has(k)) sel.set(k, i); wakil[i] = sel.get(k); }
   for (let i = 0; i < I.length; i += 3) { const a = wakil[I[i]], b = wakil[I[i + 1]], c = wakil[I[i + 2]]; if (a !== b && b !== c && a !== c) o.push(a, b, c); } return o;
 }
 const salinGeo = (B, morf) => { const G = new T.BufferGeometry(); for (const n in B.attributes) G.setAttribute(n, B.attributes[n]); G.setIndex(B.index); if (morf && B.morphAttributes.position) { G.morphTargetsRelative = true; G.morphAttributes.position = B.morphAttributes.position; } return G; };
@@ -270,14 +274,23 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
     const R = { jenis, x: 0, z: 0, ry: 0, y: 0, aksi: null }, M = { kelip: 1.5 + r() * 2, kt: 9, px: 0, py: 0, tx: 0, ty: 0, pt: 0, mulut: 0, fasa: r() * 9, tumpu: 0, senyum: 0 };
     const e = new T.Euler(), dq = new T.Quaternion();
     // Isyarat dari luar: kelajuan sebenar (m/s), kadar pusingan badan dan aksi 'lompat' | 'duduk' | null.
+    /** Berjalan laju: langkah dipanjangkan (paha berayun lebih luas), pinggul turun sedikit dan tapak kaki kekal rata. */
+    const paksiX = V(), arahP = V(), qB = new T.Quaternion(), qI = new T.Quaternion(), qP = new T.Quaternion(), kakiY = V();
+    function langkahLuas(laju, w) {
+      const k = T.MathUtils.clamp(laju / (klip.jalan.laju * 1.72), 1, 1.34) - 1; if (k * w < 0.01) return; g.updateWorldMatrix(true, true); g.getWorldQuaternion(qB); qI.copy(qB).invert(); paksiX.set(1, 0, 0).applyQuaternion(qB);
+      const rendah = () => Math.min(tulang.LeftFoot.getWorldPosition(kakiY).y, tulang.RightFoot.getWorldPosition(kakiY).y), y0 = rendah();
+      for (const s of ['Left', 'Right']) { const P = tulang[s + 'UpLeg'], F = tulang[s + 'Foot']; F.getWorldPosition(arahP).sub(P.getWorldPosition(kakiY)).applyQuaternion(qI); const u = Math.atan2(arahP.z, -arahP.y) * k * w;
+        for (const [b, v] of [[P, -u], [F, u * 0.75]]) { b.parent.getWorldQuaternion(qP); dq.setFromAxisAngle(paksiX, v); b.quaternion.premultiply(qP.clone().invert().multiply(dq).multiply(qP)); b.updateWorldMatrix(false, true); } }
+      tulang.Hips.position.y += y0 - rendah();
+    }
     const KADAR = { lompat: 13, duduk: 5 }; let dulu = 'diam';
     /** Satu langkah masa. laju: m/s; belok: baki sudut pusingan (radian). bercakap: 0..1. */
     function kemas(dt, t, { laju = 0, belok = 0, bercakap = 0, pandang = 0 } = {}) {
       const jalan = laju > 0.12, d = belok, L = klip.lompat;
-      const mahu = R.aksi || (R.tari ? 'diam' : laju > 2.3 ? 'lari' : jalan ? 'jalan' : 'diam'); let jum = 0;
+      const mahu = R.aksi || (R.tari ? 'diam' : laju > HAD_JALAN ? 'lari' : jalan ? 'jalan' : 'diam'); let jum = 0;
       if (mahu !== dulu) { if (mahu === 'lompat') L.masa = 5; else if (mahu === 'lari' && dulu === 'jalan') klip.lari.masa = klip.jalan.masa / klip.jalan.n * klip.lari.n; else if (mahu === 'jalan' && dulu === 'lari') klip.jalan.masa = klip.lari.masa / klip.lari.n * klip.jalan.n; dulu = mahu; }
       for (const k in klip) { const c = klip[k]; c.w = lembut(c.w, k === mahu ? 1 : 0, KADAR[mahu] || 7, dt); if (c.w < 0.004) c.w = 0; jum += c.w;
-        const m = c.masa + dt * c.fps * (c.laju ? T.MathUtils.clamp(laju / c.laju, 0.4, 1.6) : 1); c.masa = c === L ? Math.min(m, c.n - 1.001) : m % c.n; }
+        const m = c.masa + dt * c.fps * (c.laju ? T.MathUtils.clamp(laju / c.laju, 0.4, 1.72) : 1); c.masa = c === L ? Math.min(m, c.n - 1.001) : m % c.n; }
       if (R.aksi === 'lompat' && L.masa > L.n - 9) R.aksi = null;
       let kira = 0; pinggul.set(0, 0, 0);
       for (const k in klip) { const c = klip[k]; if (!c.w) continue; const f = Math.floor(c.masa), n = c.masa - f, w = c.w / jum; kira += w; const f2 = (f + 1) % c.n;
@@ -297,7 +310,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       if (gigi) gigi.color.setRGB(0.27, 0.11, 0.09).lerp(PUTIH, T.MathUtils.smoothstep(X[2], 0.03, 0.2));   // gigi terlindung bayang bibir apabila mulut tertutup
       for (const q of muka) if (q.length === 2) { q[0] = M.px; q[1] = -M.py; } else for (let i = 0; i < 10; i++) q[i] = X[i];
       const wd = (klip.duduk?.w || 0) / jum; g.position.set(R.x, R.y + wd * (jenis === 'lelaki' ? 0.03 : 0.06), R.z); g.rotation.y = R.ry; if (g.userData.tempat) g.userData.tempat.value = wd > 0.02 ? TEMPAT * wd : -9;
-      kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
+      langkahLuas(laju, klip.jalan.w / jum); kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
       pilihPose(dt, mahu === 'diam' && !R.tari && !TR.w && klip.diam.w / jum > 0.85);
       tanganBerpose(Math.min(1, ((klip.lari?.w || 0) * 1.02 + klip.jalan.w * 0.9) / jum + (klip.duduk?.w || 0) / jum * 0.22 + (klip.lompat?.w || 0) / jum * 0.3));
       joging(dt, laju, (klip.lari?.w || 0) / jum); menari(dt); capai();

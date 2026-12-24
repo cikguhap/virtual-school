@@ -4,7 +4,7 @@ import * as T from 'three';
 import { sahTari } from './tari.js';
 import { avatarModular, KULIT, KEPALA, PAKAIAN } from './avatar.js';
 
-const MAKS = 12, LARI = 3.4, SAH = { lelaki: 'L', tudung: 'P', rambut: 'P' };
+const MAKS = 12, LARI = 4.4, SAH = { lelaki: 'L', tudung: 'P', rambut: 'P' };
 const nombor = (v, d = 0) => (Number.isFinite(+v) ? +v : d), kecil = (a) => Math.atan2(Math.sin(a), Math.cos(a)), lembut = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k));
 
 /** Watak sebagai rentetan pendek "jenis|kepala|baju|nomborKulit"; hanya bahagian yang dikenali diterima. */
