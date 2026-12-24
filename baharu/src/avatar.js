@@ -17,6 +17,7 @@ export const PAKAIAN = {
 // Uniform sementara: bentuk pakaian sedia ada dengan kain dan warna sendiri (tukar di sini apabila uniform sebenar diterima).
 const KAIN = (w) => ({ w, r: 0.85, peta: 'tudung-kain.webp', ulang: [5, 5] }), KURUNG = (baju, kain) => ({ asas: 'kurung-klasik', mat: { baju: KAIN(baju), kain: KAIN(kain), lengan: KAIN(baju), kasut: { w: '#fff', r: 0.42, peta: 'kasut-hitam.webp' } } });
 const SERAGAM = {
+  'p-blaus-hijau': { asas: 'p-blaus', mat: { baju: { peta: 'p-blaus-hijau.webp' } } },
   'seragam-l-murid': { asas: 'l-formal', buang: ['tali'], mat: { baju: { w: '#dedfe2', peta: 'seragam-murid.webp' } } },
   'seragam-l-pengawas': { asas: 'seragam-l-kemas', mat: { baju: { peta: 'seragam-pengawas.webp' }, tali: { w: '#6b1222' } } },
   'seragam-p-murid': KURUNG('#dcdde0', '#4fa3b5'),
@@ -252,7 +253,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       const nafas = Math.sin(t * 1.45 + M.fasa), angguk = bercakap ? 0.022 * Math.sin(t * 2.7 + M.fasa) + 0.018 * Math.sin(t * 4.3) : 0;
       tulang.Neck.quaternion.multiply(dq.setFromEuler(e.set(M.hy * 0.35 + angguk * 0.5, M.hx * 0.4, 0))); tulang.Head.quaternion.multiply(dq.setFromEuler(e.set(M.hy * 0.65 + angguk, M.hx * 0.6, M.hx * 0.08 + 0.012 * Math.sin(t * 0.5 + M.fasa)))); tulang.Spine2.quaternion.multiply(dq.setFromEuler(e.set(-0.009 * nafas, 0, 0)));
       // Kerdipan: tutup pantas, buka lebih perlahan, kadangkala berganda
-      if ((M.kelip -= dt) < 0) { M.kt = 0; M.kelip = r() < 0.15 ? 0.32 : 2 + r() * 3.6; } M.kt += dt; const kl = M.kt < 0.07 ? M.kt / 0.07 : M.kt < 0.1 ? 1 : Math.max(0, 1 - (M.kt - 0.1) / 0.15), kelip = Math.min(1, kl + Math.max(0, M.py) * 0.16);
+      if ((M.kelip -= dt) < 0) { M.kt = 0; M.kelip = r() < 0.15 ? 0.32 : 2 + r() * 3.6; } M.kt += dt; const kl = M.kt < 0.07 ? M.kt / 0.07 : M.kt < 0.1 ? 1 : Math.max(0, 1 - (M.kt - 0.1) / 0.15), kelip = Math.min(1, Math.max(kl, R.kuyu || 0) + Math.max(0, M.py) * 0.16);          // kuyu: kelopak sedikit turun supaya mata lebih kecil
       // Pertuturan: suku kata bertindih dengan jeda frasa
       M.cakap = lembut(M.cakap || 0, bercakap, 6, dt); const u = t * 1 + M.fasa, frasa = T.MathUtils.smoothstep(Math.sin(u * 0.9) + 0.5 * Math.sin(u * 2.1), -0.75, -0.2), s1 = Math.max(0, Math.sin(u * 14.5 + 2.1 * Math.sin(u * 3.1))), s2 = 0.5 + 0.5 * Math.sin(u * 5.3 + 1.7 * Math.sin(u * 2.3)), v = M.cakap * frasa;
       const senyum = 0.02 + 0.07 * T.MathUtils.smoothstep(Math.sin(t * 0.31 + M.fasa), 0.35, 0.9) + 0.05 * M.cakap, X = [kelip, kelip, v * s1 * (0.12 + 0.24 * s2) - 0.1 * (1 - v * s1), senyum * (1 - 0.5 * v * s1), v * (1 - s2) * 0.3 * s1, v * Math.max(0, 0.5 - s2) * 0.4, v * s2 * 0.12, 0.1 * Math.max(0, Math.sin(t * 0.47 + M.fasa)), v * 0.3 * Math.max(0, Math.sin(u * 1.3)) + 0.05, 0.04 + senyum * 0.35];

@@ -1,5 +1,10 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.2.0 (sokongan Bilik PBS baharu)
+
+- `badanRobot` dieksport daripada `baharu/src/ehap.js`; `rakan.js` menerima `bilaReaksi` dan memulangkan `reaksi(jenis, kepada)`.
+- Aset watak baharu: `rambut-bob-lembut` (bob paras dagu) dan `p-blaus-hijau`, digunakan oleh Teacher Martha; belum ada dalam pemilih watak. `R.kuyu` (0 hingga 1) menurunkan kelopak mata sedikit.
+
 ## Virtual School 3.1.2 (gerakan bilik; modul berversi)
 
 - `importmap` dalam `index.html` menambah `?v=` pada setiap modul `baharu/src/`. Naikkan nombor versi itu setiap kali modul berubah, di sini dan dalam `bilik-erph/baharu/index.html`.

@@ -7,7 +7,7 @@ import { LAZIM, jawab, jawabId, salamPertama } from './ehap-jawab.js';
 const el = (i) => document.getElementById(i), lembut = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k)), kecil = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const RONDA = 2.15, HAD = 1.15;     // jejari laluan di sekeliling meja dan had sudut di sebelah selatan
 
-function badanRobot(tema) {
+export function badanRobot(tema) {
   const g = new T.Group(), kulit = new T.MeshPhysicalMaterial({ color: tema.badan, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.15 }), hitam = new T.MeshPhysicalMaterial({ color: '#0a0e13', roughness: 0.12, clearcoat: 1 }), sendi = bahan({ color: '#3a4149', roughness: 0.4, metalness: 0.6 }), sinar = cahaya(tema.aksen, 1.7);
   const badan = new T.Group(); g.add(badan);
   badan.add(jejaring(new T.LatheGeometry([[0, 0], [0.05, 0.005], [0.12, 0.06], [0.175, 0.17], [0.19, 0.28], [0.165, 0.39], [0.1, 0.455], [0, 0.47]].map((p) => new T.Vector2(...p)), 48), kulit));
