@@ -1,4 +1,4 @@
-// Virtual School baharu, Fasa A: Pavilion Semporna, avatar guru, enam gerbang, dua paparan kamera.
+// Virtual School baharu: lima gaya lobi, avatar mengikut peranan, enam gerbang, meja peta, e-HAP dan dua paparan kamera.
 // Log masuk, bunyi, muzik, joystick dan panel dikongsi dengan lobi asal (../../src).
 import * as T from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -6,7 +6,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { semporna } from './semporna.js';
+import { GAYA, gayaTersimpan, simpanGaya, pilihGaya } from './gaya.js';
+import { buatEhap } from './ehap.js';
+import { suasana } from './suasana.js';
 import { avatarModular } from './avatar.js';
 import { wataktersimpan, pemilihWatak } from './watak.js';
 import { buatKawalan } from '../../src/kawalan.js';
@@ -22,11 +24,16 @@ const baca = (s, k) => { try { return JSON.parse(s.getItem(k)); } catch { return
 
 export async function mula(sesi, kemajuan = () => {}) {
   const { semua: bilik, profil } = sesi;
+  try { sessionStorage.setItem('virtual-school-baharu', '1'); } catch { /* storan disekat */ }
   try { localStorage.removeItem('sekolah-maya-pilih'); } catch { /* storan disekat */ }
 
   // ---------- Pelukis dan tahap kualiti automatik (3 tertinggi, 0 paling ringan) ----------
   const ingatTahap = baca(localStorage, 'virtual-school-tahap');
   let tahap = ingatTahap && Date.now() - ingatTahap.m < 7 * 864e5 ? T.MathUtils.clamp(ingatTahap.t | 0, 0, 3) : TELEFON ? 2 : 3;
+  // Gaya lobi: ditanya sekali sahaja, kemudian boleh ditukar dengan butang Gaya
+  const perlahan = () => tahap < 2 || (navigator.deviceMemory || 8) <= 3;
+  let gaya = gayaTersimpan(); if (!gaya) { gaya = await pilihGaya({ ringan: perlahan() }); simpanGaya(gaya.id); }
+  document.body.dataset.gaya = gaya.id;
   const R = new T.WebGLRenderer({ antialias: tahap < 2 || TELEFON, powerPreference: 'high-performance' });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping;
   const kanvas = R.domElement; document.body.prepend(kanvas);
@@ -39,12 +46,12 @@ export async function mula(sesi, kemajuan = () => {}) {
 
   // ---------- Dunia dan avatar ----------
   const kunciWatak = `virtual-school-watak:${profil.id || 'tetamu'}`;
-  let { pilihan, baharu } = wataktersimpan(kunciWatak, profil);
+  let { pilihan, baharu } = wataktersimpan(kunciWatak, profil.peranan);
   let siapKira = 0; const siap1 = (p, teks) => p.then((v) => { kemajuan(0.1 + ++siapKira * 0.27, teks); return v; });
   const orang = new T.Group(); s.add(orang); const badan = {};
   const muatBadan = (k) => (badan[k] ??= avatarModular(k));
   async function sediaAvatar(p) { const a = await muatBadan(p.k); if (await a.pakai([p.kepala, p.baju]) === false) return null; a.kulit(p.kulit); return a; }
-  const [dunia, awal] = await Promise.all([siap1(semporna(s, bilik), 'Menyediakan avatar…'), siap1(sediaAvatar(pilihan), 'Membina pavilion…')]);
+  const [dunia, awal] = await Promise.all([siap1(gaya.muat().then((bina) => bina(s, bilik)), 'Menyediakan avatar…'), siap1(sediaAvatar(pilihan), `Membina ${gaya.nama}…`)]);
   let av = awal; orang.add(av.objek);
   silau.strength = dunia.bloom[0]; silau.radius = dunia.bloom[1]; silau.threshold = dunia.bloom[2]; bingkaiGelap.uniforms.k.value = dunia.cat; R.toneMappingExposure = dunia.dedahan;
   // Cahaya muka: mengikut avatar dari arah kamera
@@ -52,7 +59,9 @@ export async function mula(sesi, kemajuan = () => {}) {
   const bayang = new T.Mesh(new T.CircleGeometry(0.42, 32), new T.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;void main(){gl_FragColor=vec4(0.,0.,0.,.5*(1.-smoothstep(.1,.5,length(u))));}' }));
   bayang.rotation.x = -Math.PI / 2; bayang.renderOrder = 3; s.add(bayang);
   // Cermin laut: avatar tidak pernah kelihatan di dalamnya dan ia dikemas kini selang satu bingkai
-  { const asal = dunia.laut.onBeforeRender; let n = 0; dunia.laut.onBeforeRender = function (...a) { if (n++ % 2 && n > 4) return; const v = orang.visible; orang.visible = false; asal.apply(this, a); orang.visible = v; }; }
+  if (dunia.laut) { const asal = dunia.laut.onBeforeRender; let n = 0; dunia.laut.onBeforeRender = function (...a) { if (n++ % 2 && n > 4) return; const v = orang.visible; orang.visible = false; asal.apply(this, a); orang.visible = v; }; }
+  const ehap = buatEhap(s, { tema: dunia.ehap, pusat: dunia.meja, profil, versi: document.querySelector('meta[name="versi"]')?.content, tenang: TENANG, bilaBuka() { laju = 0; kawalan.set_semula(); setMod('ehap'); }, bilaTutup() { if (mod === 'ehap') setMod('jalan'); } });
+  dunia.halangan.push(ehap.halangan);
   const gerak = []; s.traverse((o) => o.userData.gerak && gerak.push([o, o.userData.gerak]));
 
   function saiz() {
@@ -61,15 +70,15 @@ export async function mula(sesi, kemajuan = () => {}) {
     kamera.aspect = innerWidth / innerHeight; kamera.updateProjectionMatrix();
   }
   function gunaTahap() {
-    dunia.pantulan.visible = tahap > 2; dunia.laut.visible = tahap > 1; dunia.lautRingan.visible = tahap < 2;
-    dunia.lampuKecil.forEach((l) => { l.visible = tahap > 0; }); const m = dunia.matahari.shadow, z = tahap > 1 ? 2048 : 1024;
+    dunia.pantulan.visible = tahap > 2; if (dunia.laut) { dunia.laut.visible = tahap > 1; dunia.lautRingan.visible = tahap < 2; }
+    dunia.lampuKecil.forEach((l, i) => { l.visible = tahap > 2 || (tahap > 0 && i < 4); }); const m = dunia.matahari.shadow, z = tahap > 1 ? 2048 : 1024;
     if (m.mapSize.x !== z) { m.mapSize.set(z, z); m.map?.dispose(); m.map = null; }
     R.shadowMap.autoUpdate = tahap > 0; R.shadowMap.needsUpdate = true; saiz();
   }
   addEventListener('resize', saiz); gunaTahap();
 
   // ---------- Keadaan pemain ----------
-  let mod = 'jalan', laju = 0, belok = 0, kerusi = null, gerbang = null, gerbangLepas = null, larian = false, shift = false, langkah = 0;
+  let mod = 'jalan', laju = 0, belok = 0, kerusi = null, gerbang = null, gerbangLepas = null, larian = false, shift = false, langkah = 0, dekatMeja = false;
   const setMod = (m) => { mod = m; document.body.dataset.mod = m; };
   const dariId = new URLSearchParams(location.search).get('dari'), asal = dunia.pintu.find((p) => p.bilik.id === dariId), simpan = baca(sessionStorage, 'virtual-school-kedudukan');
   if (asal) av.letak(asal.x * 0.62, 1 + (asal.z - 1) * 0.62, Math.PI - asal.a); else if (simpan) { const g = dunia.pintu.find((p) => Math.hypot(simpan.x - p.x, simpan.z - p.z) < LEPAS); if (g) av.letak(g.x * 0.62, 1 + (g.z - 1) * 0.62, Math.PI - g.a); else av.letak(simpan.x, simpan.z, simpan.ry); } else av.letak(dunia.mula.x, dunia.mula.z, dunia.mula.ry);
@@ -119,11 +128,20 @@ export async function mula(sesi, kemajuan = () => {}) {
       tutup ? [] : b.pilihan?.length ? b.pilihan.filter((p) => url(p.url)).map((p) => ({ nama: p.nama, buat: () => masuk(p.url) })) : url(b.url) ? [{ nama: 'Masuk', buat: () => masuk(b.url) }] : []);
   }
   async function masuk(url) {
-    if (mod !== 'panel') return; batalPanel = null; ui.tutup(); setMod('pindah'); bunyi.masuk(); muzik.pudar();
+    if (mod !== 'panel') return; batalPanel = null; ui.tutup(); setMod('pindah'); bunyi.masuk(); muzik.pudar(); bunyiSuasana.pudar();
     const g = gerbang; el('silau').style.setProperty('--sinar', g.bilik.warna); av.R.ry += sudutKecil(Math.PI - g.a - av.R.ry);
     alih({ x: g.x + Math.sin(g.a) * 0.5, z: g.z - Math.cos(g.a) * 0.5, ry: Math.PI - g.a, jalan: JALAN }, 1000); await tunggu(250); el('silau').classList.add('ya'); await tunggu(TENANG ? 100 : 850); location.assign(url);
   }
   addEventListener('pageshow', (e) => { if (!e.persisted) return; el('silau').classList.remove('ya'); ui.tutup(); animasi = null; gerbang = null; const g = gerbangLepas; if (g) av.letak(g.x * 0.62, 1 + (g.z - 1) * 0.62, Math.PI - g.a); setMod('jalan'); });
+
+  // ---------- Gaya lobi ----------
+  const bunyiSuasana = suasana(gaya.id);
+  el('butang-gaya').addEventListener('click', async (e) => {
+    e.currentTarget.blur(); if (mod !== 'jalan') return; bunyi.klik(); laju = 0; kawalan.set_semula(); setMod('gaya');
+    const g = await pilihGaya({ semasa: gaya, ringan: perlahan() }); if (!g || g.id === gaya.id) { setMod('jalan'); return; }
+    // Muat semula halaman supaya memori grafik gaya lama dilepaskan sepenuhnya; log masuk dan kedudukan kekal
+    simpanGaya(g.id); setMod('pindah'); el('pemuatan').hidden = false; el('status-muat').textContent = `Menukar kepada ${g.nama}…`; el('bar-muat').style.width = '4%'; requestAnimationFrame(() => el('pemuatan').classList.remove('siap')); await tunggu(TENANG ? 50 : 500); location.replace(location.pathname);
+  });
 
   // ---------- Pemilih watak ----------
   const pemilih = pemilihWatak({
@@ -142,6 +160,10 @@ export async function mula(sesi, kemajuan = () => {}) {
   let bantuT = 0; function mulaBantuan() { const b = el('bantuan'); if (baca(localStorage, 'virtual-school-bantuan')) { b.hidden = true; return; } b.textContent = TELEFON ? 'Gerakkan joystick untuk berjalan dan seret skrin untuk melihat. Berjalan ke dalam gerbang untuk masuk bilik.' : 'W A S D untuk berjalan, Shift lari, Space lompat, C duduk, V tukar paparan. Seret untuk melihat.'; clearTimeout(bantuT); bantuT = setTimeout(() => { b.classList.add('pudar'); tulis(localStorage, 'virtual-school-bantuan', 1); }, 9000); }
 
   // ---------- Seret, cubit dan roda ----------
+  const pemancar = new T.Raycaster(), ketik = { x: 0, y: 0, t: 0 }; pemancar.layers.enableAll();
+  function tekanDunia(x, y) { if (mod !== 'jalan' && mod !== 'duduk') return; pemancar.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), kamera); if (mod === 'jalan' && pemancar.intersectObject(ehap.kena, false).length) ehap.buka(); }
+  kanvas.addEventListener('pointerdown', (e) => { Object.assign(ketik, { x: e.clientX, y: e.clientY, t: performance.now() }); });
+  kanvas.addEventListener('pointerup', (e) => { if (jari.size === 1 && performance.now() - ketik.t < 450 && Math.hypot(e.clientX - ketik.x, e.clientY - ketik.y) < 10) tekanDunia(e.clientX, e.clientY); });
   const jari = new Map(); let cubit = 0;
   kanvas.addEventListener('pointerdown', (e) => { jari.set(e.pointerId, [e.clientX, e.clientY]); cubit = 0; try { kanvas.setPointerCapture(e.pointerId); } catch { /* penunjuk sudah tamat */ } });
   const lepas = (e) => { jari.delete(e.pointerId); cubit = 0; }; kanvas.addEventListener('pointerup', lepas); kanvas.addEventListener('pointercancel', lepas);
@@ -169,7 +191,7 @@ export async function mula(sesi, kemajuan = () => {}) {
     kamera.position.lerpVectors(pos, mata, K.k); lihat.set(mata.x - ax * 4, mata.y - ay * 4, mata.z - az * 4).lerp(tuju, 1 - K.k); kamera.lookAt(lihat);
     const f = T.MathUtils.lerp(wk ? 44 : tegak ? 62 : 48, tegak ? 74 : 62, K.k); if (Math.abs(f - kamera.fov) > 0.02) { kamera.fov = f; kamera.updateProjectionMatrix(); }
     av.objek.visible = K.k < 0.6 && kamera.position.distanceTo(tuju) > 0.55; bayang.visible = tahap === 0 && av.objek.visible;
-    isi.intensity = lembut(isi.intensity, dunia.isi[1] * (wk || mod === 'duduk' ? 1.9 : 1), 4, dt);
+    isi.intensity = lembut(isi.intensity, dunia.isi[1] * (wk || mod === 'duduk' ? dunia.isi[2] || 1.1 : 1), 4, dt);
     isi.position.set(av.R.x + Math.sin(K.yaw + 0.35) * 5.6, 3, av.R.z + Math.cos(K.yaw + 0.35) * 5.6); isi.target.position.set(av.R.x, 1.1, av.R.z); bayang.position.set(av.R.x, 0.02, av.R.z);
   }
 
@@ -201,7 +223,8 @@ export async function mula(sesi, kemajuan = () => {}) {
       }
     } else laju = lembut(laju, 0, 11, dt);
     if (laju && av.R.aksi !== 'lompat') { const l0 = langkah; langkah += laju * dt / (laju > 2.3 ? 1.6 : 1.15); if (Math.floor(langkah * 2) !== Math.floor(l0 * 2)) bunyi.langkah('jubin'); }
-    av.kemas(dt, t, { laju, belok }); 
+    av.kemas(dt, t, { laju, belok }); dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera);
+    const jm = Math.hypot(r.x - dunia.meja.x, r.z - dunia.meja.z); if (jm < 2.1 && !dekatMeja) { dekatMeja = true; bunyi.peta(); } else if (jm > 3) dekatMeja = false;
   }
 
   const siapKompil = async () => { kemajuan(0.8, 'Menyediakan cahaya…'); kemas(0.016, 0); kemasKamera(0.016, true); try { await R.compileAsync(s, kamera); } catch { /* dikompil semasa dilukis */ } };
@@ -213,7 +236,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   function ukur(dt) {
     if (document.hidden || dt > 3) return; if (rehat > 0) { rehat -= dt; return; }
     jumlah += dt; kira++; if (kira < 45 && jumlah < 2.5) return; const p = jumlah / kira; kira = jumlah = 0;
-    if (p > 0.0335 && tahap > 0) { tahap--; tulis(localStorage, 'virtual-school-tahap', { t: tahap, m: Date.now() }); gunaTahap(); rehat = 1.5; }
+    if (p > 0.0335 && tahap > 0) { tahap--; tulis(localStorage, 'virtual-school-tahap', { t: tahap, m: Date.now() }); gunaTahap(); rehat = 1.5; if (tahap === 1 && gaya.id !== 'atrium') maklum('Lobi terasa perlahan? Tekan Gaya dan cuba Atrium Cahaya Siang.'); }
   }
   const jam = new T.Clock();
   if (!window.__UJI) R.setAnimationLoop(() => { const d = jam.getDelta(), dt = Math.min(d, 0.05); kemas(dt, jam.elapsedTime); kemasKamera(dt); lukis(dt, jam.elapsedTime); ukur(d); });
@@ -223,7 +246,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   // Cangkuk ujian (tiada data peribadi)
   let masaUji = 0;
   window.__vs = {
-    keadaan: () => ({ mod, laju: +laju.toFixed(2), x: +av.R.x.toFixed(2), z: +av.R.z.toFixed(2), ry: +av.R.ry.toFixed(2), aksi: av.R.aksi, mata: K.mata, tahap }), K, tahap: (t) => { tahap = t; gunaTahap(); }, dunia, R, letak: (...a) => { av.letak(...a); K.yaw = a[2] + Math.PI; },
+    keadaan: () => ({ mod, laju: +laju.toFixed(2), x: +av.R.x.toFixed(2), z: +av.R.z.toFixed(2), ry: +av.R.ry.toFixed(2), aksi: av.R.aksi, mata: K.mata, tahap }), K, tahap: (t) => { tahap = t; gunaTahap(); }, dunia, R, ehap, s, kamera, letak: (...a) => { av.letak(...a); K.yaw = a[2] + Math.PI; },
     langkah: (n = 1, dt = 1 / 30, papar = true) => { for (let i = 0; i < n; i++) { masaUji += dt; kemas(dt, masaUji); kemasKamera(dt); } if (papar) lukis(dt, masaUji); }, segi: () => { R.info.autoReset = false; R.info.reset(); lukis(0.03, masaUji); const i = { ...R.info.render }; R.info.autoReset = true; return i; },
   };
 }

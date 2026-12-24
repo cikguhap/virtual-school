@@ -1,7 +1,7 @@
 // Service worker lobi Sekolah Maya. Naikkan VERSI setiap kali fail lobi dikemas kini.
 // Rangkaian dahulu untuk fail lobi (kemas kini serta-merta), cache sebagai sandaran luar talian.
 // Three.js daripada CDN: cache dahulu (versi tetap 0.170.0). Permintaan lain (Identiti, bilik) tidak disentuh.
-const VERSI = 'sekolah-maya-2.12.0';
+const VERSI = 'sekolah-maya-2.12.1';
 const FAIL = ['./', 'index.html', 'gaya.css?v=2.8.0', 'manifest.webmanifest', 'config/rooms.json',
   'src/main.js', 'src/auth.js', 'src/identiti.js', 'src/masuk.js', 'src/sesi-awal.js', 'src/bunyi.js', 'src/pasang.js', 'src/ui.js', 'src/dunia.js',
   'src/lobi.js', 'src/gerbang.js', 'src/peta.js', 'src/tekstur.js', 'src/avatar.js', 'src/watak.js',

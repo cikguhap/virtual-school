@@ -13,6 +13,15 @@
   <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
   <link rel="stylesheet" href="gaya.css?v=2.8.0">
   <script>
+    // Pengguna yang datang daripada lobi baharu (ujian) dipulangkan ke sana selepas keluar dari bilik.
+    try {
+      if (sessionStorage.getItem('virtual-school-baharu')) {
+        if (/[?&](dari|kembali|keluar)=/.test(location.search)) location.replace('baharu/' + location.search);
+        else sessionStorage.removeItem('virtual-school-baharu');
+      }
+    } catch (e) { /* abaikan */ }
+  </script>
+  <script>
     // Aplikasi Sekolah Maya (PWA): hanya lobi boleh dipasang. Bilik yang dibuka dari aplikasi ini mengenali tanda ini.
     if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) {
       try { sessionStorage.setItem('sekolah-maya-hub', '1'); } catch (e) { /* abaikan */ }

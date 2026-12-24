@@ -1,0 +1,29 @@
+// Jawapan e-HAP untuk lobi baharu: pangkalan jawapan lobi asal (src/ehap-ilmu.js) dengan topik yang berbeza digantikan.
+import { TOPIK, SOALAN_LAZIM, jawab, jawabId, salamPertama } from '../../src/ehap-ilmu.js';
+
+const senarai = (a) => a.map((s) => '• ' + s).join('\n'), GURU = ['guru', 'guru-disiplin', 'pentadbir'];
+const GANTI = {
+  gerak: () => 'Cara bergerak:\n' + senarai([
+    'Telefon: joystick di kiri bawah untuk berjalan, seret skrin untuk memusing pandangan, cubit untuk zum.',
+    'Komputer: W A S D atau anak panah untuk berjalan, Shift untuk lari, Space untuk lompat, C untuk duduk, V untuk menukar paparan.',
+    'Butang "Mata" menukar antara paparan belakang watak dan paparan mata watak.',
+  ]),
+  'masuk-bilik': () => 'Masuk bilik melalui gerbang:\n' + senarai([
+    'Lihat meja peta di tengah lobi: model setiap bilik terletak pada arah yang sama dengan gerbangnya.',
+    'Berjalan ke dalam gerbang bercahaya, kemudian tekan "Masuk". Modul Matematik meminta anda memilih Tingkatan 4 atau Tingkatan 5.',
+  ]) + '\nTitik emas pada peta ialah kedudukan anda. Bilik berwarna kelabu masih akan datang.',
+  matematik: () => 'Modul Matematik ialah modul ulang kaji KSSM untuk Tingkatan 4 dan Tingkatan 5, dibuka untuk semua peranan. Masuk melalui gerbang ungu, kemudian pilih tingkatan. Modul boleh digunakan luar talian selepas dibuka sekali.',
+  'akan-datang': () => 'Ruang Masa Nyata dan Portal Pentadbir masih dalam pembinaan, jadi gerbang dan modelnya pada meja peta berwarna kelabu.',
+  aksi: () => 'Butang di kanan bawah: Mata, Duduk, Lari dan Lompat. Tarian dan silat akan ditambah kemudian.',
+  watak: (c) => 'Tekan butang "Watak" di atas untuk menukar gaya kepala, pakaian, warna kulit dan nama paparan. '
+    + (GURU.includes(c.peranan) ? 'Pilihan disimpan dalam peranti ini.' : 'Murid dan pengawas memakai uniform sekolah. Pilihan disimpan dalam peranti ini.') + ' Buat masa ini, bilik masih menggunakan watak lama.',
+  kualiti: () => 'Kualiti grafik diselaraskan secara automatik mengikut kemampuan peranti. Jika masih tersekat, tekan butang "Gaya" dan pilih Atrium Cahaya Siang, kemudian tutup tab lain.',
+  sembang: (c) => (GURU.includes(c.peranan) ? 'Sembang belum dibuka di lobi baharu ini. Buat masa ini, gunakan Sembang di dalam bilik.' : 'Sembang hanya untuk guru, guru disiplin dan pentadbir.') + ' Jangan kongsi kata laluan atau maklumat peribadi murid dalam sembang.',
+  rakan: () => 'Pengguna lain belum dipaparkan di lobi baharu ini. Ciri itu akan ditambah kemudian.',
+  pasang: () => 'Lobi baharu ini masih dalam ujian dan belum boleh dipasang sebagai aplikasi.',
+};
+for (const t of TOPIK) if (GANTI[t.id]) t.jawab = GANTI[t.id];
+TOPIK.push({ id: 'gaya', kata: ['gaya', 'tema', 'latar', 'suasana', 'pavilion', 'atrium', 'orbit', 'terumbu', 'malam', 'pemandangan'],
+  jawab: () => 'Lobi ada lima gaya: Pavilion Semporna, Atrium Cahaya Siang, Kampus Malam, Stesen Orbit dan Observatori Terumbu. Tekan butang "Gaya" di atas untuk menukarnya. Kedudukan gerbang sama dalam semua gaya, dan pilihan anda disimpan dalam peranti ini.' });
+const LAZIM = [...SOALAN_LAZIM, { id: 'gaya', label: 'Tukar gaya lobi' }];
+export { LAZIM, jawab, jawabId, salamPertama };

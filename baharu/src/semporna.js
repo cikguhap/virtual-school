@@ -2,19 +2,10 @@
 import * as T from 'three';
 import { Water } from 'three/addons/objects/Water.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, kelapa } from './alat.js';
+import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, kelapa, matahari, lampu, rata, labelBilik } from './alat.js';
+import { mejaPeta, tepiGerbang, BATAS } from './perabot.js';
 
-const NOTA = { pbs: 'Peperiksaan dan pentaksiran', erph: 'Rancangan pengajaran', disiplin: 'Disiplin dan pengawas' };
 const V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI;
-const rata = (g) => { g.rotation.x = -PI / 2; return g; };
-function matahari(s, warna, kuat, x, y, z, r = 13) {
-  const m = new T.DirectionalLight(warna, kuat); m.position.set(x, y, z); m.castShadow = true;
-  Object.assign(m.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 60 }); m.shadow.mapSize.set(2048, 2048); m.shadow.bias = -0.0004; m.shadow.normalBias = 0.03; m.shadow.radius = 5;
-  s.add(m, m.target); return m;
-}
-const lampu = (s, w, k, x, y, z, j = 9) => { const l = new T.PointLight(w, k, j, 1.8); l.position.set(x, y, z); s.add(l); return l; };
-const nota = (b) => (b.jenis === 'akan-datang' ? 'Akan datang' : b.pilihan?.length ? b.pilihan.map((p) => p.nama).join(' · ') : NOTA[b.id] || 'Masuk');
-const labelBilik = (b, o) => papan([[b.nama, 118, 0.38], [nota(b), 60, 0.76, 500]], 2, 0.5, o);
 
 export async function semporna(s, bilik) {
   const env = await hdri('sunset'); s.environment = env; s.environmentIntensity = 0.62; s.fog = new T.FogExp2('#e2a27c', 0.0042);
@@ -55,15 +46,15 @@ export async function semporna(s, bilik) {
     for (let i = 0; i < 6; i++) halangan.push({ x: d * 7.05, z: 0.4 + i * 0.54, r: 0.34 });
     for (const z of [1.1, 2.4]) kerusi.push({ x: d * 7.02, z, ry: -d * PI / 2, keluar: { x: d * 6.1, z } });
   }
-  for (const p of pintu) for (const e of [-1.08, 1.08]) halangan.push({ x: p.x + Math.cos(p.a) * e, z: p.z + Math.sin(p.a) * e, r: 0.2 });
+  halangan.push(...tepiGerbang(pintu));
+  const meja = mejaPeta(s, bilik, pintu, { badan: cgT, atas: bahan({ color: '#e9d6b4', roughness: 0.7 }), garis: '#ffc67d', tulis: '#3a2212', model: '#f3e4c8' }); halangan.push(meja.halangan);
   for (const x of [-2.7, 2.7]) halangan.push({ x, z: 4.6, r: 0.24 });
   // Laut ringan untuk telefon perlahan: peta normal bergerak dan pantulan langit, tanpa lukisan cermin
   const wm = air.clone(); wm.repeat.set(260, 260); wm.needsUpdate = true; const lautRingan = rata(jejaring(new T.PlaneGeometry(1400, 1400), bahan({ color: '#1b4a55', roughness: 0.16, metalness: 0.35, normalMap: wm, normalScale: new T.Vector2(0.55, 0.55) }), 0, -1.3, 0, false)); lautRingan.visible = false; lautRingan.userData.gerak = (t) => wm.offset.set(t * 0.012, t * 0.02); s.add(lautRingan);
   const lampuKecil = s.children.filter((o) => o.isPointLight);
   return {
-    bloom: [0.28, 0.7, 0.98], dedahan: 0.6, cat: 0.2, isi: ['#ffe2c9', 3.4], pintu, halangan, kerusi, laut, lautRingan, pantulan: p, matahari: surya_, lampuKecil, mula: { x: 0, z: 3.5, ry: PI },
-    /** Kawasan boleh dijejak: segi empat pelantar, dibatasi lengkung gerbang di utara. */
-    batas(o) { o.x = Math.max(-7.4, Math.min(7.4, o.x)); o.z = Math.min(5.1, o.z); const dz = o.z - 1; if (dz < 0) { const r = Math.hypot(o.x, dz); if (r > 7.85) { o.x *= 7.85 / r; o.z = 1 + dz * 7.85 / r; } } },
+    bloom: [0.28, 0.7, 0.98], dedahan: 0.6, cat: 0.2, isi: ['#ffe2c9', 3.4, 1.9], pintu, halangan, kerusi, laut, lautRingan, pantulan: p, matahari: surya_, lampuKecil, mula: { x: 0, z: 3.5, ry: PI },
+    meja, ehap: { badan: '#f5ead8', aksen: '#ffb14e' }, batas: BATAS,
     /** Kamera dibenarkan keluar sedikit di selatan, tetapi tidak di belakang gerbang atau bumbung. */
     kameraBoleh: (x, y, z) => Math.abs(x) < 7.7 && z < 10.5 && y > 0.3 && y < 3.9 && (z > 1 || Math.hypot(x, z - 1) < 7.7),
   };

@@ -7,10 +7,10 @@
   <meta name="robots" content="noindex">
   <title>Virtual School SMK Bugaya II (ujian)</title>
   <meta name="theme-color" content="#1d1512">
-  <meta name="versi" content="3.0.0-fasa-a">
+  <meta name="versi" content="3.0.0-fasa-b">
   <link rel="icon" type="image/png" href="ikon/favicon.png">
   <link rel="stylesheet" href="gaya.css?v=2.8.0">
-  <link rel="stylesheet" href="baharu/gaya.css?v=3.0.0a">
+  <link rel="stylesheet" href="baharu/gaya.css?v=3.0.0b">
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -30,6 +30,7 @@
     <div class="jenama"><b>Virtual School</b><span id="pengguna"></span></div>
     <div class="kanan">
       <button id="butang-bunyi" class="btn kecil" type="button" aria-label="Bunyi">🔊</button>
+      <button id="butang-gaya" class="btn kecil" type="button">Gaya</button>
       <button id="butang-watak" class="btn kecil" type="button">Watak</button>
       <button id="butang-keluar" class="btn kecil" type="button">Log keluar</button>
     </div>
@@ -50,12 +51,32 @@
     <h2 id="wk-tajuk">Pilih watak</h2>
     <div class="skrol">
       <div class="seg3" id="wk-jenis" role="group" aria-label="Jenis"></div>
-      <h3 id="wk-kepala-l">Gaya kepala</h3><div class="cip" id="wk-kepala" role="group" aria-labelledby="wk-kepala-l"></div>
-      <h3 id="wk-baju-l">Pakaian</h3><div class="cip" id="wk-baju" role="group" aria-labelledby="wk-baju-l"></div>
+      <h3 id="wk-kepala-l">Gaya kepala</h3><div class="kad-pilih" id="wk-kepala" role="group" aria-labelledby="wk-kepala-l"></div>
+      <h3 id="wk-baju-l">Pakaian</h3><div class="kad-pilih" id="wk-baju" role="group" aria-labelledby="wk-baju-l"></div>
       <h3 id="wk-kulit-l">Warna kulit</h3><div class="sw" id="wk-kulit" role="group" aria-labelledby="wk-kulit-l"></div>
       <label for="wk-nama">Nama paparan</label><input id="wk-nama" maxlength="20" autocomplete="nickname" placeholder="Contoh: Cikgu Andy">
     </div>
     <div class="tindakan"><button id="wk-batal" class="btn" type="button">Batal</button><button id="wk-simpan" class="btn utama" type="button">Simpan watak</button></div>
+  </section>
+
+  <section id="gaya" role="dialog" aria-modal="true" aria-labelledby="gy-tajuk" hidden>
+    <div class="gy-kepala"><h2 id="gy-tajuk">Pilih gaya lobi</h2><p>Kedudukan bilik sama dalam semua gaya. Anda boleh menukarnya bila-bila masa dengan butang Gaya.</p></div>
+    <div id="gy-senarai" role="group" aria-labelledby="gy-tajuk"></div>
+    <div class="tindakan"><button id="gy-batal" class="btn" type="button">Batal</button><button id="gy-guna" class="btn utama" type="button">Guna gaya ini</button></div>
+  </section>
+
+  <section id="ehap" role="dialog" aria-modal="false" aria-labelledby="ehap-tajuk" hidden>
+    <header>
+      <div class="eh-ikon" aria-hidden="true">eH</div>
+      <div class="eh-nama"><h2 id="ehap-tajuk">e-HAP</h2><p>Robot pembantu Virtual School</p></div>
+      <button id="ehap-tutup" type="button" aria-label="Tutup sembang e-HAP">✕</button>
+    </header>
+    <div id="ehap-log" aria-live="polite"></div>
+    <div id="ehap-lazim" aria-label="Soalan lazim"></div>
+    <form id="ehap-borang" autocomplete="off">
+      <input id="ehap-input" type="text" maxlength="160" placeholder="Taip soalan, cth: bunyi tiada" aria-label="Soalan untuk e-HAP" enterkeyhint="send">
+      <button type="submit" class="btn utama">Tanya</button>
+    </form>
   </section>
 
   <div id="tabir" hidden>

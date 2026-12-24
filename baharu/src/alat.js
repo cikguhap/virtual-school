@@ -55,6 +55,18 @@ export function sofa(kain, kaki, a = 1.9, R = 1.5) {
 }
 export function rawak(b) { return () => { b = (b * 16807) % 2147483647; return b / 2147483647; }; }
 
+export const rata = (g) => { g.rotation.x = -Math.PI / 2; return g; };
+export function matahari(s, warna, kuat, x, y, z, r = 13) {
+  const m = new T.DirectionalLight(warna, kuat); m.position.set(x, y, z); m.castShadow = true;
+  Object.assign(m.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 60 }); m.shadow.mapSize.set(2048, 2048); m.shadow.bias = -0.0004; m.shadow.normalBias = 0.03; m.shadow.radius = 5;
+  s.add(m, m.target); return m;
+}
+export const lampu = (s, w, k, x, y, z, j = 9) => { const l = new T.PointLight(w, k, j, 1.8); l.position.set(x, y, z); s.add(l); return l; };
+const NOTA = { pbs: 'Peperiksaan dan pentaksiran', erph: 'Rancangan pengajaran', disiplin: 'Disiplin dan pengawas' };
+const nota = (b) => (b.jenis === 'akan-datang' ? 'Akan datang' : b.pilihan?.length ? b.pilihan.map((p) => p.nama).join(' · ') : NOTA[b.id] || 'Masuk');
+export const labelBilik = (b, o) => papan([[b.nama, 118, 0.38], [nota(b), 60, 0.76, 500]], 2, 0.5, o);
+export const warnaBilik = (b) => (b.jenis === 'akan-datang' ? '#6f7885' : b.warna);
+
 /** Papan teks lutsinar (kanvas) untuk papan tanda. */
 export function teks(baris, { l = 1024, t = 256, warna = '#fff', terang = 1, latar = null } = {}) {
   const c = document.createElement('canvas'); c.width = l; c.height = t; const x = c.getContext('2d');
@@ -111,8 +123,8 @@ export function pantulan(geo, { kuat = 0.4, kabur = 0.012, riak = 0, riakPeta = 
 }
 
 // ---------- Tumbuhan ----------
-function geoDaun(p, l, lentur = 0.5) {
-  const g = new T.PlaneGeometry(l, p, 4, 8); g.translate(0, p / 2, 0); const a = g.attributes.position;
+function geoDaun(p, l, lentur = 0.5, nl = 4, np = 8) {
+  const g = new T.PlaneGeometry(l, p, nl, np); g.translate(0, p / 2, 0); const a = g.attributes.position;
   for (let i = 0; i < a.count; i++) {
     const v = a.getY(i) / p, u = a.getX(i) / l;
     a.setXYZ(i, a.getX(i) * Math.pow(Math.sin(Math.PI * Math.min(0.985, v * 0.9 + 0.08)), 0.8), a.getY(i) * (1 - lentur * 0.35 * v), v * v * p * lentur + Math.abs(u) * l * 0.35);
@@ -128,7 +140,7 @@ export function pokokPasu(b = 7, s = 1, pasu = '#d9d4ca') {
   g.children[1].geometry.attributes.position.needsUpdate = true;
   g.scale.setScalar(s); return g;
 }
-export function pokok(b = 3, t = 4.2, jejari = 1.5) {
+export function pokok(b = 3, t = 4.2, jejari = 1.5, jauh = false) {   // jauh: daun ringan tanpa bayang
   const g = new T.Group(), r = rawak(b), kulit = bahan({ color: '#6d5a48', roughness: 0.95 });
   const L = new T.CatmullRomCurve3([[0, 0, 0], [0.08, t * 0.3, 0.03], [-0.05, t * 0.55, -0.04], [0.04, t * 0.8, 0]].map((p) => new T.Vector3(...p)));
   g.add(jejaring(new T.TubeGeometry(L, 14, 0.085, 9), kulit));
@@ -141,7 +153,7 @@ export function pokok(b = 3, t = 4.2, jejari = 1.5) {
       daun.push({ p: [e.x + Math.cos(u) * s * q, e.y + c * q * 0.62, e.z + Math.sin(u) * s * q], r: [r() * 3, r() * 6.28, r() * 3], s: 0.7 + r() * 0.8, w: hijau[(r() * 5) | 0] });
     }
   }
-  g.add(banyak(geoDaun(0.19, 0.09, 0.3), bahan({ side: T.DoubleSide, roughness: 0.55 }), daun)); return g;
+  g.add(banyak(jauh ? geoDaun(0.19, 0.09, 0.3, 2, 2) : geoDaun(0.19, 0.09, 0.3), bahan({ side: T.DoubleSide, roughness: 0.55 }), daun, !jauh)); return g;
 }
 export function kelapa(b = 2, t = 6) {
   const g = new T.Group(), r = rawak(b), c = 0.9 + r();
