@@ -9,7 +9,7 @@ export const TARI = [['twist', 'Twist'], ['sumazau', 'Sumazau'], ['mengalai', 'M
 export const LUCU = { l_ayam: 'Tarian Ayam', l_robot: 'Tarian Robot', l_heli: 'Kipas Helikopter', l_bintang: 'Lompat Bintang', l_goyang: 'Goyang Pinggul', l_floss: 'Tarian Floss', l_dab: 'Gaya Dab', l_tepuk: 'Tepuk Tangan', l_angguk: 'Angguk Rock', l_larian: 'Lari Setempat' };
 /** Tempoh ulangan (saat): penari pada peranti berlainan bermula pada fasa rentak yang sama. */
 export const RENTAK = { twist: 2 / 2.15, sumazau: 20.8, zapin: 2 / 1.95 };
-export const sahTari = (id) => TARI.some((x) => x[0] === id) || Object.hasOwn(LUCU, id);
+export const sahTari = (id) => typeof id === 'string' && Object.hasOwn(GERAK, id);
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, abs = Math.abs;
 const had = (v, a = 0, b = 1) => max(a, min(b, v)), halus = (u) => { u = had(u); return u * u * (3 - 2 * u); }, campur = (a, b, u) => a + (b - a) * u, vek = (a, b, u) => a.map((v, i) => campur(v, b[i], u));
@@ -93,7 +93,23 @@ const GERAK = {
     return { h: [0, -0.1 - a * 0.02, -0.03], hr: [0.35, 0.1, 0], d: [0.1, 0.08 + a * 0.16, 0], k: [-0.2, -0.12 + a * 0.6, 0], kL: [0.12, 0, 0.14, 0.2, 0], kR: [0.1, 0, -0.1, 0.35, a * 0.2], L: { p: [0.55, -0.28, 0.5], s: [0.5, -0.85, 0], f: [-0.2, 0.75, -0.3], t: [-0.5, 0.2, -0.8], j: 0.55 }, R: { p: [-0.12, -0.68 + p * 0.07, 0.34], s: [0.9, 0, -0.5], f: [-0.85, -0.45, 0.1], t: [0, 0.1, -1], j: 0.6 } }; },
   l_larian(t, P) { const b = t * 1.6 * 2 * PI, a = sin(b), l = max(0, a), r = max(0, -a), g = P ? 0.55 : 1, s = (v) => ({ p: [0.12, -0.55 + v * 0.12, 0.22 + v * 0.42], s: [0.35, -0.4, -1], f: [-0.1, 0.35 + v * 0.3, 0.9], t: [-1, 0, 0], j: 1 });
     return { h: [0, -0.03 + abs(cos(b)) * 0.035, 0], hr: [a * 0.1, 0.06, 0], d: [-a * 0.16, 0.05, 0], k: [0, -0.05, 0], kL: [0, l * 0.3 * g, l * 0.12, 0.05, l * 0.5], kR: [0, r * 0.3 * g, r * 0.12, 0.05, r * 0.5], L: s(-a), R: s(a) }; },
+  // ---------- Gerakan bilik. atas: lengan sahaja digerakkan, jadi boleh digunakan semasa duduk atau berjalan ----------
+  lambai(t, P) { const w = sin(t * 8); return { atas: 1, L: null, R: { p: [0.4 + w * 0.05, P ? 0.2 : 0.5, 0.32], s: [0.55, -0.85, -0.1], f: [w * 0.4, 1, 0.12], t: [0, -0.1, 1], j: -0.05 } }; },
+  tepuk(t) { const a = abs(sin(t * 6.4)), s = { p: [campur(-0.3, -0.12, a), -0.3, 0.6], s: [0.7, -0.75, 0], f: [-0.08, 0.72, 0.62], t: [-1, 0, 0.05], j: 0 }; return { atas: 1, L: s, R: s }; },
+  tekan(t) { const u = sin(PI * had(t / 0.9)); return { atas: 1, L: null, R: { p: [-0.12, -0.12 + u * 0.06, 0.62 + u * 0.32], s: [0.5, -0.85, 0], f: [-0.02, 0.18, 1], t: [-0.2, -1, 0.1], j: 0.12 } }; },
+  duduk_lantai(t) { const n = sin(t * 1.4) * 0.004, s = { p: [0.02, -0.62, 0.42], s: [0.8, -0.3, -0.45], f: [-0.35, -0.35, 0.85], t: [-0.1, -1, -0.1], j: 0.1 };
+    return { lantai: 1, h: [0, 0.13 + n, -0.1], hr: [0, -0.1, 0], d: [0, 0.16, 0], k: [sin(t * 0.5) * 0.12, 0, 0], kL: [-0.24, 0.02, 0.2, 0.9, 0.1], kR: [-0.24, 0.02, 0.36, 0.9, 0.1], lutut: [1, 0.35, 0.35], L: s, R: s }; },
+  tidur(t) { const n = sin(t * 1.5) * 0.006; return { lantai: 1, h: [0, 0.12 + n, 0], hr: [0, -PI / 2, 0], d: [0, 0.02, 0], k: [0.25, -PI / 2 + 0.12, 0], kL: [0.02, 0.05, 0.86, 0.35, -PI / 2 + 0.25], kR: [0.02, 0.05, 0.86, 0.35, -PI / 2 + 0.25], lutut: [0.25, 1, 0.1],
+    L: { p: [0.3, -0.93, 0.02], s: [0.6, 0, -0.8], f: [0.05, -1, 0], t: [-0.5, 0, -0.85], j: 0.2 }, R: { p: [-0.18, -0.72, 0.3], s: [0.95, 0, -0.1], f: [-0.8, -0.45, 0.1], t: [0, 0, -1], j: 0.08 } }; },
+  nyanyi(t) { const r = tempo(), C = sin(t * r * PI), q = sin(t * r * 2 * PI), h2 = 0.5 + 0.5 * sin(t * r * PI * 0.5), a = halus(h2);
+    return { h: [C * 0.045, -0.035 + abs(q) * 0.014, 0], hr: [C * 0.1, 0.02, -C * 0.03], d: [-C * 0.05, -0.05, C * 0.04], k: [C * 0.1, -0.08 + q * 0.03, C * 0.05], kL: [0.05, max(0, C) * 0.02, 0.04, 0.22, max(0, C) * 0.3], kR: [0.05, max(0, -C) * 0.02, -0.02, 0.22, max(0, -C) * 0.3],
+      R: { p: [-0.26, 0.1, 0.4], s: [0.62, -0.8, 0], f: [-0.75, 0.2, 0.4], t: [-0.45, -0.1, -0.9], j: 1 }, L: { p: [campur(0.34, 0.74, a), campur(-0.55, -0.02, a), 0.42], s: [0.3, -0.9, -0.3], f: [campur(0.2, 0.75, a), campur(-0.1, 0.35, a), 0.5], t: [campur(-0.8, 0.1, a), campur(0.2, 0.85, a), 0.3], j: 0 } }; },
+  penonton(t, P) { const r = tempo(), C = sin(t * r * PI), n = abs(C) * 0.025; return { h: [C * 0.04, -0.04 + n, 0], hr: [0, 0, 0], d: [0, -0.04, -C * 0.05], k: [C * 0.08, -0.1, C * 0.05], kL: [0.04, 0, 0, 0.2, max(0, -C) * 0.3], kR: [0.04, 0, 0, 0.2, max(0, C) * 0.3],
+    L: SISI, R: { p: [0.18 + C * 0.24, P ? 0.2 : 0.72, 0.3], s: [0.5, -0.8, -0.1], f: [0, 0.05, 1], t: [-1, 0, 0.05], j: 1 } }; },
+  penonton2(t, P) { const r = tempo(), u = max(0, sin(t * r * 2 * PI)), y = (P ? 0.02 : 0.3) + u * (P ? 0.16 : 0.36), s = { p: [0.14, y, 0.42], s: [0.6, -0.8, 0], f: [0, 0.25, 1], t: [-1, 0, 0.05], j: 1 }; return { h: [0, -0.06 + u * 0.045, 0], hr: [0, 0, 0], d: [0, -0.03, 0], k: [0, -0.1, 0], kL: [0.05, 0, 0, 0.2, u * 0.25], kR: [0.05, 0, 0, 0.2, u * 0.25], L: s, R: s }; },
 };
+/** Pukulan sesaat lagu yang sedang dimainkan (Bilik Bahasa). */
+const tempo = () => (globalThis.__bpmNy || 120) / 60;
 
 // Bunga silat: hormat, buka langkah, kuda-kuda, tumbuk, tangkis, elak, tendang, pusing, tutup. [saat, pose, gaya peralihan]
 const T_ = (p, s, f, t, j) => ({ p, s, f, t, j }), AMAN = { L: SISI, R: SISI };
@@ -121,6 +137,6 @@ const SILAT = [
 /** Sasaran badan bagi tarian id pada masa t. perempuan: tangan tidak melebihi paras bahu (tudung dan baju kurung kekal kemas). */
 export function sasaranTari(id, t, perempuan) {
   const o = { ...TEGAK, ...AMAN, ...GERAK[id](t, perempuan) };
-  if (perempuan) for (const k of ['L', 'R']) if (o[k].p[1] > 0.22) o[k] = { ...o[k], p: [o[k].p[0] * (1 + 0.15 * had((o[k].p[1] - 0.22) * 3)), 0.22, o[k].p[2]] };
+  if (perempuan) for (const k of ['L', 'R']) if (o[k] && o[k].p[1] > 0.22) o[k] = { ...o[k], p: [o[k].p[0] * (1 + 0.15 * had((o[k].p[1] - 0.22) * 3)), 0.22, o[k].p[2]] };
   return o;
 }

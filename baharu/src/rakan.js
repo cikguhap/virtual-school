@@ -16,9 +16,9 @@ function bacaWatak(k, lama) {
   return { k: SAH[j], jenis: j, kepala: KEPALA[j][0][0], baju: PAKAIAN[j][0][0], kulit: KULIT.includes(lama?.kulit) ? lama.kulit : KULIT[1] };
 }
 /** Rekod lengkap sahaja diterima: rekod separa (tanpa nama, watak atau kedudukan) menunggu kiriman penuh berikutnya. */
-function bersih(p) {
+function bersih(p, had) {
   if (!p || typeof p !== 'object' || !p.nama || !p.watak || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return null; const w = p.watak && typeof p.watak === 'object' ? p.watak : {};
-  return { x: T.MathUtils.clamp(nombor(p.x), -7.4, 7.4), z: T.MathUtils.clamp(nombor(p.z), -8, 5.1), yaw: nombor(p.yaw), duduk: p.aksi === 'duduk', tari: typeof p.aksi === 'string' && sahTari(p.aksi) ? p.aksi : null, lompatN: nombor(p.lompatN) | 0, nama: String(p.nama || 'Cikgu').slice(0, 30), watak: bacaWatak(w.m, w), kod: typeof w.m === 'string' ? w.m : JSON.stringify(w) };
+  return { x: T.MathUtils.clamp(nombor(p.x), had[0], had[1]), z: T.MathUtils.clamp(nombor(p.z), had[2], had[3]), yaw: nombor(p.yaw), duduk: p.aksi === 'duduk' || p.aksi === 'duduk_sofa', tari: typeof p.aksi === 'string' && sahTari(p.aksi) ? p.aksi : null, lompatN: nombor(p.lompatN) | 0, nama: String(p.nama || 'Cikgu').slice(0, 30), watak: bacaWatak(w.m, w), kod: typeof w.m === 'string' ? w.m : JSON.stringify(w) };
 }
 
 /** Papan nama kecil, lebar mengikut nama, sentiasa menghadap kamera. */
@@ -39,7 +39,8 @@ function gelembung(teks) {
   const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; const k = 0.0021, p = new T.Mesh(new T.PlaneGeometry(lebar * k, c.height * k), new T.MeshBasicMaterial({ map: m, transparent: true, depthWrite: false, toneMapped: false })); p.renderOrder = 9; p.userData.t = c.height * k; return p;
 }
 
-export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula }) {
+/** had: kawasan [x1, x2, z1, z2]; sembang: lokasi mesej yang dipaparkan sebagai gelembung. */
+export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had = [-7.4, 7.4, -8, 5.1], sembang = 'lobi', bilaMesej, papar }) {
   const rakan = new Map(); let net = null, uid = null, sig = '', akhir = 0, masa = 0, bingkai = 0, gSaya = null, hSaya = 0, giliran = Promise.resolve();
 
   function buang(id) { const r = rakan.get(id); if (!r) return; rakan.delete(id); r.mati = true; buangLabel(r.nama); buangLabel(r.kata); r.av?.buang(); r.kump.removeFromParent(); }
@@ -55,7 +56,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula }) {
     }).catch(() => { r.kod = null; });
   }
   function kemaskini(senarai) {
-    const p = saya(), calon = []; for (const e of senarai) { if (e.sameTab) continue; const d = bersih(e.presence) || rakan.get(e.peer)?.d; if (d) calon.push([e.peer, d]); }
+    const p = saya(), calon = []; for (const e of senarai) { if (e.sameTab) continue; const d = bersih(e.presence, had) || rakan.get(e.peer)?.d; if (d) calon.push([e.peer, d]); }
     calon.sort((a, b) => Math.hypot(a[1].x - p.x, a[1].z - p.z) - Math.hypot(b[1].x - p.x, b[1].z - p.z)); const ada = new Set();
     for (const [id, d] of calon.slice(0, MAKS)) {
       ada.add(id); let r = rakan.get(id);
@@ -71,8 +72,8 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula }) {
     const s = JSON.stringify(d); if (s === sig) return; sig = s; akhir = kini; net.set(d);
   }
   addEventListener('sm-mesej', (e) => {
-    const m = e.detail || {}; if (m.lokasi !== 'lobi' || typeof m.teks !== 'string') return;
-    if (m.saya || m.uid === uid) { buangLabel(gSaya); gSaya = gelembung(m.teks); hSaya = 6; adegan.add(gSaya); return; }
+    const m = e.detail || {}; if (m.lokasi !== sembang || typeof m.teks !== 'string') return;
+    if (m.saya || m.uid === uid) { if (bilaMesej) { bilaMesej(m.teks); return; } buangLabel(gSaya); gSaya = gelembung(m.teks); hSaya = 6; adegan.add(gSaya); return; }
     const r = rakan.get(m.uid); if (r) { buangLabel(r.kata); r.kata = gelembung(m.teks); r.kataT = 6; r.cakap = Math.min(4, 1 + m.teks.length * 0.05); adegan.add(r.kata); }
   });
   let cuba = 0; (function sambung() {
@@ -95,9 +96,9 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula }) {
           const dekat = n < penuh && jauh < 9; if (dekat !== r.dekat) { r.dekat = dekat; a.ringan(!dekat); }
           if (d.duduk) a.R.aksi = 'duduk'; else if (a.R.aksi === 'duduk') a.R.aksi = null; a.R.tari = d.duduk || r.laju > 0.3 ? null : d.tari;
           if (dekat || (bingkai + n) % 3 === 0) { a.kemas(Math.min(r.tunda, 0.12), t, { laju: d.duduk ? 0 : r.laju, belok, bercakap: r.cakap ? 1 : 0 }); r.tunda = 0; }
-          r.kump.visible = kamera.position.distanceTo(r.kump.position) > 0.9;
+          r.kump.visible = kamera.position.distanceTo(r.kump.position) > 0.9 && (!papar || papar(r));
         }
-        hadap(r.nama, r.x, atas + 0.1, r.z); r.nama.visible = jauh < 14; if (r.kata) { if ((r.kataT -= dt) <= 0) { buangLabel(r.kata); r.kata = null; } else hadap(r.kata, r.x, atas + 0.2 + r.kata.userData.t / 2, r.z); }
+        hadap(r.nama, r.x, atas + 0.1, r.z); r.nama.visible = jauh < 14 && (!papar || papar(r)); if (r.kata) { if ((r.kataT -= dt) <= 0) { buangLabel(r.kata); r.kata = null; } else hadap(r.kata, r.x, atas + 0.2 + r.kata.userData.t / 2, r.z); }
       });
       if (gSaya) { if ((hSaya -= dt) <= 0) { buangLabel(gSaya); gSaya = null; } else { hadap(gSaya, p.x, (p.duduk ? 1.45 : 1.85) + gSaya.userData.t / 2, p.z); gSaya.visible = !p.mata; } }
     },

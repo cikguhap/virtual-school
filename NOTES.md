@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.1.1 (gerakan bilik)
+
+- `baharu/src/tari.js`: gerakan bilik (lambai, tepuk, tekan, duduk lantai, tidur, nyanyi, penonton). `atas: 1` bermaksud lengan sahaja digerakkan.
+- `baharu/src/rakan.js`: pilihan `had`, `sembang`, `papar` dan `bilaMesej` untuk kegunaan bilik.
+- Bilik e-RPH baharu (`bilik-erph/baharu/`) mengimport modul dalam `baharu/src/`; semak bilik itu apabila modul ini berubah.
+
 ## Virtual School 3.1.0 (tarian dan silat)
 
 - Koreografi di `baharu/src/tari.js` (sasaran tangan, kaki dan badan mengikut masa); penyelesai gerakan `menari()` di `baharu/src/avatar.js`.

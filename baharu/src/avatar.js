@@ -204,18 +204,20 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       const mahu = R.tari && R.tari === TR.id ? 1 : 0; TR.w = Math.max(0, Math.min(1, TR.w + dt * (mahu ? 2.4 : -3))); if (!TR.w) { TR.id = null; return; } TR.t += dt;
       const w = TR.w * TR.w * (3 - 2 * TR.w), o = sasaranTari(TR.id, TR.t, jenis !== 'lelaki'), dulu = RANTAI.map((n) => tulang[n].quaternion.clone()), hd = tulang.Hips.position.clone();
       const Q0 = g.getWorldQuaternion(new T.Quaternion()).multiply(qE([o.ry || 0, 0, 0])), O = g.getWorldPosition(V()), ke = (x, y, z) => V().set(x, y, z).applyQuaternion(Q0).add(O);
-      const qh = Q0.clone().multiply(qE(o.hr)), tegak = (p, h) => V().set(p[0] * h.arah, p[1], p[2]);
+      const qh = Q0.clone().multiply(qE(o.hr)), tegak = (p, h) => V().set(p[0] * h.arah, p[1], p[2]); let dada = qh;
+      if (o.atas) dada = tulang.Spine2.getWorldQuaternion(new T.Quaternion()).multiply(ikat.Spine2.clone().invert()); else {
+      if (o.lantai) o.h[1] -= ikatP.Hips.y / saiz;
       tulang.Hips.position.copy(g.worldToLocal(ke(ikatP.Hips.x + o.h[0] * saiz, ikatP.Hips.y + o.h[1] * saiz, ikatP.Hips.z + o.h[2] * saiz))); tetap('Hips', qh.clone().multiply(ikat.Hips));
-      let dada = qh; ['Spine', 'Spine1', 'Spine2'].forEach((n, i) => { dada = qh.clone().multiply(qE(o.d.map((v) => v * (i + 1) / 3))); tetap(n, dada.clone().multiply(ikat[n])); });
-      const leher = dada.clone().slerp(Q0.clone().multiply(qE([o.d[0] * 0.6 + o.k[0], o.k[1], o.k[2]])), 0.5); tetap('Neck', leher.clone().multiply(ikat.Neck)); tetap('Head', Q0.clone().multiply(qE([o.d[0] * 0.4 + o.k[0], o.k[1], o.k[2]])).multiply(ikat.Head));
-      for (const h of tangan) {
+      ['Spine', 'Spine1', 'Spine2'].forEach((n, i) => { dada = qh.clone().multiply(qE(o.d.map((v) => v * (i + 1) / 3))); tetap(n, dada.clone().multiply(ikat[n])); });
+      const leher = dada.clone().slerp(Q0.clone().multiply(qE([o.d[0] * 0.6 + o.k[0], o.k[1], o.k[2]])), 0.5); tetap('Neck', leher.clone().multiply(ikat.Neck)); tetap('Head', Q0.clone().multiply(qE([o.d[0] * 0.4 + o.k[0], o.k[1], o.k[2]])).multiply(ikat.Head)); }
+      for (const h of tangan) { const n = h.s; if (!o.atas) {
         // Kaki: buku lali ke sasaran, lutut mengikut arah tapak
-        const k = o[h.s === 'Left' ? 'kL' : 'kR'], n = h.s, qk = Q0.clone().multiply(qE([k[3] * h.arah, k[4], 0])), a = ikatP[n + 'Foot'], naik = Math.sin(Math.max(0, k[4])) * 0.12 * saiz;
+        const k = o[h.s === 'Left' ? 'kL' : 'kR'], qk = Q0.clone().multiply(qE([k[3] * h.arah, k[4], 0])), a = ikatP[n + 'Foot'], naik = Math.sin(Math.max(0, k[4])) * 0.12 * saiz;
         for (const x of ['UpLeg', 'Leg']) tulang[n + x].quaternion.copy(ikatT[n + x]); tulang[n + 'UpLeg'].updateWorldMatrix(false, true);
-        duaTulang(tulang[n + 'UpLeg'], tulang[n + 'Leg'], tulang[n + 'Foot'], di(n + 'UpLeg'), ke((Math.abs(a.x) - lebarKaki + k[0] * saiz) * h.arah, a.y + k[1] * saiz + naik, a.z + k[2] * saiz), ikatP[n + 'Leg'].distanceTo(ikatP[n + 'UpLeg']), ikatP[n + 'Foot'].distanceTo(ikatP[n + 'Leg']), V().set(Math.sin(k[3] * h.arah) * 0.8 + 0.06 * h.arah, 0, 1).applyQuaternion(Q0));
-        tetap(n + 'Foot', qk.multiply(ikat[n + 'Foot'])); if (tulang[n + 'ToeBase']) tulang[n + 'ToeBase'].quaternion.copy(ikatT[n + 'ToeBase']).premultiply(qd.setFromAxisAngle(V().set(1, 0, 0).applyQuaternion(ikat[n + 'Foot'].clone().invert()), -Math.max(0, k[1] > 0.12 ? 0 : k[4]) * 0.85));
+        duaTulang(tulang[n + 'UpLeg'], tulang[n + 'Leg'], tulang[n + 'Foot'], di(n + 'UpLeg'), ke((Math.abs(a.x) - lebarKaki + k[0] * saiz) * h.arah, a.y + k[1] * saiz + naik, a.z + k[2] * saiz), ikatP[n + 'Leg'].distanceTo(ikatP[n + 'UpLeg']), ikatP[n + 'Foot'].distanceTo(ikatP[n + 'Leg']), (o.lutut ? tegak(o.lutut, h) : V().set(Math.sin(k[3] * h.arah) * 0.8 + 0.06 * h.arah, 0, 1)).applyQuaternion(Q0));
+        tetap(n + 'Foot', qk.multiply(ikat[n + 'Foot'])); if (tulang[n + 'ToeBase']) tulang[n + 'ToeBase'].quaternion.copy(ikatT[n + 'ToeBase']).premultiply(qd.setFromAxisAngle(V().set(1, 0, 0).applyQuaternion(ikat[n + 'Foot'].clone().invert()), -Math.max(0, k[1] > 0.12 ? 0 : k[4]) * 0.85)); }
         // Tangan: relatif kepada bahu dalam ruang dada; bahu naik sedikit apabila tangan tinggi
-        const m = o[h.s === 'Left' ? 'L' : 'R'], ruang = (v) => tegak(v, h).applyQuaternion(dada); for (const x of ['Shoulder', 'Arm', 'ForeArm', 'Hand']) tulang[n + x].quaternion.copy(ikatT[n + x]); tulang[n + 'Shoulder'].updateWorldMatrix(false, true);
+        const m = o[h.s === 'Left' ? 'L' : 'R']; if (!m) continue; const ruang = (v) => tegak(v, h).applyQuaternion(dada); for (const x of ['Shoulder', 'Arm', 'ForeArm', 'Hand']) tulang[n + x].quaternion.copy(ikatT[n + x]); tulang[n + 'Shoulder'].updateWorldMatrix(false, true);
         const angkat = Math.max(0, m.p[1] + 0.25) * 0.28; if (angkat) putar(tulang[n + 'Shoulder'], new T.Quaternion().setFromAxisAngle(ruang([0, 0, 1]), angkat));
         const [l1, l2] = panjang[n], bahu = di(n + 'Arm'), A = tulang[n + 'Arm'], B = tulang[n + 'ForeArm'], C = tulang[n + 'Hand']; duaTulang(A, B, C, bahu, ruang(m.p).multiplyScalar(l1 + l2).add(bahu), l1, l2, ruang(m.s));
         const F = ruang(m.f), P = ruang(m.t), paksi = di(n + 'Hand').sub(di(n + 'ForeArm')).normalize(), nn = V().copy(h.tapak).applyQuaternion(C.getWorldQuaternion(new T.Quaternion())), mm = P.clone();
