@@ -1,6 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
-## Virtual School 3.1.1 (gerakan bilik)
+## Virtual School 3.1.2 (gerakan bilik; modul berversi)
+
+- `importmap` dalam `index.html` menambah `?v=` pada setiap modul `baharu/src/`. Naikkan nombor versi itu setiap kali modul berubah, di sini dan dalam `bilik-erph/baharu/index.html`.
+
 
 - `baharu/src/tari.js`: gerakan bilik (lambai, tepuk, tekan, duduk lantai, tidur, nyanyi, penonton). `atas: 1` bermaksud lengan sahaja digerakkan.
 - `baharu/src/rakan.js`: pilihan `had`, `sembang`, `papar` dan `bilaMesej` untuk kegunaan bilik.

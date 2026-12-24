@@ -1,9 +1,9 @@
 // Service worker lobi Sekolah Maya. Naikkan VERSI setiap kali fail lobi dikemas kini.
 // Rangkaian dahulu untuk fail lobi (kemas kini serta-merta), cache sebagai sandaran luar talian.
 // Three.js daripada CDN: cache dahulu (versi tetap 0.170.0). Permintaan lain (Identiti, bilik) tidak disentuh.
-const VERSI = 'sekolah-maya-3.1.1';
+const VERSI = 'sekolah-maya-3.1.2';
 // Fail asas sahaja; model, tekstur dan gambar gaya (baharu/aset, baharu/gambar) disimpan selepas digunakan.
-const FAIL = ['./', 'index.html', 'gaya.css?v=2.8.0', 'baharu/gaya.css?v=3.1.1', 'manifest.webmanifest', 'config/rooms.json',
+const FAIL = ['./', 'index.html', 'gaya.css?v=2.8.0', 'baharu/gaya.css?v=3.1.2', 'manifest.webmanifest', 'config/rooms.json',
   ...['alat', 'avatar', 'ehap', 'ehap-jawab', 'gaya', 'main', 'perabot', 'rakan', 'suasana', 'tari', 'watak', 'semporna', 'atrium', 'malam', 'orbit', 'terumbu'].map((n) => `baharu/src/${n}.js`),
   ...['auth', 'identiti', 'masuk', 'sesi-awal', 'had-sesi', 'pilih', 'bunyi', 'muzik', 'pasang', 'ui', 'kawalan', 'ehap-ilmu'].map((n) => `src/${n}.js`),
   'bilik/sembang-sm.js?v=2.8.1', 'hologram/', 'hologram/index.html',
@@ -12,7 +12,7 @@ const FAIL = ['./', 'index.html', 'gaya.css?v=2.8.0', 'baharu/gaya.css?v=3.1.1',
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSI).then((c) => c.addAll(FAIL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSI).then((c) => c.addAll(FAIL.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('sekolah-maya-') && k !== VERSI).map((k) => caches.delete(k))))
@@ -31,5 +31,5 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(fetch(req).then((r) => {
     if (r.ok && !url.search) { const salin = r.clone(); caches.open(VERSI).then((c) => c.put(req, salin)).catch(() => { /* storan penuh */ }); }
     return r;
-  }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then((ada) => ada || caches.match('index.html'))));
+  }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then((ada) => ada || caches.match(req, { ignoreSearch: true })).then((ada) => ada || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });
