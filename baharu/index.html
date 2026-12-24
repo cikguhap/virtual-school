@@ -7,10 +7,10 @@
   <meta name="robots" content="noindex">
   <title>Virtual School SMK Bugaya II (ujian)</title>
   <meta name="theme-color" content="#1d1512">
-  <meta name="versi" content="3.0.0-fasa-b">
+  <meta name="versi" content="3.0.0-fasa-c">
   <link rel="icon" type="image/png" href="ikon/favicon.png">
   <link rel="stylesheet" href="gaya.css?v=2.8.0">
-  <link rel="stylesheet" href="baharu/gaya.css?v=3.0.0b">
+  <link rel="stylesheet" href="baharu/gaya.css?v=3.0.0c">
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -44,6 +44,7 @@
     <button id="a-lari" type="button" aria-pressed="false">Lari</button>
     <button id="a-lompat" type="button">Lompat</button>
   </div>
+  <div id="bar-sembang"></div>
   <div id="toast" role="status" hidden></div>
   <div id="silau" aria-hidden="true"></div>
 
@@ -116,6 +117,7 @@
     </section>
   </div>
 
+  <script src="bilik/sembang-sm.js?v=2.8.0" data-lokasi="lobi" data-bar="#bar-sembang" defer></script>
   <script type="module">
     const el = (i) => document.getElementById(i), status = el('status-muat');
     const kemajuan = (k, teks) => { el('bar-muat').style.width = `${Math.round(k * 100)}%`; if (teks) status.textContent = teks; };

@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GAYA, gayaTersimpan, simpanGaya, pilihGaya } from './gaya.js';
 import { buatEhap } from './ehap.js';
 import { suasana } from './suasana.js';
+import { buatRakan } from './rakan.js';
 import { avatarModular } from './avatar.js';
 import { wataktersimpan, pemilihWatak } from './watak.js';
 import { buatKawalan } from '../../src/kawalan.js';
@@ -60,7 +61,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   bayang.rotation.x = -Math.PI / 2; bayang.renderOrder = 3; s.add(bayang);
   // Cermin laut: avatar tidak pernah kelihatan di dalamnya dan ia dikemas kini selang satu bingkai
   if (dunia.laut) { const asal = dunia.laut.onBeforeRender; let n = 0; dunia.laut.onBeforeRender = function (...a) { if (n++ % 2 && n > 4) return; const v = orang.visible; orang.visible = false; asal.apply(this, a); orang.visible = v; }; }
-  const ehap = buatEhap(s, { tema: dunia.ehap, pusat: dunia.meja, profil, versi: document.querySelector('meta[name="versi"]')?.content, tenang: TENANG, bilaBuka() { laju = 0; kawalan.set_semula(); setMod('ehap'); }, bilaTutup() { if (mod === 'ehap') setMod('jalan'); } });
+  const ehap = buatEhap(s, { tema: dunia.ehap, pusat: dunia.meja, profil, versi: document.querySelector('meta[name="versi"]')?.content, tenang: TENANG, bilaBuka() { window.SekolahMaya?.sembang?.tutup?.(); laju = 0; kawalan.set_semula(); setMod('ehap'); }, bilaTutup() { if (mod === 'ehap') setMod('jalan'); } });
   dunia.halangan.push(ehap.halangan);
   const gerak = []; s.traverse((o) => o.userData.gerak && gerak.push([o, o.userData.gerak]));
 
@@ -78,7 +79,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   addEventListener('resize', saiz); gunaTahap();
 
   // ---------- Keadaan pemain ----------
-  let mod = 'jalan', laju = 0, belok = 0, kerusi = null, gerbang = null, gerbangLepas = null, larian = false, shift = false, langkah = 0, dekatMeja = false;
+  let mod = 'jalan', laju = 0, belok = 0, kerusi = null, gerbang = null, gerbangLepas = null, larian = false, shift = false, langkah = 0, dekatMeja = false, lompatN = 0; const namaProfil = () => (profil.nama || profil.id || '').split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
   const setMod = (m) => { mod = m; document.body.dataset.mod = m; };
   const dariId = new URLSearchParams(location.search).get('dari'), asal = dunia.pintu.find((p) => p.bilik.id === dariId), simpan = baca(sessionStorage, 'virtual-school-kedudukan');
   if (asal) av.letak(asal.x * 0.62, 1 + (asal.z - 1) * 0.62, Math.PI - asal.a); else if (simpan) { const g = dunia.pintu.find((p) => Math.hypot(simpan.x - p.x, simpan.z - p.z) < LEPAS); if (g) av.letak(g.x * 0.62, 1 + (g.z - 1) * 0.62, Math.PI - g.a); else av.letak(simpan.x, simpan.z, simpan.ry); } else av.letak(dunia.mula.x, dunia.mula.z, dunia.mula.ry);
@@ -92,7 +93,7 @@ export async function mula(sesi, kemajuan = () => {}) {
 
   // ---------- Aksi ----------
   const tekan = (id, ya) => el(id).setAttribute('aria-pressed', String(ya));
-  function lompat() { if (mod !== 'jalan' || av.R.aksi) return; av.R.aksi = 'lompat'; bunyi.klik(); }
+  function lompat() { if (mod !== 'jalan' || av.R.aksi) return; av.R.aksi = 'lompat'; lompatN++; bunyi.klik(); }
   function tukarLari() { larian = !larian; tekan('a-lari', larian); bunyi.klik(); }
   function tukarMata(ya = !K.mata, ingat = true) { K.mata = ya; if (ingat) tulis(localStorage, 'virtual-school-mata', ya); tekan('a-mata', ya); el('a-mata').title = ya ? 'Kembali ke paparan belakang avatar' : 'Lihat melalui mata avatar'; if (ya) K.pitch = 0.02; else K.pitch = 0.16; }
   let animasi = null;                       // pergerakan ke atau dari kerusi: { dari, ke, t, ms, siap }
@@ -118,6 +119,11 @@ export async function mula(sesi, kemajuan = () => {}) {
   });
   addEventListener('keyup', (e) => { if (e.key === 'Shift') shift = false; }); addEventListener('blur', () => { shift = false; });
   tekan('a-mata', K.mata);
+
+  // ---------- Rakan masa nyata dan Sembang (guru, guru disiplin, pentadbir) ----------
+  const rakan = buatRakan({ adegan: s, lokasi: 'lobi-baharu', kamera, tahap: () => tahap, saya: () => ({ x: av.R.x, z: av.R.z, ry: av.R.ry, duduk: mod === 'duduk', lompatN, nama: pilihan.nama || namaProfil(), watak: pilihan, mata: K.k > 0.6 }) });
+  addEventListener('sm-sembang', () => { if (ehap.terbuka()) ehap.tutup(); laju = 0; kawalan.set_semula(); });
+  window.SekolahMaya?.sembang?.semak?.();
 
   // ---------- Gerbang ----------
   function bukaGerbang(g) {
@@ -152,7 +158,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   el('butang-watak').addEventListener('click', (e) => { e.currentTarget.blur(); bunyi.klik(); bukaWatak(); });
 
   // ---------- Bar atas ----------
-  const lukisNama = () => { el('pengguna').textContent = pilihan.nama || (profil.nama || profil.id).split(/\s+/).slice(0, 2).join(' '); }; lukisNama();
+  const lukisNama = () => { el('pengguna').textContent = pilihan.nama || namaProfil(); }; lukisNama();
   const bb = el('butang-bunyi'), lukisBunyi = () => { const m = bunyi.mod(); bb.textContent = IKON_MOD[m]; bb.setAttribute('aria-label', NAMA_MOD[m]); bb.title = NAMA_MOD[m]; }; lukisBunyi();
   bb.addEventListener('click', () => { bb.blur(); bunyi.kitar(); lukisBunyi(); bunyi.klik(); });
   el('butang-keluar').addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Log keluar…'; try { await logKeluar(); } finally { location.replace(`${location.pathname}?keluar=1`); } });
@@ -223,7 +229,7 @@ export async function mula(sesi, kemajuan = () => {}) {
       }
     } else laju = lembut(laju, 0, 11, dt);
     if (laju && av.R.aksi !== 'lompat') { const l0 = langkah; langkah += laju * dt / (laju > 2.3 ? 1.6 : 1.15); if (Math.floor(langkah * 2) !== Math.floor(l0 * 2)) bunyi.langkah('jubin'); }
-    av.kemas(dt, t, { laju, belok }); dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera);
+    av.kemas(dt, t, { laju, belok }); dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera); rakan.kemas(dt, t);
     const jm = Math.hypot(r.x - dunia.meja.x, r.z - dunia.meja.z); if (jm < 2.1 && !dekatMeja) { dekatMeja = true; bunyi.peta(); } else if (jm > 3) dekatMeja = false;
   }
 
@@ -246,7 +252,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   // Cangkuk ujian (tiada data peribadi)
   let masaUji = 0;
   window.__vs = {
-    keadaan: () => ({ mod, laju: +laju.toFixed(2), x: +av.R.x.toFixed(2), z: +av.R.z.toFixed(2), ry: +av.R.ry.toFixed(2), aksi: av.R.aksi, mata: K.mata, tahap }), K, tahap: (t) => { tahap = t; gunaTahap(); }, dunia, R, ehap, s, kamera, letak: (...a) => { av.letak(...a); K.yaw = a[2] + Math.PI; },
+    keadaan: () => ({ mod, laju: +laju.toFixed(2), x: +av.R.x.toFixed(2), z: +av.R.z.toFixed(2), ry: +av.R.ry.toFixed(2), aksi: av.R.aksi, mata: K.mata, tahap }), K, tahap: (t) => { tahap = t; gunaTahap(); }, dunia, R, ehap, rakan, s, kamera, letak: (...a) => { av.letak(...a); K.yaw = a[2] + Math.PI; },
     langkah: (n = 1, dt = 1 / 30, papar = true) => { for (let i = 0; i < n; i++) { masaUji += dt; kemas(dt, masaUji); kemasKamera(dt); } if (papar) lukis(dt, masaUji); }, segi: () => { R.info.autoReset = false; R.info.reset(); lukis(0.03, masaUji); const i = { ...R.info.render }; R.info.autoReset = true; return i; },
   };
 }

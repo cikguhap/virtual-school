@@ -18,8 +18,8 @@ const GANTI = {
   watak: (c) => 'Tekan butang "Watak" di atas untuk menukar gaya kepala, pakaian, warna kulit dan nama paparan. '
     + (GURU.includes(c.peranan) ? 'Pilihan disimpan dalam peranti ini.' : 'Murid dan pengawas memakai uniform sekolah. Pilihan disimpan dalam peranti ini.') + ' Buat masa ini, bilik masih menggunakan watak lama.',
   kualiti: () => 'Kualiti grafik diselaraskan secara automatik mengikut kemampuan peranti. Jika masih tersekat, tekan butang "Gaya" dan pilih Atrium Cahaya Siang, kemudian tutup tab lain.',
-  sembang: (c) => (GURU.includes(c.peranan) ? 'Sembang belum dibuka di lobi baharu ini. Buat masa ini, gunakan Sembang di dalam bilik.' : 'Sembang hanya untuk guru, guru disiplin dan pentadbir.') + ' Jangan kongsi kata laluan atau maklumat peribadi murid dalam sembang.',
-  rakan: () => 'Pengguna lain belum dipaparkan di lobi baharu ini. Ciri itu akan ditambah kemudian.',
+  sembang: (c) => (GURU.includes(c.peranan) ? 'Tekan butang "Sembang" di kanan bawah. Satu saluran dikongsi oleh lobi, Bilik PBS, Bilik e-RPH dan Bilik Disiplin, dan setiap mesej menunjukkan bilik pengirim.' : 'Sembang hanya untuk guru, guru disiplin dan pentadbir.') + ' Jangan kongsi kata laluan atau maklumat peribadi murid dalam sembang.',
+  rakan: (c) => (GURU.includes(c.peranan) ? 'Guru, guru disiplin dan pentadbir nampak satu sama lain di lobi, walaupun memilih gaya yang berbeza. Paling banyak 12 pengguna terdekat dipaparkan.' : 'Hanya guru, guru disiplin dan pentadbir nampak satu sama lain. Kedudukan anda tidak dikongsi.'),
   pasang: () => 'Lobi baharu ini masih dalam ujian dan belum boleh dipasang sebagai aplikasi.',
 };
 for (const t of TOPIK) if (GANTI[t.id]) t.jawab = GANTI[t.id];
