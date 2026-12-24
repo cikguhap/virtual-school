@@ -3,7 +3,8 @@
 ## Virtual School 3.2.0 (sokongan Bilik PBS baharu)
 
 - `badanRobot` dieksport daripada `baharu/src/ehap.js`; `rakan.js` menerima `bilaReaksi` dan memulangkan `reaksi(jenis, kepada)`.
-- Aset watak baharu: `rambut-bob-lembut` (bob paras dagu) dan `p-blaus-hijau`, digunakan oleh Teacher Martha; belum ada dalam pemilih watak. `R.kuyu` (0 hingga 1) menurunkan kelopak mata sedikit.
+- Aset watak baharu: `rambut-bob-lembut` (bob paras dagu) dan `p-blaus-hijau`, digunakan oleh Teacher Martha; belum ada dalam pemilih watak. `R.kuyu` (0 hingga 1) menurunkan kelopak mata; lalai 0.14 lelaki, 0.2 perempuan.
+- `R.capai`: tangan ke titik sebenar dalam dunia (menekan skrin, mengambil buku), dengan badan condong dan kepala memandang sasaran.
 
 ## Virtual School 3.1.2 (gerakan bilik; modul berversi)
 

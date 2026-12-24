@@ -227,6 +227,21 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       }
       if (w < 0.999) { RANTAI.forEach((n, i) => { const b = tulang[n]; b.quaternion.copy(a.copy(b.quaternion).slerp(dulu[i], 1 - w)); }); tulang.Hips.position.lerp(hd, 1 - w); g.updateWorldMatrix(false, true); }
     }
+    /** Capaian ke titik sebenar dalam dunia (menekan skrin, mengambil buku), di atas apa-apa gerakan lain.
+     *  R.capai = { w, condong, pandang: Vector3, Right|Left: { w, p, f, t, j, telunjuk } }: pergelangan p, arah jari f, arah tapak t, genggaman j (0..1). */
+    let sedangCapai = false;
+    function capai() {
+      const K = R.capai; if (!K || K.w < 0.002) { if (sedangCapai) { sedangCapai = false; genggam.Left = genggam.Right = -9; } return; } sedangCapai = true; g.updateWorldMatrix(true, true);
+      const Qb = g.getWorldQuaternion(new T.Quaternion()), kanan = V().set(1, 0, 0).applyQuaternion(Qb), condong = new T.Quaternion().setFromAxisAngle(kanan, (K.condong || 0) * K.w / 2); putar(tulang.Spine, condong); putar(tulang.Spine1, condong);
+      if (K.pandang) { const q = new T.Quaternion().setFromUnitVectors(V().set(0, 0, 1).applyQuaternion(Qb), K.pandang.clone().sub(di('Head')).normalize()); putar(tulang.Neck, new T.Quaternion().slerp(q, 0.3 * K.w)); putar(tulang.Head, new T.Quaternion().slerp(q, 0.4 * K.w)); }
+      for (const h of tangan) {
+        const n = h.s, m = K[n], w = m ? K.w * m.w : 0; if (w < 0.002) continue; const T3 = ['Arm', 'ForeArm', 'Hand'].map((x) => tulang[n + x]), dulu = T3.map((b) => b.quaternion.clone()), [A, B, C] = T3, [l1, l2] = panjang[n];
+        duaTulang(A, B, C, di(n + 'Arm'), m.p.clone(), l1, l2, V().set(0.55 * h.arah, -1, -0.15).applyQuaternion(Qb));
+        const paksi = di(n + 'Hand').sub(di(n + 'ForeArm')).normalize(), nn = V().copy(h.tapak).applyQuaternion(C.getWorldQuaternion(new T.Quaternion())), mm = m.t.clone(); nn.addScaledVector(paksi, -nn.dot(paksi)).normalize(); mm.addScaledVector(paksi, -mm.dot(paksi)).normalize(); putar(B, new T.Quaternion().setFromAxisAngle(paksi, Math.atan2(V().crossVectors(nn, mm).dot(paksi), nn.dot(mm)) * 0.6));
+        C.quaternion.copy(B.getWorldQuaternion(new T.Quaternion()).invert().multiply(asasTangan(m.f, m.t)).multiply(h.songsang)); T3.forEach((b, i) => { b.quaternion.copy(dulu[i].slerp(b.quaternion, w)); }); A.updateWorldMatrix(false, true);
+        kepal(n, genggam[n] + (m.j - genggam[n]) * w); if (m.telunjuk) for (const q of jari) if (q.s === n && /Index/.test(q.b.name)) q.b.quaternion.slerp(q.a, w);
+      }
+    }
     const T0 = D.tulang.map((n) => tulang[n]), klip = {}; for (const k in D.klip) { const c = D.klip[k]; klip[k] = { ...c, q: ke(c.q, Int16Array), h: ke(c.h, Float32Array), masa: jenis === 'lelaki' && k === 'diam' ? c.n * 0.55 : 0, w: k === 'diam' ? 1 : 0 }; }
     const a = new T.Quaternion(), b = new T.Quaternion(), hasil = T0.map(() => new T.Quaternion()), pinggul = new T.Vector3(), N = T0.length, r = rawak(jenis === 'lelaki' ? 77 : 1234);
     const ambil = (c, i, f, n, q) => { q.fromArray(c.q, (f * N + i) * 4); b.fromArray(c.q, (((f + 1) % c.n) * N + i) * 4); q.x /= 32767; q.y /= 32767; q.z /= 32767; q.w /= 32767; b.x /= 32767; b.y /= 32767; b.z /= 32767; b.w /= 32767; return q.slerp(b, n).normalize(); };
@@ -253,7 +268,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       const nafas = Math.sin(t * 1.45 + M.fasa), angguk = bercakap ? 0.022 * Math.sin(t * 2.7 + M.fasa) + 0.018 * Math.sin(t * 4.3) : 0;
       tulang.Neck.quaternion.multiply(dq.setFromEuler(e.set(M.hy * 0.35 + angguk * 0.5, M.hx * 0.4, 0))); tulang.Head.quaternion.multiply(dq.setFromEuler(e.set(M.hy * 0.65 + angguk, M.hx * 0.6, M.hx * 0.08 + 0.012 * Math.sin(t * 0.5 + M.fasa)))); tulang.Spine2.quaternion.multiply(dq.setFromEuler(e.set(-0.009 * nafas, 0, 0)));
       // Kerdipan: tutup pantas, buka lebih perlahan, kadangkala berganda
-      if ((M.kelip -= dt) < 0) { M.kt = 0; M.kelip = r() < 0.15 ? 0.32 : 2 + r() * 3.6; } M.kt += dt; const kl = M.kt < 0.07 ? M.kt / 0.07 : M.kt < 0.1 ? 1 : Math.max(0, 1 - (M.kt - 0.1) / 0.15), kelip = Math.min(1, Math.max(kl, R.kuyu || 0) + Math.max(0, M.py) * 0.16);          // kuyu: kelopak sedikit turun supaya mata lebih kecil
+      if ((M.kelip -= dt) < 0) { M.kt = 0; M.kelip = r() < 0.15 ? 0.32 : 2 + r() * 3.6; } M.kt += dt; const kl = M.kt < 0.07 ? M.kt / 0.07 : M.kt < 0.1 ? 1 : Math.max(0, 1 - (M.kt - 0.1) / 0.15), kelip = Math.min(1, Math.max(kl, R.kuyu ?? (jenis === 'lelaki' ? 0.14 : 0.2)) + Math.max(0, M.py) * 0.16);          // kuyu: kelopak sedikit turun supaya mata lebih kecil
       // Pertuturan: suku kata bertindih dengan jeda frasa
       M.cakap = lembut(M.cakap || 0, bercakap, 6, dt); const u = t * 1 + M.fasa, frasa = T.MathUtils.smoothstep(Math.sin(u * 0.9) + 0.5 * Math.sin(u * 2.1), -0.75, -0.2), s1 = Math.max(0, Math.sin(u * 14.5 + 2.1 * Math.sin(u * 3.1))), s2 = 0.5 + 0.5 * Math.sin(u * 5.3 + 1.7 * Math.sin(u * 2.3)), v = M.cakap * frasa;
       const senyum = 0.02 + 0.07 * T.MathUtils.smoothstep(Math.sin(t * 0.31 + M.fasa), 0.35, 0.9) + 0.05 * M.cakap, X = [kelip, kelip, v * s1 * (0.12 + 0.24 * s2) - 0.1 * (1 - v * s1), senyum * (1 - 0.5 * v * s1), v * (1 - s2) * 0.3 * s1, v * Math.max(0, 0.5 - s2) * 0.4, v * s2 * 0.12, 0.1 * Math.max(0, Math.sin(t * 0.47 + M.fasa)), v * 0.3 * Math.max(0, Math.sin(u * 1.3)) + 0.05, 0.04 + senyum * 0.35];
@@ -263,7 +278,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
       pilihPose(dt, mahu === 'diam' && !R.tari && !TR.w && klip.diam.w / jum > 0.85);
       tanganBerpose(Math.min(1, ((klip.lari?.w || 0) * 1.02 + klip.jalan.w * 0.9) / jum + (klip.duduk?.w || 0) / jum * 0.22 + (klip.lompat?.w || 0) / jum * 0.3));
-      menari(dt);
+      menari(dt); capai();
     }
     const letak = (x, z, ry) => { R.x = x; R.z = z; R.ry = ry; }; kemas(0, 0);
     /** Warna kulit: tekstur asal didarab dengan nisbah warna pilihan (KULIT[1] ialah warna asal). */
