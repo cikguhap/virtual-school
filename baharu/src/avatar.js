@@ -17,7 +17,6 @@ export const PAKAIAN = {
 // Uniform sementara: bentuk pakaian sedia ada dengan kain dan warna sendiri (tukar di sini apabila uniform sebenar diterima).
 const KAIN = (w) => ({ w, r: 0.85, peta: 'tudung-kain.webp', ulang: [5, 5] }), KURUNG = (baju, kain) => ({ asas: 'kurung-klasik', mat: { baju: KAIN(baju), kain: KAIN(kain), lengan: KAIN(baju), kasut: { w: '#fff', r: 0.42, peta: 'kasut-hitam.webp' } } });
 const SERAGAM = {
-  'p-blaus-hijau': { asas: 'p-blaus', mat: { baju: { peta: 'p-blaus-hijau.webp' } } },
   'seragam-l-murid': { asas: 'l-formal', buang: ['tali'], mat: { baju: { w: '#dedfe2', peta: 'seragam-murid.webp' } } },
   'seragam-l-pengawas': { asas: 'seragam-l-kemas', mat: { baju: { peta: 'seragam-pengawas.webp' }, tali: { w: '#6b1222' } } },
   'seragam-p-murid': KURUNG('#dcdde0', '#4fa3b5'),
@@ -64,8 +63,18 @@ function tahapButiran(j, ringan) {
 async function binaBahagian(e, rangka) {
   let B = geoAsas.get(e); if (!B) geoAsas.set(e, (B = nyahkod(e)));
   const j = new T.SkinnedMesh(salinGeo(B, true), await binaBahan(e)), a = e.mat; j.userData.asas = B; j.userData.e = e; j.userData.penuh = j.geometry;
-  j.name = e.nama; j.frustumCulled = false; j.castShadow = !a.lut; j.receiveShadow = !a.rambut && e.nama !== 'eyes'; if (a.lut) j.renderOrder = 2; j.bind(rangka, new T.Matrix4()); return j;
+  j.name = e.nama; j.frustumCulled = false; j.castShadow = !a.lut; j.receiveShadow = !a.rambut && e.nama !== 'eyes'; if (a.lut) j.renderOrder = 2; j.bind(rangka, new T.Matrix4()); if (!a.lut) for (const m of [j.material].flat()) { m.userData.tempat = rangka.tempat; m.onBeforeCompile = sediaDuduk; } return j;
 }
+/** Permukaan tempat duduk (0.42 m di semua ruang): kain dan badan di atas kerusi tidak turun melepasi permukaan ini. */
+const TEMPAT = 0.42, sediaDuduk = function (S) {
+  S.uniforms.tempat = this.userData.tempat;
+  S.vertexShader = S.vertexShader.replace('#include <common>', '#include <common>\nuniform float tempat;').replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  if (tempat > 0.0) {
+    vec4 dw = modelMatrix * vec4(transformed, 1.0); float dh = tempat - dw.y;
+    float dk = smoothstep(0.34, 0.28, abs(transformed.x)) * smoothstep(0.27, 0.22, transformed.z) * smoothstep(-0.4, -0.3, transformed.z) * step(0.0, dh) * smoothstep(0.24, 0.18, dh);
+    transformed.y += dh * dk;
+  }`);
+};
 function nyahkod(e) {
   const p = ke(e.p, Uint16Array), P = new Float32Array(p.length); for (let i = 0; i < p.length; i++) P[i] = p[i] * e.s + e.a[i % 3];
   const u = ke(e.u, Int16Array), U = new Float32Array(u.length); for (let i = 0; i < u.length; i++) U[i] = u[i] * e.us;
@@ -84,7 +93,7 @@ async function binaBahan(e) {
 }
 export async function avatarModular(k) {
   const [A, gm] = await Promise.all([muatFail('asas' + k), import('../aset/gerak.js')]), g = new T.Group(), tulang = {}, muka = [], tl = A.tulang.map((b) => { const o = new T.Bone(); o.name = b.n; o.position.fromArray(b.t); o.quaternion.fromArray(b.q); return (tulang[b.n] = o); });
-  A.tulang.forEach((b, i) => (b.p ? tulang[b.p] : g).add(tl[i])); g.updateMatrixWorld(true); const rangka = new T.Skeleton(tl); let gigi = null, badan = null, penuh = null;
+  A.tulang.forEach((b, i) => (b.p ? tulang[b.p] : g).add(tl[i])); g.updateMatrixWorld(true); const rangka = new T.Skeleton(tl); rangka.tempat = { value: -9 }; g.userData.tempat = rangka.tempat; let gigi = null, badan = null, penuh = null;
   for (const e of A.L) { const j = await binaBahagian(e, rangka); g.add(j); if (j.morphTargetInfluences) muka.push(j.morphTargetInfluences); if (e.nama === 'teeth') gigi = j.material; if (e.nama === 'body') { badan = j; penuh = j.geometry.index.array.slice(); } }
   const h = hidupkan(k === 'L' ? 'lelaki' : 'perempuan', gm.default[k === 'L' ? 'lelaki' : 'perempuan'], g, tulang, muka, gigi), dipakai = new Map(); let versi = 0, jauh = false;
   h.pakai = async (ids) => {
@@ -205,7 +214,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
     function joging(dt, laju, w) { if (w < 0.003) return; JG.f = (JG.f + dt / TEMPOH_JOGING(laju)) % 1; g.updateWorldMatrix(true, true); gayakan(sasaranJoging(JG.f, laju, jenis !== 'lelaki'), w); }
     function menari(dt) {
       if (R.tari && R.tari !== TR.id && TR.w < 0.02) { TR.id = R.tari; TR.t = RENTAK[TR.id] ? Date.now() / 1000 % RENTAK[TR.id] : 0; }
-      const mahu = R.tari && R.tari === TR.id ? 1 : 0; TR.w = Math.max(0, Math.min(1, TR.w + dt * (mahu ? 2.4 : -3))); if (!TR.w) { TR.id = null; return; } TR.t += dt;
+      if (!TR.id) { TR.w = 0; return; } const mahu = R.tari && R.tari === TR.id ? 1 : 0; TR.w = Math.max(0, Math.min(1, TR.w + dt * (mahu ? 2.4 : -3))); if (!TR.w) { TR.id = null; return; } TR.t += dt;
       gayakan(sasaranTari(TR.id, TR.t, jenis !== 'lelaki'), TR.w * TR.w * (3 - 2 * TR.w));
     }
     /** Selesaikan sasaran badan o dengan kinematik songsang dan campurkan dengan berat w. */
@@ -241,7 +250,11 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
     function capai() {
       const K = R.capai; if (!K || K.w < 0.002) { if (sedangCapai) { sedangCapai = false; genggam.Left = genggam.Right = -9; } return; } sedangCapai = true; g.updateWorldMatrix(true, true);
       const Qb = g.getWorldQuaternion(new T.Quaternion()), kanan = V().set(1, 0, 0).applyQuaternion(Qb), condong = new T.Quaternion().setFromAxisAngle(kanan, (K.condong || 0) * K.w / 2); putar(tulang.Spine, condong); putar(tulang.Spine1, condong);
-      if (K.pandang) { const q = new T.Quaternion().setFromUnitVectors(V().set(0, 0, 1).applyQuaternion(Qb), K.pandang.clone().sub(di('Head')).normalize()); putar(tulang.Neck, new T.Quaternion().slerp(q, 0.3 * K.w)); putar(tulang.Head, new T.Quaternion().slerp(q, 0.4 * K.w)); }
+      if (K.tegak != null) {      // duduk tegak: lengkung tulang belakang kembali ke asal, kemudian leher diletakkan di atas pinggul
+        for (const x of ['Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder']) if (tulang[x] && ikatT[x]) tulang[x].quaternion.slerp(ikatT[x], K.w); tulang.Spine.updateWorldMatrix(false, true);
+        const u = V().set(0, Math.cos(K.tegak), Math.sin(K.tegak)).applyQuaternion(Qb), d = di('Neck').sub(di('Hips')).normalize(); putar(tulang.Spine, new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(d, u), K.w)); putar(tulang.Spine, new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(di('Neck').sub(di('Hips')).normalize(), u), K.w));
+      }
+      if (K.pandang) { const q = new T.Quaternion().setFromUnitVectors(V().set(0, 0, 1).applyQuaternion(Qb), K.pandang.clone().sub(di('Head')).normalize()); putar(tulang.Neck, new T.Quaternion().slerp(q, 0.3 * K.w * (K.tunduk ?? 1))); putar(tulang.Head, new T.Quaternion().slerp(q, 0.4 * K.w * (K.tunduk ?? 1))); }
       for (const h of tangan) {
         const n = h.s, m = K[n], w = m ? K.w * m.w : 0; if (w < 0.002) continue; const T3 = ['Arm', 'ForeArm', 'Hand'].map((x) => tulang[n + x]), dulu = T3.map((b) => b.quaternion.clone()), [A, B, C] = T3, [l1, l2] = panjang[n];
         const bahu = di(n + 'Arm'), lipat = V().set(0.05 * h.arah, -0.1, 0.25).applyQuaternion(Qb).add(bahu), sasar = lipat.lerp(m.p, m.lurus ?? 1), jr = sasar.clone().sub(bahu), mak = (l1 + l2) * 0.965; if (jr.length() > mak) sasar.copy(bahu).addScaledVector(jr.normalize(), mak);      // sendi siku tidak pernah lurus sepenuhnya
@@ -283,7 +296,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       const senyum = 0.02 + 0.07 * T.MathUtils.smoothstep(Math.sin(t * 0.31 + M.fasa), 0.35, 0.9) + 0.05 * M.cakap, X = [kelip, kelip, v * s1 * (0.12 + 0.24 * s2) - 0.1 * (1 - v * s1), senyum * (1 - 0.5 * v * s1), v * (1 - s2) * 0.3 * s1, v * Math.max(0, 0.5 - s2) * 0.4, v * s2 * 0.12, 0.1 * Math.max(0, Math.sin(t * 0.47 + M.fasa)), v * 0.3 * Math.max(0, Math.sin(u * 1.3)) + 0.05, 0.04 + senyum * 0.35];
       if (gigi) gigi.color.setRGB(0.27, 0.11, 0.09).lerp(PUTIH, T.MathUtils.smoothstep(X[2], 0.03, 0.2));   // gigi terlindung bayang bibir apabila mulut tertutup
       for (const q of muka) if (q.length === 2) { q[0] = M.px; q[1] = -M.py; } else for (let i = 0; i < 10; i++) q[i] = X[i];
-      g.position.set(R.x, R.y, R.z); g.rotation.y = R.ry;
+      const wd = (klip.duduk?.w || 0) / jum; g.position.set(R.x, R.y + wd * (jenis === 'lelaki' ? 0.03 : 0.06), R.z); g.rotation.y = R.ry; if (g.userData.tempat) g.userData.tempat.value = wd > 0.02 ? TEMPAT * wd : -9;
       kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
       pilihPose(dt, mahu === 'diam' && !R.tari && !TR.w && klip.diam.w / jum > 0.85);
       tanganBerpose(Math.min(1, ((klip.lari?.w || 0) * 1.02 + klip.jalan.w * 0.9) / jum + (klip.duduk?.w || 0) / jum * 0.22 + (klip.lompat?.w || 0) / jum * 0.3));

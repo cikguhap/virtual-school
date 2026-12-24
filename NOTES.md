@@ -1,5 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.2.1 (postur duduk dan pakaian)
+- `avatar.js`: duduk tegak (`R.capai.tegak`, `tunduk`), badan dinaikkan ke permukaan kerusi 0.42 m, kain di atas kerusi diratakan dalam pelorek (`sediaDuduk`).
+- Pakaian baharu `p-martha` (blaus berkolar dan berbutang, skaf leher, skirt melepasi lutut). Tekstur lengan enam pakaian dibaiki (ketiak).
+
 ## Virtual School 3.2.0 (sokongan Bilik PBS baharu)
 
 - `badanRobot` dieksport daripada `baharu/src/ehap.js`; `rakan.js` menerima `bilaReaksi` dan memulangkan `reaksi(jenis, kepada)`.
