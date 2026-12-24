@@ -10,8 +10,9 @@ import { GAYA, gayaTersimpan, simpanGaya, pilihGaya } from './gaya.js';
 import { buatEhap } from './ehap.js';
 import { suasana } from './suasana.js';
 import { buatRakan } from './rakan.js';
+import { sediaPasang } from '../../src/pasang.js';
 import { avatarModular } from './avatar.js';
-import { wataktersimpan, pemilihWatak } from './watak.js';
+import { wataktersimpan, pemilihWatak, kongsiWatak } from './watak.js';
 import { buatKawalan } from '../../src/kawalan.js';
 import { buatUI } from '../../src/ui.js';
 import { bunyi, NAMA_MOD, IKON_MOD } from '../../src/bunyi.js';
@@ -25,7 +26,6 @@ const baca = (s, k) => { try { return JSON.parse(s.getItem(k)); } catch { return
 
 export async function mula(sesi, kemajuan = () => {}) {
   const { semua: bilik, profil } = sesi;
-  try { sessionStorage.setItem('virtual-school-baharu', '1'); } catch { /* storan disekat */ }
   try { localStorage.removeItem('sekolah-maya-pilih'); } catch { /* storan disekat */ }
 
   // ---------- Pelukis dan tahap kualiti automatik (3 tertinggi, 0 paling ringan) ----------
@@ -138,6 +138,9 @@ export async function mula(sesi, kemajuan = () => {}) {
     const g = gerbang; el('silau').style.setProperty('--sinar', g.bilik.warna); av.R.ry += sudutKecil(Math.PI - g.a - av.R.ry);
     alih({ x: g.x + Math.sin(g.a) * 0.5, z: g.z - Math.cos(g.a) * 0.5, ry: Math.PI - g.a, jalan: JALAN }, 1000); await tunggu(250); el('silau').classList.add('ya'); await tunggu(TENANG ? 100 : 850); location.assign(url);
   }
+  /** Panel mesej di lobi (tiada akses, pasang aplikasi). */
+  function mesej(tajuk, teks, tindakan = []) { setMod('panel'); laju = 0; kawalan.set_semula(); batalPanel = () => { if (mod === 'panel') setMod('jalan'); }; ui.panel(tajuk, teks, tindakan); }
+  const pasang = sediaPasang((...a) => { if (mod === 'jalan') mesej(...a); });
   addEventListener('pageshow', (e) => { if (!e.persisted) return; el('silau').classList.remove('ya'); ui.tutup(); animasi = null; gerbang = null; const g = gerbangLepas; if (g) av.letak(g.x * 0.62, 1 + (g.z - 1) * 0.62, Math.PI - g.a); setMod('jalan'); });
 
   // ---------- Gaya lobi ----------
@@ -146,13 +149,13 @@ export async function mula(sesi, kemajuan = () => {}) {
     e.currentTarget.blur(); if (mod !== 'jalan') return; bunyi.klik(); laju = 0; kawalan.set_semula(); setMod('gaya');
     const g = await pilihGaya({ semasa: gaya, ringan: perlahan() }); if (!g || g.id === gaya.id) { setMod('jalan'); return; }
     // Muat semula halaman supaya memori grafik gaya lama dilepaskan sepenuhnya; log masuk dan kedudukan kekal
-    simpanGaya(g.id); setMod('pindah'); el('pemuatan').hidden = false; el('status-muat').textContent = `Menukar kepada ${g.nama}…`; el('bar-muat').style.width = '4%'; requestAnimationFrame(() => el('pemuatan').classList.remove('siap')); await tunggu(TENANG ? 50 : 500); location.replace(location.pathname);
+    simpanGaya(g.id); setMod('pindah'); el('pemuatan').hidden = false; el('status-muat').textContent = `Menukar kepada ${g.nama}…`; el('bar-muat').style.width = '4%'; requestAnimationFrame(() => el('pemuatan').classList.remove('siap')); await tunggu(TENANG ? 50 : 500); location.replace(`${location.pathname}?paparan=3d`);
   });
 
   // ---------- Pemilih watak ----------
   const pemilih = pemilihWatak({
     async cuba(p) { const a = await sediaAvatar(p); if (!a) return; if (a !== av) { a.letak(av.R.x, av.R.z, av.R.ry); orang.remove(av.objek); av = a; orang.add(av.objek); } R.shadowMap.needsUpdate = true; },
-    simpan(p) { pilihan = p; tulis(localStorage, kunciWatak, p); bunyi.simpan(); lukisNama(); }, tutup() { setMod('jalan'); K.pitch = 0.16; K.zum = 1; if (baca(localStorage, 'virtual-school-mata')) tukarMata(true, false); mulaBantuan(); },
+    simpan(p) { pilihan = p; tulis(localStorage, kunciWatak, p); kongsiWatak(p); bunyi.simpan(); lukisNama(); }, tutup() { setMod('jalan'); K.yaw = av.R.ry + Math.PI; K.pitch = 0.16; K.zum = 1; if (baca(localStorage, 'virtual-school-mata')) tukarMata(true, false); mulaBantuan(); },
   });
   function bukaWatak(kali1 = false) { if (mod !== 'jalan') return; laju = 0; av.R.aksi = null; kawalan.set_semula(); tukarMata(false, false); K.yaw = av.R.ry; K.pitch = 0.04; setMod('watak'); pemilih.buka(pilihan, kali1); }
   el('butang-watak').addEventListener('click', (e) => { e.currentTarget.blur(); bunyi.klik(); bukaWatak(); });
@@ -162,7 +165,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   const bb = el('butang-bunyi'), lukisBunyi = () => { const m = bunyi.mod(); bb.textContent = IKON_MOD[m]; bb.setAttribute('aria-label', NAMA_MOD[m]); bb.title = NAMA_MOD[m]; }; lukisBunyi();
   bb.addEventListener('click', () => { bb.blur(); bunyi.kitar(); lukisBunyi(); bunyi.klik(); });
   el('butang-keluar').addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Log keluar…'; try { await logKeluar(); } finally { location.replace(`${location.pathname}?keluar=1`); } });
-  if (!sesi.baruMasuk) semakSesi().then((p) => { if (!p) location.replace(`${location.pathname}?sebab=tamat`); }).catch(() => { /* luar talian */ });
+  if (!sesi.baruMasuk) semakSesi().then((p) => { if (!p) location.replace(`${location.pathname}?sebab=tamat`); else if (p.peranan !== profil.peranan || JSON.stringify(p.bilik) !== JSON.stringify(profil.bilik)) location.reload(); }).catch(() => { /* luar talian */ });
   let bantuT = 0; function mulaBantuan() { const b = el('bantuan'); if (baca(localStorage, 'virtual-school-bantuan')) { b.hidden = true; return; } b.textContent = TELEFON ? 'Gerakkan joystick untuk berjalan dan seret skrin untuk melihat. Berjalan ke dalam gerbang untuk masuk bilik.' : 'W A S D untuk berjalan, Shift lari, Space lompat, C duduk, V tukar paparan. Seret untuk melihat.'; clearTimeout(bantuT); bantuT = setTimeout(() => { b.classList.add('pudar'); tulis(localStorage, 'virtual-school-bantuan', 1); }, 9000); }
 
   // ---------- Seret, cubit dan roda ----------
@@ -248,7 +251,13 @@ export async function mula(sesi, kemajuan = () => {}) {
   if (!window.__UJI) R.setAnimationLoop(() => { const d = jam.getDelta(), dt = Math.min(d, 0.05); kemas(dt, jam.elapsedTime); kemasKamera(dt); lukis(dt, jam.elapsedTime); ukur(d); });
   setMod('jalan'); muzik.mula();
   if (asal) maklum(`Anda baru dari ${asal.bilik.nama}.`);
-  if (baharu) bukaWatak(true); else mulaBantuan();
+  if (baharu) bukaWatak(true);
+  else {
+    if (!baca(localStorage, 'sekolah-maya-watak')) kongsiWatak(pilihan);
+    mulaBantuan();
+    if (sesi.sebab === 'tiada-akses' && sesi.kembali) mesej('MAAF, TIADA AKSES', '');
+    else if (sesi.appLama) mesej('Sekolah Maya kini satu aplikasi', 'Aplikasi bilik lama tidak digunakan lagi. Pasang aplikasi dari lobi ini, kemudian buang aplikasi lama dari skrin utama.', pasang.boleh() ? [{ nama: 'Pasang aplikasi', buat: () => { ui.tutup(); pasang.pasang(); } }] : []);
+  }
   // Cangkuk ujian (tiada data peribadi)
   let masaUji = 0;
   window.__vs = {

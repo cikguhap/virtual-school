@@ -23,7 +23,7 @@ export function pilihGaya({ semasa = null, ringan = false } = {}) {
       const tanda = g.id === semasa?.id ? 'Sedang digunakan' : ringan && g.id === 'atrium' ? 'Dicadangkan untuk peranti ini' : ''; if (tanda) { const e = document.createElement('em'); e.textContent = tanda; b.append(e); }
       b.addEventListener('click', () => { pilih = g; bunyi.pilih(); lukis(); }); return b;
     }));
-    el('gy-batal').hidden = !semasa; lukis(); p.hidden = false; el('gy-guna').focus({ preventScroll: true });
+    el('gy-batal').hidden = !semasa; el('gy-holo').hidden = !semasa; lukis(); p.hidden = false; el('gy-guna').focus({ preventScroll: true });
     const habis = (v) => { p.hidden = true; p.removeEventListener('keydown', kunci); siap(v); }, kunci = (e) => { e.stopPropagation(); if (e.key === 'Escape' && semasa) habis(null); };
     p.addEventListener('keydown', kunci); el('gy-batal').onclick = () => { bunyi.tutup(); habis(null); }; el('gy-guna').onclick = () => { bunyi.simpan(); habis(pilih); };
   });

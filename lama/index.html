@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Sekolah Maya SMK Bugaya II (lobi asal)</title>
+  <meta name="theme-color" content="#13233d">
+  <meta name="versi" content="2.12.1 (sandaran)">
+  <link rel="icon" type="image/png" href="ikon/favicon.png">
+  <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
+  <link rel="stylesheet" href="gaya.css?v=2.8.0">
+  <script>
+    // Sandaran lobi 3D asal. Selepas keluar dari bilik, halaman utama memulangkan pengguna ke sini dalam tab yang sama.
+    var tandaLama = function () { try { sessionStorage.setItem('virtual-school-lama', '1'); } catch (e) { /* abaikan */ } };
+    tandaLama(); addEventListener('pagehide', tandaLama);   // log masuk mengosongkan sessionStorage, jadi tanda semula semasa keluar
+  </script>
+  <script>
+    // Aplikasi Sekolah Maya (PWA): hanya lobi boleh dipasang. Bilik yang dibuka dari aplikasi ini mengenali tanda ini.
+    if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) {
+      try { sessionStorage.setItem('sekolah-maya-hub', '1'); } catch (e) { /* abaikan */ }
+    }
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__pasang = e; dispatchEvent(new Event('sekolah-maya-pasang')); });
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+  </script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="pemuatan">
+    <div class="putar"></div>
+    <h1>Sekolah Maya SMK Bugaya II</h1>
+    <p id="status-muat">Sedang memuatkan…</p>
+  </div>
+
+  <header id="atas">
+    <div class="jenama"><b>Sekolah Maya</b><span>SMK Bugaya II, Semporna</span></div>
+    <span id="lokasi">Lobi</span>
+    <div class="kanan">
+      <span id="pengguna" hidden></span>
+      <button id="butang-pasang" class="btn kecil" type="button" hidden>Pasang aplikasi</button>
+      <button id="butang-kualiti" class="btn kecil" type="button">Kualiti: Tinggi</button>
+      <a class="btn kecil" href="hologram/" style="text-decoration:none;display:inline-flex;align-items:center">Hologram</a>
+      <button id="butang-keluar" class="btn kecil" type="button" hidden>Log keluar</button>
+    </div>
+  </header>
+
+  <p id="bantuan">Berjalan ke dalam portal untuk masuk bilik. W A S D / anak panah atau joystick untuk berjalan, seret untuk pusing, roda tetikus untuk zum.</p>
+
+  <div id="zum">
+    <button id="zum-masuk" class="btn" type="button" aria-label="Zum masuk">+</button>
+    <button id="zum-keluar" class="btn" type="button" aria-label="Zum keluar">−</button>
+    <button id="butang-bunyi" class="btn" type="button" aria-label="Bunyi" title="Bunyi">🔊</button>
+  </div>
+
+  <div id="bawah">
+    <button id="butang-watak" class="btn" type="button" title="Tukar rupa avatar">Watak</button>
+    <button id="butang-aksi" class="btn" type="button" title="Aksi watak" aria-haspopup="dialog" aria-expanded="false">Aksi</button>
+  </div>
+
+  <section id="aksi-panel" role="dialog" aria-modal="false" aria-labelledby="aksi-tajuk" hidden>
+    <div class="aksi-kepala"><h2 id="aksi-tajuk">Aksi watak</h2><button id="aksi-tutup" type="button" aria-label="Tutup aksi">✕</button></div>
+    <div id="aksi-grid"></div>
+    <p class="aksi-nota">Di komputer: tahan Shift untuk lari, Space untuk lompat, 1 hingga 5 untuk menari dan bersilat, 6 untuk tarian random.</p>
+  </section>
+  <div id="toast" role="status" hidden></div>
+
+
+  <div id="jam-menu" role="dialog" aria-modal="true" aria-labelledby="jam-tajuk" hidden>
+    <div class="jam-muka">
+      <p id="jam-masa"></p>
+      <h2 id="jam-tajuk">Pilih bilik</h2>
+      <div id="jam-senarai"></div>
+      <div id="jam-portal" hidden>
+        <p class="jp-label">Portal</p>
+        <h2 id="jp-nama"></h2>
+        <p id="jp-sub"></p>
+        <div id="jp-butang"></div>
+      </div>
+      <button id="jam-tutup" type="button" class="kedua">Tutup jam</button>
+    </div>
+  </div>
+  <div id="joystick" aria-label="Joystick"><div id="tombol"></div></div>
+
+  <section id="watak-dialog" class="kad" role="dialog" aria-modal="true" aria-labelledby="wk-tajuk" hidden>
+    <div class="lencana">SM</div>
+    <h2 id="wk-tajuk">Pilih watak anda</h2>
+    <p class="sek">Watak ini akan mewakili anda di Sekolah Maya.</p>
+    <form id="wk-borang" novalidate>
+      <span class="lbl">Jantina</span>
+      <div class="seg" id="wk-jantina" role="group" aria-label="Jantina"></div>
+      <div id="wk-gaya-baris">
+        <span class="lbl">Penampilan</span>
+        <div class="seg" id="wk-gaya" role="group" aria-label="Penampilan"></div>
+      </div>
+      <span class="lbl" id="wk-fesyen-label">Gaya rambut</span>
+      <div class="seg seg-banyak" id="wk-fesyen" role="group" aria-labelledby="wk-fesyen-label"></div>
+      <span class="lbl">Warna baju</span>
+      <div class="sw" id="wk-baju" role="group" aria-label="Warna baju"></div>
+      <span class="lbl">Warna kulit</span>
+      <div class="sw" id="wk-kulit" role="group" aria-label="Warna kulit"></div>
+      <label for="wk-nama">Nama paparan</label>
+      <input id="wk-nama" maxlength="20" autocomplete="nickname" placeholder="Contoh: Cikgu Andy">
+      <p class="pratonton-nota">Seret watak untuk melihatnya dari sudut lain. Disimpan dalam peranti ini sahaja.</p>
+      <div class="wk-tindakan">
+        <button id="wk-batal" class="btn" type="button">Batal</button>
+        <button id="wk-simpan" class="btn utama" type="submit">Simpan watak</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="ehap" role="dialog" aria-modal="false" aria-labelledby="ehap-tajuk" hidden>
+    <header>
+      <div class="eh-ikon" aria-hidden="true">eH</div>
+      <div class="eh-nama"><h2 id="ehap-tajuk">e-HAP</h2><p>Robot pembantu Sekolah Maya</p></div>
+      <button id="ehap-tutup" type="button" aria-label="Tutup sembang e-HAP">✕</button>
+    </header>
+    <div id="ehap-log" aria-live="polite"></div>
+    <div id="ehap-lazim" aria-label="Soalan lazim"></div>
+    <form id="ehap-borang" autocomplete="off">
+      <input id="ehap-input" type="text" maxlength="160" placeholder="Taip soalan, cth: bunyi tiada" aria-label="Soalan untuk e-HAP" enterkeyhint="send">
+      <button type="submit" class="btn utama">Tanya</button>
+    </form>
+  </section>
+
+  <div id="tabir" hidden>
+    <div id="panel" class="kad" role="dialog" aria-modal="true" aria-labelledby="panel-tajuk">
+      <h2 id="panel-tajuk"></h2>
+      <p id="panel-teks" class="sek"></p>
+      <div id="panel-butang"></div>
+    </div>
+  </div>
+
+  <div id="tabir-masuk" hidden>
+    <section id="log-masuk" class="kad" role="dialog" aria-modal="true" aria-labelledby="lm-tajuk">
+      <div class="lencana">SM</div>
+      <h2 id="lm-tajuk">Log masuk Sekolah Maya</h2>
+      <p class="sek">Satu log masuk untuk semua bilik: PBS, e-RPH, Disiplin dan Modul Matematik.</p>
+      <p id="lm-mesej" class="lm-mesej" role="status" hidden></p>
+      <form id="lm-borang" novalidate>
+        <label for="lm-id">ID pengguna</label>
+        <input id="lm-id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="lm-kata">Kata laluan</label>
+        <input id="lm-kata" name="password" type="password" autocomplete="current-password" required>
+        <p id="lm-ralat" class="lm-ralat" role="alert" hidden></p>
+        <button class="btn utama lm-hantar" type="submit">Log masuk</button>
+      </form>
+      <form id="lm-tukar" novalidate hidden>
+        <p class="lm-mesej">Log masuk kali pertama: tetapkan kata laluan baharu anda (sekurang-kurangnya 8 aksara).</p>
+        <label for="lm-baru">Kata laluan baharu</label>
+        <input id="lm-baru" type="password" autocomplete="new-password">
+        <label for="lm-ulang">Ulang kata laluan baharu</label>
+        <input id="lm-ulang" type="password" autocomplete="new-password">
+        <p id="lm-ralat2" class="lm-ralat" role="alert" hidden></p>
+        <button class="btn utama lm-hantar" type="submit">Simpan dan masuk</button>
+      </form>
+      <p class="pratonton-nota">Lupa kata laluan? Hubungi pentadbir Sekolah Maya.</p>
+      <p id="lm-versi" class="lm-versi"></p>
+      <script>document.getElementById('lm-versi').textContent = 'Versi ' + (document.querySelector('meta[name="versi"]')?.content || '');</script>
+    </section>
+  </div>
+
+  <!-- Sembang Sekolah Maya: hanya guru, guru disiplin dan pentadbir (dikuatkuasakan oleh peraturan Firebase) -->
+  <script src="bilik/sembang-sm.js?v=2.8.1" data-lokasi="lobi" data-bar="#bawah" defer></script>
+  <script type="module">
+    const status = document.getElementById('status-muat');
+    const lambat = setTimeout(() => {
+      status.textContent = 'Muatan mengambil masa. Semak sambungan Internet anda.';
+    }, 15000);
+    try {
+      // Lobi 3D dimuat turun serentak, tetapi perkara pertama yang dipaparkan ialah log masuk (ID + kata laluan).
+      const utama = import('./src/main.js');
+      utama.catch(() => {});
+      const { sediaSesi } = await import('./src/sesi-awal.js');
+      await import('./src/identiti.js'); await import('./src/had-sesi.js');
+      if (await window.smHadSesi()) { location.replace(`${location.pathname}?sebab=tamat`); await new Promise(() => {}); }
+      const sesi = await sediaSesi();
+      const { mula } = await utama;
+      await mula(sesi);
+      document.getElementById('pemuatan').hidden = true;
+      setTimeout(() => document.getElementById('bantuan').classList.add('pudar'), 9000);
+    } catch (ralat) {
+      console.error(ralat);
+      status.textContent = 'Gagal memuatkan. Semak sambungan Internet, kemudian muat semula halaman.';
+      document.querySelector('.putar').hidden = true;
+    }
+    clearTimeout(lambat);
+  </script>
+</body>
+</html>

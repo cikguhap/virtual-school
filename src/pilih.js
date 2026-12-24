@@ -4,7 +4,7 @@ import { logKeluar } from './auth.js';
 import { bunyi } from './bunyi.js';
 
 // Imej kad: rakaman sebenar lobi 3D dan karusel hologram (ikon/paparan-*.webp).
-const imej = (n) => `<img src="ikon/paparan-${n}.webp?v=2.12.0" alt="" width="900" height="646">`;
+const imej = (n) => `<img src="ikon/paparan-${n}.webp?v=3.0.0" alt="" width="900" height="646">`;
 
 const GAYA = `<style>
 #pilih-paparan{position:fixed;inset:0;z-index:100;overflow:auto;display:flex;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:#060d18;color:#f2f6fb;font-family:system-ui,sans-serif}

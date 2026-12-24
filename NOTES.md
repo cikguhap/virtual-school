@@ -1,5 +1,14 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.0.0 (lobi baharu di halaman utama)
+
+- `index.html` memuatkan `baharu/src/main.js` (lima gaya lobi, avatar mengikut peranan, e-HAP, meja peta, rakan, Sembang). `baharu/index.html` hanya mengubah hala ke halaman utama.
+- **Sandaran lobi asal:** `lama/` (menggunakan `src/`, saluran rakan `lobi`). JANGAN dibuang. Bilik memulangkan pengguna ke `lama/` jika tab itu bermula di sana.
+- **Kembali kepada lobi asal:** `git revert <commit pelancaran>`, atau salin `index.html` daripada commit `1255c8f` (v2.12.0), kemudian naikkan VERSI dalam `sw.js`.
+- Rakan lobi baharu menggunakan saluran `hadir-sm/lobi-baharu` (perlu ada dalam peraturan Firebase).
+- Watak baharu disalin ke `sekolah-maya-watak`, jadi bilik menggunakan jantina, gaya kepala, warna kulit dan nama yang sama.
+- `sw.js` kini hanya memadam storan `sekolah-maya-*` lama. Sebelum ini storan luar talian laman lain pada domain yang sama turut dipadam.
+
 ## Ringkasan fasa
 
 | Fasa | Perkara | Status |

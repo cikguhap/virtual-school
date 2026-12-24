@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <title>Sekolah Maya SMK Bugaya II</title>
-  <meta name="theme-color" content="#13233d">
-  <meta name="versi" content="2.12.0">
+  <title>Virtual School SMK Bugaya II</title>
+  <meta name="theme-color" content="#1d1512">
+  <meta name="versi" content="3.0.0">
   <link rel="icon" type="image/png" href="ikon/favicon.png">
   <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sekolah Maya">
   <link rel="stylesheet" href="gaya.css?v=2.8.0">
+  <link rel="stylesheet" href="baharu/gaya.css?v=3.0.0">
   <script>
-    // Pengguna yang datang daripada lobi baharu (ujian) dipulangkan ke sana selepas keluar dari bilik.
+    // Tab yang sedang menggunakan lobi asal (lama/) dipulangkan ke sana selepas keluar dari bilik.
     try {
-      if (sessionStorage.getItem('virtual-school-baharu')) {
-        if (/[?&](dari|kembali|keluar)=/.test(location.search)) location.replace('baharu/' + location.search);
-        else sessionStorage.removeItem('virtual-school-baharu');
+      if (sessionStorage.getItem('virtual-school-lama')) {
+        if (/[?&](dari|kembali|keluar|sebab)=/.test(location.search)) location.replace('lama/' + location.search);
+        else sessionStorage.removeItem('virtual-school-lama');
       }
     } catch (e) { /* abaikan */ }
   </script>
@@ -40,91 +41,57 @@
 </head>
 <body>
   <div id="pemuatan">
-    <div class="putar"></div>
-    <h1>Sekolah Maya SMK Bugaya II</h1>
-    <p id="status-muat">Sedang memuatkan…</p>
+    <h1>Virtual School</h1>
+    <p>SMK Bugaya II, Semporna</p>
+    <div class="bar"><i id="bar-muat"></i></div>
+    <p id="status-muat" role="status">Memuatkan…</p>
   </div>
 
   <header id="atas">
-    <div class="jenama"><b>Sekolah Maya</b><span>SMK Bugaya II, Semporna</span></div>
-    <span id="lokasi">Lobi</span>
+    <div class="jenama"><b>Virtual School</b><span id="pengguna"></span></div>
     <div class="kanan">
-      <span id="pengguna" hidden></span>
-      <button id="butang-pasang" class="btn kecil" type="button" hidden>Pasang aplikasi</button>
-      <button id="butang-kualiti" class="btn kecil" type="button">Kualiti: Tinggi</button>
-      <a class="btn kecil" href="hologram/" style="text-decoration:none;display:inline-flex;align-items:center">Hologram</a>
-      <button id="butang-keluar" class="btn kecil" type="button" hidden>Log keluar</button>
+      <button id="butang-bunyi" class="btn kecil" type="button" aria-label="Bunyi">🔊</button>
+      <button id="butang-gaya" class="btn kecil" type="button">Gaya</button>
+      <button id="butang-watak" class="btn kecil" type="button">Watak</button>
+      <button id="butang-keluar" class="btn kecil" type="button">Log keluar</button>
     </div>
   </header>
 
-  <p id="bantuan">Berjalan ke dalam portal untuk masuk bilik. W A S D / anak panah atau joystick untuk berjalan, seret untuk pusing, roda tetikus untuk zum.</p>
-
-  <div id="zum">
-    <button id="zum-masuk" class="btn" type="button" aria-label="Zum masuk">+</button>
-    <button id="zum-keluar" class="btn" type="button" aria-label="Zum keluar">−</button>
-    <button id="butang-bunyi" class="btn" type="button" aria-label="Bunyi" title="Bunyi">🔊</button>
-  </div>
-
-  <div id="bawah">
-    <button id="butang-watak" class="btn" type="button" title="Tukar rupa avatar">Watak</button>
-    <button id="butang-aksi" class="btn" type="button" title="Aksi watak" aria-haspopup="dialog" aria-expanded="false">Aksi</button>
-  </div>
-
-  <section id="aksi-panel" role="dialog" aria-modal="false" aria-labelledby="aksi-tajuk" hidden>
-    <div class="aksi-kepala"><h2 id="aksi-tajuk">Aksi watak</h2><button id="aksi-tutup" type="button" aria-label="Tutup aksi">✕</button></div>
-    <div id="aksi-grid"></div>
-    <p class="aksi-nota">Di komputer: tahan Shift untuk lari, Space untuk lompat, 1 hingga 5 untuk menari dan bersilat, 6 untuk tarian random.</p>
-  </section>
-  <div id="toast" role="status" hidden></div>
-
-
-  <div id="jam-menu" role="dialog" aria-modal="true" aria-labelledby="jam-tajuk" hidden>
-    <div class="jam-muka">
-      <p id="jam-masa"></p>
-      <h2 id="jam-tajuk">Pilih bilik</h2>
-      <div id="jam-senarai"></div>
-      <div id="jam-portal" hidden>
-        <p class="jp-label">Portal</p>
-        <h2 id="jp-nama"></h2>
-        <p id="jp-sub"></p>
-        <div id="jp-butang"></div>
-      </div>
-      <button id="jam-tutup" type="button" class="kedua">Tutup jam</button>
-    </div>
-  </div>
+  <button id="butang-pasang" class="btn kecil" type="button" hidden>Pasang aplikasi</button>
+  <p id="bantuan"></p>
   <div id="joystick" aria-label="Joystick"><div id="tombol"></div></div>
+  <div id="aksi" role="group" aria-label="Aksi">
+    <button id="a-mata" type="button" aria-pressed="false">Mata</button>
+    <button id="a-duduk" type="button" aria-pressed="false">Duduk</button>
+    <button id="a-lari" type="button" aria-pressed="false">Lari</button>
+    <button id="a-lompat" type="button">Lompat</button>
+  </div>
+  <div id="bar-sembang"></div>
+  <div id="toast" role="status" hidden></div>
+  <div id="silau" aria-hidden="true"></div>
 
-  <section id="watak-dialog" class="kad" role="dialog" aria-modal="true" aria-labelledby="wk-tajuk" hidden>
-    <div class="lencana">SM</div>
-    <h2 id="wk-tajuk">Pilih watak anda</h2>
-    <p class="sek">Watak ini akan mewakili anda di Sekolah Maya.</p>
-    <form id="wk-borang" novalidate>
-      <span class="lbl">Jantina</span>
-      <div class="seg" id="wk-jantina" role="group" aria-label="Jantina"></div>
-      <div id="wk-gaya-baris">
-        <span class="lbl">Penampilan</span>
-        <div class="seg" id="wk-gaya" role="group" aria-label="Penampilan"></div>
-      </div>
-      <span class="lbl" id="wk-fesyen-label">Gaya rambut</span>
-      <div class="seg seg-banyak" id="wk-fesyen" role="group" aria-labelledby="wk-fesyen-label"></div>
-      <span class="lbl">Warna baju</span>
-      <div class="sw" id="wk-baju" role="group" aria-label="Warna baju"></div>
-      <span class="lbl">Warna kulit</span>
-      <div class="sw" id="wk-kulit" role="group" aria-label="Warna kulit"></div>
-      <label for="wk-nama">Nama paparan</label>
-      <input id="wk-nama" maxlength="20" autocomplete="nickname" placeholder="Contoh: Cikgu Andy">
-      <p class="pratonton-nota">Seret watak untuk melihatnya dari sudut lain. Disimpan dalam peranti ini sahaja.</p>
-      <div class="wk-tindakan">
-        <button id="wk-batal" class="btn" type="button">Batal</button>
-        <button id="wk-simpan" class="btn utama" type="submit">Simpan watak</button>
-      </div>
-    </form>
+  <section id="watak" role="dialog" aria-modal="true" aria-labelledby="wk-tajuk" hidden>
+    <h2 id="wk-tajuk">Pilih watak</h2>
+    <div class="skrol">
+      <div class="seg3" id="wk-jenis" role="group" aria-label="Jenis"></div>
+      <h3 id="wk-kepala-l">Gaya kepala</h3><div class="kad-pilih" id="wk-kepala" role="group" aria-labelledby="wk-kepala-l"></div>
+      <h3 id="wk-baju-l">Pakaian</h3><div class="kad-pilih" id="wk-baju" role="group" aria-labelledby="wk-baju-l"></div>
+      <h3 id="wk-kulit-l">Warna kulit</h3><div class="sw" id="wk-kulit" role="group" aria-labelledby="wk-kulit-l"></div>
+      <label for="wk-nama">Nama paparan</label><input id="wk-nama" maxlength="20" autocomplete="nickname" placeholder="Contoh: Cikgu Andy">
+    </div>
+    <div class="tindakan"><button id="wk-batal" class="btn" type="button">Batal</button><button id="wk-simpan" class="btn utama" type="button">Simpan watak</button></div>
+  </section>
+
+  <section id="gaya" role="dialog" aria-modal="true" aria-labelledby="gy-tajuk" hidden>
+    <div class="gy-kepala"><h2 id="gy-tajuk">Pilih gaya lobi</h2><p>Kedudukan bilik sama dalam semua gaya. Anda boleh menukarnya bila-bila masa dengan butang Gaya.</p></div>
+    <div id="gy-senarai" role="group" aria-labelledby="gy-tajuk"></div>
+    <div class="tindakan"><a id="gy-holo" class="btn" href="hologram/">Hologram 3D</a><button id="gy-batal" class="btn" type="button">Batal</button><button id="gy-guna" class="btn utama" type="button">Guna gaya ini</button></div>
   </section>
 
   <section id="ehap" role="dialog" aria-modal="false" aria-labelledby="ehap-tajuk" hidden>
     <header>
       <div class="eh-ikon" aria-hidden="true">eH</div>
-      <div class="eh-nama"><h2 id="ehap-tajuk">e-HAP</h2><p>Robot pembantu Sekolah Maya</p></div>
+      <div class="eh-nama"><h2 id="ehap-tajuk">e-HAP</h2><p>Robot pembantu Virtual School</p></div>
       <button id="ehap-tutup" type="button" aria-label="Tutup sembang e-HAP">✕</button>
     </header>
     <div id="ehap-log" aria-live="polite"></div>
@@ -172,33 +139,27 @@
     </section>
   </div>
 
-  <!-- Sembang Sekolah Maya: hanya guru, guru disiplin dan pentadbir (dikuatkuasakan oleh peraturan Firebase) -->
-  <script src="bilik/sembang-sm.js?v=2.8.0" data-lokasi="lobi" data-bar="#bawah" defer></script>
+  <script src="bilik/sembang-sm.js?v=2.8.1" data-lokasi="lobi" data-bar="#bar-sembang" defer></script>
   <script type="module">
-    const status = document.getElementById('status-muat');
-    const lambat = setTimeout(() => {
-      status.textContent = 'Muatan mengambil masa. Semak sambungan Internet anda.';
-    }, 15000);
+    const el = (i) => document.getElementById(i), status = el('status-muat');
+    const kemajuan = (k, teks) => { el('bar-muat').style.width = `${Math.round(k * 100)}%`; if (teks) status.textContent = teks; };
     try {
-      // Lobi 3D dimuat turun serentak, tetapi perkara pertama yang dipaparkan ialah log masuk (ID + kata laluan).
-      const utama = import('./src/main.js');
-      utama.catch(() => {});
+      const utama = import('./baharu/src/main.js'); utama.catch(() => {});
       const { sediaSesi } = await import('./src/sesi-awal.js');
       await import('./src/identiti.js'); await import('./src/had-sesi.js');
-      if (await window.smHadSesi()) { location.replace('?sebab=tamat'); await new Promise(() => {}); }
+      if (await window.smHadSesi()) { location.replace(`${location.pathname}?sebab=tamat`); await new Promise(() => {}); }
       const sesi = await sediaSesi();
       const { pilihPaparan } = await import('./src/pilih.js');
-      await pilihPaparan(sesi);
+      await pilihPaparan(sesi);      // Virtual School (3D) atau Hologram 3D; dilangkau apabila datang dari bilik
+      kemajuan(0.1, 'Menyediakan lobi…');
       const { mula } = await utama;
-      await mula(sesi);
-      document.getElementById('pemuatan').hidden = true;
-      setTimeout(() => document.getElementById('bantuan').classList.add('pudar'), 9000);
+      await mula(sesi, kemajuan);
+      el('pemuatan').classList.add('siap'); setTimeout(() => { el('pemuatan').hidden = true; }, 700);
     } catch (ralat) {
       console.error(ralat);
-      status.textContent = 'Gagal memuatkan. Semak sambungan Internet, kemudian muat semula halaman.';
-      document.querySelector('.putar').hidden = true;
+      status.textContent = /webgl/i.test(ralat?.message || '') ? 'Peranti ini tidak menyokong grafik 3D (WebGL).' : 'Lobi gagal dimuatkan. Semak sambungan Internet, kemudian muat semula halaman.';
+      el('bar-muat').parentElement.hidden = true;
     }
-    clearTimeout(lambat);
   </script>
 </body>
 </html>

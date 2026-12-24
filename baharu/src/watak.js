@@ -22,6 +22,13 @@ export function wataktersimpan(kunci, peranan) {
   return { baharu: true, pilihan: { jenis, k: jenis === 'lelaki' ? 'L' : 'P', kepala: KEPALA[jenis][jenis === 'lelaki' ? 1 : 0][0], baju: (PAKAIAN[jenis][jenis === 'lelaki' ? 1 : 0] || PAKAIAN[jenis][0])[0], kulit: KULIT.includes(l.kulit) ? l.kulit : KULIT[1], nama: String(l.nama || '').slice(0, 20) } };
 }
 
+/** Salin jantina, gaya kepala, warna kulit dan nama ke watak yang digunakan oleh bilik (bilik/watak-bilik.js). Turutan gaya kepala sama dengan lobi asal. */
+export function kongsiWatak(p) {
+  let l = {}; try { l = JSON.parse(localStorage.getItem('sekolah-maya-watak')) || {}; } catch { /* rosak: tulis baharu */ }
+  const w = { baju: '#1d4ed8', ...l, jantina: p.k, gaya: p.jenis === 'tudung' ? 'tudung' : 'rambut', fesyen: Math.max(0, SEMUA_KEPALA[p.jenis].findIndex((k) => k[0] === p.kepala)), kulit: p.kulit }; if (p.nama) w.nama = p.nama;
+  try { localStorage.setItem('sekolah-maya-watak', JSON.stringify(w)); } catch { /* storan disekat */ }
+}
+
 export function pemilihWatak({ cuba, simpan, tutup }) {
   let p = null, asal = null;
   const ingat = {};

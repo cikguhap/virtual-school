@@ -16,14 +16,15 @@ const GANTI = {
   'akan-datang': () => 'Ruang Masa Nyata dan Portal Pentadbir masih dalam pembinaan, jadi gerbang dan modelnya pada meja peta berwarna kelabu.',
   aksi: () => 'Butang di kanan bawah: Mata, Duduk, Lari dan Lompat. Tarian dan silat akan ditambah kemudian.',
   watak: (c) => 'Tekan butang "Watak" di atas untuk menukar gaya kepala, pakaian, warna kulit dan nama paparan. '
-    + (GURU.includes(c.peranan) ? 'Pilihan disimpan dalam peranti ini.' : 'Murid dan pengawas memakai uniform sekolah. Pilihan disimpan dalam peranti ini.') + ' Buat masa ini, bilik masih menggunakan watak lama.',
+    + (GURU.includes(c.peranan) ? 'Pilihan disimpan dalam peranti ini.' : 'Murid dan pengawas memakai uniform sekolah. Pilihan disimpan dalam peranti ini.') + ' Buat masa ini, bilik masih menggunakan gaya grafik lama, tetapi jantina, gaya kepala, warna kulit dan nama anda dibawa bersama.',
   kualiti: () => 'Kualiti grafik diselaraskan secara automatik mengikut kemampuan peranti. Jika masih tersekat, tekan butang "Gaya" dan pilih Atrium Cahaya Siang, kemudian tutup tab lain.',
   sembang: (c) => (GURU.includes(c.peranan) ? 'Tekan butang "Sembang" di kanan bawah. Satu saluran dikongsi oleh lobi, Bilik PBS, Bilik e-RPH dan Bilik Disiplin, dan setiap mesej menunjukkan bilik pengirim.' : 'Sembang hanya untuk guru, guru disiplin dan pentadbir.') + ' Jangan kongsi kata laluan atau maklumat peribadi murid dalam sembang.',
   rakan: (c) => (GURU.includes(c.peranan) ? 'Guru, guru disiplin dan pentadbir nampak satu sama lain di lobi, walaupun memilih gaya yang berbeza. Paling banyak 12 pengguna terdekat dipaparkan.' : 'Hanya guru, guru disiplin dan pentadbir nampak satu sama lain. Kedudukan anda tidak dikongsi.'),
-  pasang: () => 'Lobi baharu ini masih dalam ujian dan belum boleh dipasang sebagai aplikasi.',
+  pasang: () => 'Virtual School boleh dipasang sebagai satu aplikasi: tekan "Pasang aplikasi" di kiri atas (jika dipaparkan), atau gunakan menu pelayar "Tambah ke Skrin Utama".',
 };
 for (const t of TOPIK) if (GANTI[t.id]) t.jawab = GANTI[t.id];
 TOPIK.push({ id: 'gaya', kata: ['gaya', 'tema', 'latar', 'suasana', 'pavilion', 'atrium', 'orbit', 'terumbu', 'malam', 'pemandangan'],
   jawab: () => 'Lobi ada lima gaya: Pavilion Semporna, Atrium Cahaya Siang, Kampus Malam, Stesen Orbit dan Observatori Terumbu. Tekan butang "Gaya" di atas untuk menukarnya. Kedudukan gerbang sama dalam semua gaya, dan pilihan anda disimpan dalam peranti ini.' });
+TOPIK.push({ id: 'hologram', kata: ['hologram', 'kamera', 'paparan hologram', 'skrin terapung'], jawab: () => 'Paparan Hologram 3D menunjukkan skrin terapung di atas paparan kamera. Pilih Hologram 3D selepas log masuk, atau tekan butang "Gaya" di atas, kemudian "Hologram 3D".' });
 const LAZIM = [...SOALAN_LAZIM, { id: 'gaya', label: 'Tukar gaya lobi' }];
 export { LAZIM, jawab, jawabId, salamPertama };
