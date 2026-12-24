@@ -1,6 +1,7 @@
 // Rakan masa nyata: guru, guru disiplin dan pentadbir nampak satu sama lain di lobi baharu, walaupun menggunakan gaya berbeza.
 // Pengangkutan: SekolahMaya.angkutan(lokasi) dalam bilik/sembang-sm.js. Murid dan pengawas: angkutan memulangkan null, tiada apa-apa dihantar.
 import * as T from 'three';
+import { sahTari } from './tari.js';
 import { avatarModular, KULIT, KEPALA, PAKAIAN } from './avatar.js';
 
 const MAKS = 12, LARI = 3.4, SAH = { lelaki: 'L', tudung: 'P', rambut: 'P' };
@@ -17,7 +18,7 @@ function bacaWatak(k, lama) {
 /** Rekod lengkap sahaja diterima: rekod separa (tanpa nama, watak atau kedudukan) menunggu kiriman penuh berikutnya. */
 function bersih(p) {
   if (!p || typeof p !== 'object' || !p.nama || !p.watak || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return null; const w = p.watak && typeof p.watak === 'object' ? p.watak : {};
-  return { x: T.MathUtils.clamp(nombor(p.x), -7.4, 7.4), z: T.MathUtils.clamp(nombor(p.z), -8, 5.1), yaw: nombor(p.yaw), duduk: p.aksi === 'duduk', lompatN: nombor(p.lompatN) | 0, nama: String(p.nama || 'Cikgu').slice(0, 30), watak: bacaWatak(w.m, w), kod: typeof w.m === 'string' ? w.m : JSON.stringify(w) };
+  return { x: T.MathUtils.clamp(nombor(p.x), -7.4, 7.4), z: T.MathUtils.clamp(nombor(p.z), -8, 5.1), yaw: nombor(p.yaw), duduk: p.aksi === 'duduk', tari: typeof p.aksi === 'string' && sahTari(p.aksi) ? p.aksi : null, lompatN: nombor(p.lompatN) | 0, nama: String(p.nama || 'Cikgu').slice(0, 30), watak: bacaWatak(w.m, w), kod: typeof w.m === 'string' ? w.m : JSON.stringify(w) };
 }
 
 /** Papan nama kecil, lebar mengikut nama, sentiasa menghadap kamera. */
@@ -66,7 +67,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula }) {
   }
   function hantar(kini) {
     if (!net || kini - akhir < 100) return; const p = saya();
-    const d = { v: 1, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +kecil(p.ry).toFixed(2), aksi: p.duduk ? 'duduk' : '', lompatN: p.lompatN, nama: String(p.nama || 'Cikgu').slice(0, 30), watak: { jantina: p.watak.k, gaya: p.watak.jenis === 'tudung' ? 'tudung' : 'rambut', fesyen: 0, baju: '#1d4ed8', kulit: p.watak.kulit, m: kodWatak(p.watak) } };
+    const d = { v: 1, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +kecil(p.ry).toFixed(2), aksi: p.duduk ? 'duduk' : p.tari || '', lompatN: p.lompatN, nama: String(p.nama || 'Cikgu').slice(0, 30), watak: { jantina: p.watak.k, gaya: p.watak.jenis === 'tudung' ? 'tudung' : 'rambut', fesyen: 0, baju: '#1d4ed8', kulit: p.watak.kulit, m: kodWatak(p.watak) } };
     const s = JSON.stringify(d); if (s === sig) return; sig = s; akhir = kini; net.set(d);
   }
   addEventListener('sm-mesej', (e) => {
@@ -92,7 +93,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula }) {
         const a = r.av, atas = d.duduk ? 1.42 : 1.86; r.tunda += dt; r.cakap = Math.max(0, (r.cakap || 0) - dt);
         if (a) {
           const dekat = n < penuh && jauh < 9; if (dekat !== r.dekat) { r.dekat = dekat; a.ringan(!dekat); }
-          if (d.duduk) a.R.aksi = 'duduk'; else if (a.R.aksi === 'duduk') a.R.aksi = null;
+          if (d.duduk) a.R.aksi = 'duduk'; else if (a.R.aksi === 'duduk') a.R.aksi = null; a.R.tari = d.duduk || r.laju > 0.3 ? null : d.tari;
           if (dekat || (bingkai + n) % 3 === 0) { a.kemas(Math.min(r.tunda, 0.12), t, { laju: d.duduk ? 0 : r.laju, belok, bercakap: r.cakap ? 1 : 0 }); r.tunda = 0; }
           r.kump.visible = kamera.position.distanceTo(r.kump.position) > 0.9;
         }
@@ -100,6 +101,6 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula }) {
       });
       if (gSaya) { if ((hSaya -= dt) <= 0) { buangLabel(gSaya); gSaya = null; } else { hadap(gSaya, p.x, (p.duduk ? 1.45 : 1.85) + gSaya.userData.t / 2, p.z); gSaya.visible = !p.mata; } }
     },
-    senarai: () => [...rakan.entries()].map(([id, r]) => ({ id, nama: r.d.nama, kod: r.kod, x: +r.x.toFixed(2), z: +r.z.toFixed(2), sedia: !!r.av, dekat: !!r.dekat, aksi: r.av?.R.aksi || null, laju: +r.laju.toFixed(2), kata: !!r.kata })), bersambung: () => !!net,
+    senarai: () => [...rakan.entries()].map(([id, r]) => ({ id, nama: r.d.nama, kod: r.kod, x: +r.x.toFixed(2), z: +r.z.toFixed(2), sedia: !!r.av, dekat: !!r.dekat, aksi: r.av?.R.aksi || r.av?.R.tari || null, laju: +r.laju.toFixed(2), kata: !!r.kata })), bersambung: () => !!net,
   };
 }

@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.1.0 (tarian dan silat)
+
+- Koreografi di `baharu/src/tari.js` (sasaran tangan, kaki dan badan mengikut masa); penyelesai gerakan `menari()` di `baharu/src/avatar.js`.
+- Butang Tarian: Twist, Sumazau, Mengalai, Zapin, Silat dan tarian rawak (kekunci 1 hingga 6). Berjalan, melompat, duduk atau Berhenti menamatkan tarian.
+- Sumazau mengikut rakaman langkah asas (langkah sisi dan Enjut Setempat). Mengalai, Zapin dan Silat ialah susunan sendiri dan belum disahkan guru tarian.
+
 ## Virtual School 3.0.0 (lobi baharu di halaman utama)
 
 - `index.html` memuatkan `baharu/src/main.js` (lima gaya lobi, avatar mengikut peranan, e-HAP, meja peta, rakan, Sembang). `baharu/index.html` hanya mengubah hala ke halaman utama.
