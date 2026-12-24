@@ -92,6 +92,7 @@ export async function avatarModular(k) {
     J.forEach((l, i) => { l.forEach((j) => g.add(j)); dipakai.set(ids[i], l); });
     const T_ = F.filter((f) => f.badan).map((f) => ke(f.badan, Uint8Array)), out = []; for (let f = 0; f < penuh.length / 3; f++) if (T_.every((b) => (b[f >> 3] >> (7 - (f & 7))) & 1)) out.push(penuh[f * 3], penuh[f * 3 + 1], penuh[f * 3 + 2]);
     const u_ = badan.userData; u_.penuh.setIndex(out); u_.penuh.userData.indeksSendiri = true; if (u_.ringan) { badan.geometry = u_.penuh; buangGeo(u_.ringan); u_.ringan = null; }
+    h.R.larang = ids.some((i) => i.startsWith('tudung-labuh')) ? 'belakang' : null;   // tudung labuh menutup bahagian belakang
     h.ringan(jauh); return true;
   };
   /** Butiran ringan untuk avatar rakan yang jauh. */
@@ -106,7 +107,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
     const V = () => new T.Vector3(), di = (n) => tulang[n].getWorldPosition(V()), tangan = ['Left', 'Right'].map((s) => {
       const H = di(s + 'Hand'), lat = di(s + 'HandIndex1').sub(di(s + 'HandPinky1')), n = lat.cross(di(s + 'HandMiddle1').sub(H)).normalize();
       if (n.dot(di(s + 'HandThumb3').sub(di(s + 'HandIndex1').add(H).multiplyScalar(0.5))) < 0) n.negate();
-      return { s, lain: s === 'Left' ? 'Right' : 'Left', tapak: n.applyQuaternion(tulang[s + 'Hand'].getWorldQuaternion(new T.Quaternion()).invert()) };
+      return { s, lain: s === 'Left' ? 'Right' : 'Left', arah: s === 'Left' ? 1 : -1, paha: (s === 'Left' ? 'Right' : 'Left') + 'UpLeg', lutut: (s === 'Left' ? 'Right' : 'Left') + 'Leg', maju: tulang[s + 'HandMiddle1'].position.clone().normalize(), tapak: n.applyQuaternion(tulang[s + 'Hand'].getWorldQuaternion(new T.Quaternion()).invert()) };
     });
 // Pose jari dikira daripada arah tapak tangan: 'lurus' (jari rapat, hampir lurus) dan 'genggam' (penumbuk)
     const POSE = { lurus: { jari: [[7, 11, 7], [9, 13, 8], [11, 15, 9], [13, 17, 10]], ibu: [[0.80, 0.42, 0.42], [0.97, 0.02, 0.24], [0.98, -0.08, 0.16]] }, genggam: { jari: [[74, 98, 62], [78, 100, 62], [80, 100, 62], [82, 98, 60]], ibu: [[0.72, 0.30, 0.62], [0.55, -0.38, 0.74], [0.12, -0.96, 0.25]] } };
@@ -121,27 +122,71 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
         const d = hala(n, i), q = new T.Quaternion(); if (nj === 'Thumb') { const [a, b, c] = POSE[m].ibu[i - 1]; q.setFromUnitVectors(d, V().addScaledVector(F, a).addScaledVector(L, b).addScaledVector(P, c).normalize()); }
         else { jum += POSE[m].jari[x][i - 1] * Math.PI / 180; const sebar = (1.5 - x) * (m === 'lurus' ? -0.02 : 0.02); q.setFromAxisAngle(paksi, jum).multiply(new T.Quaternion().setFromUnitVectors(d, V().copy(F).addScaledVector(L, sebar).normalize())); }
         const w = q.multiply(dunia(n + i)); sudut[m][n + i] = ibu.clone().invert().multiply(w); ibu = w; } } });
-      for (const n in sudut.lurus) jari.push({ b: tulang[n], a: sudut.lurus[n], z: sudut.genggam[n] });
+      for (const n in sudut.lurus) jari.push({ s, b: tulang[n], a: sudut.lurus[n], z: sudut.genggam[n] });
     }
-    let genggam = -1; const kepal = (w) => { if (Math.abs(w - genggam) < 0.004) return; genggam = w; for (const q of jari) q.b.quaternion.copy(q.a).slerp(q.z, w); }; kepal(0);
+    const genggam = { Left: -1, Right: -1 }, kepal = (s, w) => { if (Math.abs(w - genggam[s]) < 0.004) return; genggam[s] = w; for (const q of jari) if (q.s === s) q.b.quaternion.copy(q.a).slerp(q.z, w); }; kepal('Left', 0); kepal('Right', 0);
     // Putar satu tulang dengan putaran dalam ruang dunia
     const qd = new T.Quaternion(), qp = new T.Quaternion(), putar = (b, r) => { b.parent.getWorldQuaternion(qp); b.quaternion.premultiply(qd.copy(qp).invert().multiply(r).multiply(qp)); b.updateWorldMatrix(false, true); };
     const halaKe = (b, hujung, sasar, w) => { const asal = hujung.getWorldPosition(V()).sub(b.getWorldPosition(V())).normalize(); putar(b, new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(asal, sasar.normalize()), w)); };
     /** Lengan santai: rapat ke badan, siku hampir lurus, tapak menghadap paha (menghadap riba semasa duduk). */
-    function kemasLengan(santai, rehat) {
-      g.updateWorldMatrix(true, true);
+    function kemasLengan(santai, rehat, hayun) {
+      g.updateWorldMatrix(true, true); const hadapan = V().set(Math.sin(R.ry), 0, Math.cos(R.ry)).applyQuaternion(g.parent ? g.parent.getWorldQuaternion(new T.Quaternion()) : new T.Quaternion());
       for (const h of tangan) {
         const lengan = tulang[h.s + 'Arm'], depan = tulang[h.s + 'ForeArm'], tg = tulang[h.s + 'Hand'];
         const luar = di(h.s + 'Arm').sub(di(h.lain + 'Arm')).setY(0).normalize();
         if (santai > 0.001) {
-          const a = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(); a.addScaledVector(luar, 0.13 - a.dot(luar)); halaKe(lengan, depan, a, santai);
-          const atas = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(), bawah = di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(); halaKe(depan, tg, bawah.lerp(atas, 0.68), santai);
+          const a = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(); a.addScaledVector(luar, (jenis === 'lelaki' ? 0.13 : 0.26) - a.dot(luar));   // perempuan: ruang untuk baju kurung yang kembang
+          // Hayunan: lengan bergerak bertentangan dengan paha sebelah yang sama, iaitu seiring dengan paha sebelah lagi
+          const ayun = di(h.lutut).sub(di(h.paha)).normalize().dot(hadapan) - 0.18; if (hayun > 0.001) a.addScaledVector(hadapan, hayun * (ayun * 0.72 + 0.02 - a.dot(hadapan)));
+          halaKe(lengan, depan, a, santai);
+          const atas = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(), bawah = di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(); halaKe(depan, tg, bawah.lerp(atas, 0.68).addScaledVector(hadapan, hayun * (0.02 + Math.max(0, ayun) * 0.35)), santai);
         }
+        // Pergelangan hampir selari dengan lengan bawah
+        halaKe(tg, tulang[h.s + 'HandMiddle1'], di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(), 0.85 * santai + 0.4 * (1 - santai) * (1 - rehat));
         const paksi = di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(), n = V().copy(h.tapak).applyQuaternion(tg.getWorldQuaternion(new T.Quaternion()));
         const mahu = luar.clone().negate().lerp(V().set(0, -1, 0), rehat);
         n.addScaledVector(paksi, -n.dot(paksi)).normalize(); mahu.addScaledVector(paksi, -mahu.dot(paksi)).normalize();
         const sudut = Math.atan2(V().crossVectors(n, mahu).dot(paksi), n.dot(mahu));
         putar(depan, new T.Quaternion().setFromAxisAngle(paksi, sudut * 0.6)); putar(tg, new T.Quaternion().setFromAxisAngle(paksi, sudut * 0.4));
+      }
+    }
+    // ---------- Pose berdiri ----------
+    // Setiap lengan: [tulang rujukan, sasaran pergelangan, arah siku, arah jari, arah tapak, lenturan jari]. x: ke luar badan (positif = sebelah tangan itu), y: atas, z: hadapan.
+    // Sasaran diukur dari tulang rujukan, dikali saiz badan; tangan ditempatkan dengan kinematik songsang.
+    const LELAKI = {
+      peluk: { w: 3, Right: ['Spine1', [-0.125, 0.085, 0.215], [0.75, -0.65, 0.25], [-0.86, 0.12, -0.42], [-0.35, 0, -0.94], 0.1], Left: ['Spine1', [-0.085, 0.045, 0.185], [0.75, -0.65, 0.2], [-0.92, 0.3, -0.12], [-0.1, 0.1, -1], 0.12] },
+      poket: { w: 2, Right: ['Hips', [0.182, -0.005, 0.035], [0.75, 0.1, -0.7], [-0.3, -0.93, 0.2], [-0.95, 0.25, 0], 0.25], Left: ['Hips', [0.182, -0.005, 0.035], [0.75, 0.1, -0.7], [-0.3, -0.93, 0.2], [-0.95, 0.25, 0], 0.25] },
+    };
+    LELAKI.poketKanan = { w: 1.5, Right: LELAKI.poket.Right }; LELAKI.poketKiri = { w: 1.5, Left: LELAKI.poket.Left };
+    const PEREMPUAN = {
+      temu: { w: 3, Right: ['Hips', [0.07, 0.055, 0.215], [0.9, -0.1, -0.35], [-0.93, -0.3, 0.12], [-0.05, -0.25, -0.97], 0.2], Left: ['Hips', [0.075, 0.045, 0.19], [0.9, -0.1, -0.35], [-0.93, -0.33, 0.1], [-0.05, -0.25, -0.97], 0.22] },
+      belakang: { w: 2, Right: ['Hips', [0.045, 0.0, -0.2], [0.85, 0, -0.5], [-0.85, -0.5, -0.05], [0, 0.05, -1], 0.3], Left: ['Hips', [0.05, 0.015, -0.175], [0.85, 0, -0.5], [-0.85, -0.5, -0.05], [0, 0.05, -1], 0.3] },
+    };
+    const POSE_DIRI = jenis === 'lelaki' ? LELAKI : PEREMPUAN, saiz = (di('Head').y - di('LeftFoot').y) / 1.5, asalRujuk = {}; for (const n of ['Hips', 'Spine1']) asalRujuk[n] = tulang[n].getWorldQuaternion(new T.Quaternion()).invert();
+    const panjang = {}; for (const h of tangan) panjang[h.s] = [di(h.s + 'ForeArm').distanceTo(di(h.s + 'Arm')), di(h.s + 'Hand').distanceTo(di(h.s + 'ForeArm'))];
+    const asasTangan = (F, P) => { const y = F.clone().normalize(), z = P.clone().addScaledVector(y, -P.dot(y)).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(y, z), y, z)); };
+    for (const h of tangan) h.songsang = asasTangan(h.maju, h.tapak).invert();
+    const S = { pose: null, w: 0, lama: 0, tukar: 1.2 + Math.random() * 3 };
+    /** Pilih pose seterusnya secara rawak; antara dua pose, tangan kembali ke sisi dahulu. */
+    function pilihPose(dt, diam) {
+      if (R.poseUji !== undefined) { S.pose = R.poseUji; S.w = S.pose ? R.wUji ?? 1 : 0; return; }
+      S.tukar -= dt; const boleh = diam && !R.tenang; if (!diam) S.tukar = Math.max(S.tukar, 1.4);
+      const kekal = boleh && S.tukar > 0; if (S.pose) { S.w = Math.max(0, Math.min(1, S.w + dt * (kekal ? 1.15 : boleh ? -1.15 : -3.2))); if (!S.w) { S.lama = S.pose; S.pose = null; S.tukar = boleh ? 1.5 + Math.random() * 5 : 1.4; } }
+      else if (boleh && S.tukar <= 0) { const c = Object.keys(POSE_DIRI).filter((k) => k !== S.lama && k !== R.larang); let j = c.reduce((n, k) => n + POSE_DIRI[k].w, 0) * Math.random(); S.pose = c.find((k) => (j -= POSE_DIRI[k].w) <= 0) || c[0] || 'temu'; S.tukar = 8 + Math.random() * 9; }
+    }
+    function tanganBerpose(asasKepal) {
+      const w = S.w * S.w * (3 - 2 * S.w);
+      for (const h of tangan) {
+        const p = S.pose && w > 0.002 && POSE_DIRI[S.pose][h.s]; kepal(h.s, p ? asasKepal + (p[5] - asasKepal) * w : asasKepal); if (!p) continue;
+        const A = tulang[h.s + 'Arm'], B = tulang[h.s + 'ForeArm'], C = tulang[h.s + 'Hand'], dulu = [A, B, C].map((b) => b.quaternion.clone());
+        const putarBadan = tulang[p[0]].getWorldQuaternion(new T.Quaternion()).multiply(asalRujuk[p[0]]), ruang = ([x, y, z]) => V().set(x * h.arah, y, z).applyQuaternion(putarBadan);
+        const bahu = di(h.s + 'Arm'), sasar = di(p[0]).add(ruang(p[1]).multiplyScalar(saiz)), [l1, l2] = panjang[h.s], u = sasar.clone().sub(bahu), d = Math.min(u.length(), (l1 + l2) * 0.996); u.normalize();
+        const k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), t = Math.sqrt(Math.max(0, l1 * l1 - k * k)), kutub = ruang(p[2]); kutub.addScaledVector(u, -kutub.dot(u)).normalize();
+        halaKe(A, B, u.clone().multiplyScalar(k).addScaledVector(kutub, t), 1); halaKe(B, C, bahu.clone().addScaledVector(u, d).sub(di(h.s + 'ForeArm')), 1);
+        const F = ruang(p[3]), P = ruang(p[4]), paksi = di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(), n = V().copy(h.tapak).applyQuaternion(C.getWorldQuaternion(new T.Quaternion())), m = P.clone();
+        n.addScaledVector(paksi, -n.dot(paksi)).normalize(); m.addScaledVector(paksi, -m.dot(paksi)).normalize(); putar(B, new T.Quaternion().setFromAxisAngle(paksi, Math.atan2(V().crossVectors(n, m).dot(paksi), n.dot(m)) * 0.75));
+        C.quaternion.copy(B.getWorldQuaternion(new T.Quaternion()).invert().multiply(asasTangan(F, P)).multiply(h.songsang));
+        if (w < 0.999) [A, B, C].forEach((b, i) => { const q = b.quaternion.clone(); b.quaternion.copy(dulu[i]).slerp(q, w); }); A.updateWorldMatrix(false, true);
       }
     }
     const T0 = D.tulang.map((n) => tulang[n]), klip = {}; for (const k in D.klip) { const c = D.klip[k]; klip[k] = { ...c, q: ke(c.q, Int16Array), h: ke(c.h, Float32Array), masa: jenis === 'lelaki' && k === 'diam' ? c.n * 0.55 : 0, w: k === 'diam' ? 1 : 0 }; }
@@ -177,11 +222,12 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       if (gigi) gigi.color.setRGB(0.27, 0.11, 0.09).lerp(PUTIH, T.MathUtils.smoothstep(X[2], 0.03, 0.2));   // gigi terlindung bayang bibir apabila mulut tertutup
       for (const q of muka) if (q.length === 2) { q[0] = M.px; q[1] = -M.py; } else for (let i = 0; i < 10; i++) q[i] = X[i];
       g.position.set(R.x, R.y, R.z); g.rotation.y = R.ry;
-      kepal(Math.min(1, (klip.lari?.w || 0) / jum * 1.02 + (klip.duduk?.w || 0) / jum * 0.22 + (klip.lompat?.w || 0) / jum * 0.3));
-      kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum);
+      kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
+      pilihPose(dt, mahu === 'diam' && klip.diam.w / jum > 0.85);
+      tanganBerpose(Math.min(1, ((klip.lari?.w || 0) * 1.02 + klip.jalan.w * 0.9) / jum + (klip.duduk?.w || 0) / jum * 0.22 + (klip.lompat?.w || 0) / jum * 0.3));
     }
     const letak = (x, z, ry) => { R.x = x; R.z = z; R.ry = ry; }; kemas(0, 0);
     /** Warna kulit: tekstur asal didarab dengan nisbah warna pilihan (KULIT[1] ialah warna asal). */
     const kulit = (hex) => g.traverse((o) => { if (o.name !== 'body') return; const m = o.material; m.userData.asal ??= m.color.clone(); const p = new T.Color(hex), q = new T.Color(KULIT[1]); m.color.setRGB(...['r', 'g', 'b'].map((c) => m.userData.asal[c] * Math.min(1.3, p[c] / q[c]))); });
-    Object.assign(h_, { objek: g, kemas, R, letak, tulang, klip, kulit }); return h_;
+    Object.assign(h_, { objek: g, kemas, R, letak, tulang, klip, kulit, poseDiri: Object.keys(POSE_DIRI) }); return h_;
 }

@@ -275,12 +275,17 @@
       D.onValue(D.ref(x.db, '.info/connected'), function (s) {
         if (s.val() !== true) return;
         D.onDisconnect(rSaya).remove().catch(function () {});
-        if (Object.keys(saya).length) { var d = JSON.parse(JSON.stringify(saya)); d.t = D.serverTimestamp(); D.set(rSaya, d).catch(function () {}); }
+        hantarPenuh();
       });
+      // Rekod sendiri boleh dipadam oleh pelayan (sambungan lama tamat, telefon tidur) selepas kita bersambung semula.
+      // Kemas kini separa selepas itu akan meninggalkan rekod tanpa nama dan watak, jadi hantar semula rekod penuh.
+      var ditutup = false;
+      function hantarPenuh() { if (ditutup || !Object.keys(saya).length) return; var d = JSON.parse(JSON.stringify(saya)); terakhir = JSON.parse(JSON.stringify(saya)); terakhir.__t = Date.now(); d.t = D.serverTimestamp(); D.set(rSaya, d).catch(function () {}); }
+      addEventListener('pageshow', function (e) { ditutup = false; if (e.persisted) hantarPenuh(); });
       var terima = function (s) { if (s.key === uid) return; var v = s.val(); if (v && typeof v === 'object') { lain[s.key] = v; maklum(); } };
       D.onChildAdded(rHadir, terima);
       D.onChildChanged(rHadir, terima);
-      D.onChildRemoved(rHadir, function (s) { if (lain[s.key]) { delete lain[s.key]; maklum(); } });
+      D.onChildRemoved(rHadir, function (s) { if (s.key === uid) { setTimeout(hantarPenuh, 300); return; } if (lain[s.key]) { delete lain[s.key]; maklum(); } });
       setInterval(maklum, 15000);   // buang rakan lapuk (tab ditutup tanpa sempat memadam)
       D.onChildAdded(D.query(rAcara, D.orderByChild('t'), D.startAt(kini())), function (s) {
         var m = s.val();
@@ -297,8 +302,8 @@
         ubah.t = D.serverTimestamp();
         D.update(rSaya, ubah).catch(function () {});
       };
-      setInterval(function () { if (Object.keys(saya).length) hantarKini(); }, DEGUP);
-      addEventListener('pagehide', function () { D.remove(rSaya).catch(function () {}); });
+      setInterval(hantarPenuh, DEGUP);
+      addEventListener('pagehide', function () { ditutup = true; D.remove(rSaya).catch(function () {}); });
       return {
         jenis: 'sekolah-maya', lokasi: lokasi, uid: uid,
         set: function (q) {

@@ -14,8 +14,9 @@ function bacaWatak(k, lama) {
   const j = lama?.jantina === 'P' ? (lama.gaya === 'tudung' ? 'tudung' : 'rambut') : 'lelaki';
   return { k: SAH[j], jenis: j, kepala: KEPALA[j][0][0], baju: PAKAIAN[j][0][0], kulit: KULIT.includes(lama?.kulit) ? lama.kulit : KULIT[1] };
 }
+/** Rekod lengkap sahaja diterima: rekod separa (tanpa nama, watak atau kedudukan) menunggu kiriman penuh berikutnya. */
 function bersih(p) {
-  if (!p || typeof p !== 'object') return null; const w = p.watak && typeof p.watak === 'object' ? p.watak : {};
+  if (!p || typeof p !== 'object' || !p.nama || !p.watak || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return null; const w = p.watak && typeof p.watak === 'object' ? p.watak : {};
   return { x: T.MathUtils.clamp(nombor(p.x), -7.4, 7.4), z: T.MathUtils.clamp(nombor(p.z), -8, 5.1), yaw: nombor(p.yaw), duduk: p.aksi === 'duduk', lompatN: nombor(p.lompatN) | 0, nama: String(p.nama || 'Cikgu').slice(0, 30), watak: bacaWatak(w.m, w), kod: typeof w.m === 'string' ? w.m : JSON.stringify(w) };
 }
 
@@ -53,7 +54,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula }) {
     }).catch(() => { r.kod = null; });
   }
   function kemaskini(senarai) {
-    const p = saya(), calon = []; for (const e of senarai) { if (e.sameTab) continue; const d = bersih(e.presence); if (d) calon.push([e.peer, d]); }
+    const p = saya(), calon = []; for (const e of senarai) { if (e.sameTab) continue; const d = bersih(e.presence) || rakan.get(e.peer)?.d; if (d) calon.push([e.peer, d]); }
     calon.sort((a, b) => Math.hypot(a[1].x - p.x, a[1].z - p.z) - Math.hypot(b[1].x - p.x, b[1].z - p.z)); const ada = new Set();
     for (const [id, d] of calon.slice(0, MAKS)) {
       ada.add(id); let r = rakan.get(id);
