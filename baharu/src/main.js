@@ -17,7 +17,7 @@ import { wataktersimpan, pemilihWatak, kongsiWatak } from './watak.js';
 import { buatKawalan } from '../../src/kawalan.js';
 import { buatUI } from '../../src/ui.js';
 import { bunyi, NAMA_MOD, IKON_MOD } from '../../src/bunyi.js';
-import { muzik } from '../../src/muzik.js';
+import { lagu } from './lagu.js';
 import { semakSesi, logKeluar } from '../../src/auth.js';
 
 const JALAN = LAJU_JALAN, LARI = LAJU_LARI, PICU = 1.0, LEPAS = 1.6, BADAN = 0.27;
@@ -164,7 +164,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   addEventListener('pageshow', (e) => { if (!e.persisted) return; el('silau').classList.remove('ya'); ui.tutup(); animasi = null; gerbang = null; const g = gerbangLepas; if (g) av.letak(g.x * 0.62, 1 + (g.z - 1) * 0.62, Math.PI - g.a); setMod('jalan'); });
 
   // ---------- Gaya lobi ----------
-  const bunyiSuasana = suasana(gaya.id, () => dunia.alam?.cuaca);
+  const bunyiSuasana = suasana(gaya.id, () => dunia.alam?.cuaca), muzik = lagu(gaya.id);
   el('butang-gaya').addEventListener('click', async (e) => {
     e.currentTarget.blur(); if (mod !== 'jalan') return; bunyi.klik(); laju = 0; kawalan.set_semula(); setMod('gaya');
     const g = await pilihGaya({ semasa: gaya, ringan: perlahan() }); if (!g || g.id === gaya.id) { setMod('jalan'); return; }
@@ -282,7 +282,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   // Cangkuk ujian (tiada data peribadi)
   let masaUji = 0;
   window.__vs = {
-    keadaan: () => ({ mod, laju: +laju.toFixed(2), x: +av.R.x.toFixed(2), z: +av.R.z.toFixed(2), ry: +av.R.ry.toFixed(2), aksi: av.R.aksi, tari: av.R.tari || null, mata: K.mata, tahap }), K, tahap: (t) => { tahap = t; gunaTahap(); }, dunia, R, ehap, rakan, s, kamera, letak: (...a) => { av.letak(...a); K.yaw = a[2] + Math.PI; },
+    keadaan: () => ({ mod, laju: +laju.toFixed(2), x: +av.R.x.toFixed(2), z: +av.R.z.toFixed(2), ry: +av.R.ry.toFixed(2), aksi: av.R.aksi, tari: av.R.tari || null, mata: K.mata, tahap }), K, tahap: (t) => { tahap = t; gunaTahap(); }, dunia, R, ehap, rakan, s, kamera, muzik, letak: (...a) => { av.letak(...a); K.yaw = a[2] + Math.PI; },
     langkah: (n = 1, dt = 1 / 30, papar = true) => { for (let i = 0; i < n; i++) { masaUji += dt; kemas(dt, masaUji); kemasKamera(dt); } if (papar) lukis(dt, masaUji); }, segi: () => { R.info.autoReset = false; R.info.reset(); lukis(0.03, masaUji); const i = { ...R.info.render }; R.info.autoReset = true; return i; },
   };
 }

@@ -131,6 +131,8 @@ export const bunyi = {
 
   // ---------- Keadaan ----------
   mod: () => mod,
+  /** Cuba buka audio tanpa menunggu sentuhan (berjaya jika pelayar sudah membenarkan). */
+  cuba() { sedia(); },
   /** Kitar hidup -> perlahan -> senyap -> hidup; pulangkan keadaan baharu. */
   kitar() {
     mod = (mod + 2) % 3;

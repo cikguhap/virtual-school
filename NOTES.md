@@ -1,5 +1,10 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.7.0 (muzik latar tema)
+
+- `baharu/src/lagu.js` memainkan `baharu/audio/<id tema>.mp3` (ganti fail dengan nama sama untuk tukar lagu, dan naikkan `VERSI`). `src/muzik.js` (muzik sintesis) tidak lagi digunakan oleh lobi baharu.
+- Bunyi suasana (`suasana.js`) diperlahankan kepada 0.4. MP3 tidak disimpan oleh service worker.
+
 ## Virtual School 3.6.0 (maklum balas lobi)
 
 - `pusat.js`: hologram 2.25 x 0.75 m dan `tinggi` setiap tema dipilih supaya tidak menutup papan "Virtual School" atau label bilik.

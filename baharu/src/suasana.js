@@ -1,6 +1,8 @@
 // Bunyi suasana setiap gaya, dijana dengan Web Audio (tiada fail audio). Kelantangan ikut butang bunyi tiga keadaan.
 import { bilaAudioSedia } from '../../src/bunyi.js';
 
+const KUAT = 0.4;   // perlahan sedikit supaya muzik latar jelas
+
 export function suasana(gaya, cuaca = () => null) {
   let ctx = null, bas = null, hidup = true, pemasa = 0;
   const hingar = () => {      // hingar lembut (lebih banyak nada rendah), 6 saat, disambung tanpa klik
@@ -26,7 +28,7 @@ export function suasana(gaya, cuaca = () => null) {
     orbit() { const a = lapis('lowpass', 260, 0.3); alun(a.g.gain, 0.04, 0.06); lapis('bandpass', 1100, 0.045, 0.5); for (const [f, k] of [[58, 0.05], [87.3, 0.022]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = k; o.connect(g).connect(bas); o.start(); } },
   };
   const kuat = (v, s) => bas && bas.gain.setTargetAtTime(v, ctx.currentTime, s);
-  bilaAudioSedia((c, induk) => { if (!hidup || !JENIS[gaya]) return; ctx = c; bas = ctx.createGain(); bas.gain.value = 0.0001; bas.connect(induk); JENIS[gaya](); kuat(0.8, 1.2); });
-  document.addEventListener('visibilitychange', () => { if (hidup) kuat(document.hidden ? 0 : 0.8, 0.2); });
-  return { pudar() { hidup = false; clearTimeout(pemasa); kuat(0.0001, 0.3); }, sambung() { hidup = true; kuat(0.8, 0.6); } };
+  bilaAudioSedia((c, induk) => { if (!hidup || !JENIS[gaya]) return; ctx = c; bas = ctx.createGain(); bas.gain.value = 0.0001; bas.connect(induk); JENIS[gaya](); kuat(KUAT, 1.2); });
+  document.addEventListener('visibilitychange', () => { if (hidup) kuat(document.hidden ? 0 : KUAT, 0.2); });
+  return { pudar() { hidup = false; clearTimeout(pemasa); kuat(0.0001, 0.3); }, sambung() { hidup = true; kuat(KUAT, 0.6); } };
 }
