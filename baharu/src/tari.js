@@ -96,7 +96,7 @@ const GERAK = {
   // ---------- Gerakan bilik. atas: lengan sahaja digerakkan, jadi boleh digunakan semasa duduk atau berjalan ----------
   lambai(t, P) { const w = sin(t * 8); return { atas: 1, L: null, R: { p: [0.4 + w * 0.05, P ? 0.2 : 0.5, 0.32], s: [0.55, -0.85, -0.1], f: [w * 0.4, 1, 0.12], t: [0, -0.1, 1], j: -0.05 } }; },
   tepuk(t) { const a = abs(sin(t * 6.4)), s = { p: [campur(-0.3, -0.12, a), -0.3, 0.6], s: [0.7, -0.75, 0], f: [-0.08, 0.72, 0.62], t: [-1, 0, 0.05], j: 0 }; return { atas: 1, L: s, R: s }; },
-  tekan(t) { const u = sin(PI * had(t / 0.9)); return { atas: 1, L: null, R: { p: [-0.12, -0.12 + u * 0.06, 0.62 + u * 0.32], s: [0.5, -0.85, 0], f: [-0.02, 0.18, 1], t: [-0.2, -1, 0.1], j: 0.12 } }; },
+  tekan(t) { const u = sin(PI * had(t / 0.9)); return { atas: 1, L: null, R: { p: [-0.12, -0.12 + u * 0.06, 0.62 + u * 0.32], s: [0.5, -0.85, 0], f: [-0.02, 0.22, 1], t: [-0.2, -1, 0.1], j: 0.12, b: 1 } }; },
   duduk_lantai(t) { const n = sin(t * 1.4) * 0.004, s = { p: [0.02, -0.62, 0.42], s: [0.8, -0.3, -0.45], f: [-0.35, -0.35, 0.85], t: [-0.1, -1, -0.1], j: 0.1 };
     return { lantai: 1, h: [0, 0.13 + n, -0.1], hr: [0, -0.1, 0], d: [0, 0.16, 0], k: [sin(t * 0.5) * 0.12, 0, 0], kL: [-0.24, 0.02, 0.2, 0.9, 0.1], kR: [-0.24, 0.02, 0.36, 0.9, 0.1], lutut: [1, 0.35, 0.35], L: s, R: s }; },
   tidur(t) { const n = sin(t * 1.5) * 0.006; return { lantai: 1, h: [0, 0.12 + n, 0], hr: [0, -PI / 2, 0], d: [0, 0.02, 0], k: [0.25, -PI / 2 + 0.12, 0], kL: [0.02, 0.05, 0.86, 0.35, -PI / 2 + 0.25], kR: [0.02, 0.05, 0.86, 0.35, -PI / 2 + 0.25], lutut: [0.25, 1, 0.1],

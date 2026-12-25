@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.3.0 (tangan mencapai dan gaya duduk)
+
+- Tangan mencapai: jari terbuka semula jadi, sebaris dengan lengan (`R.capai`: buka, ikut, sebaris, siku dalam avatar.js).
+- Duduk: gaya rawak tanpa gerakan berbual (lelaki 4, perempuan 4; `DUDUK` dan `gayaDuduk` dalam avatar.js). `R.sandaran` = ada penyandar, `R.meja` = duduk bekerja.
+- Kain panjang mengikut purata kedua-dua kaki semasa duduk (`kainDuduk`).
+
 ## Virtual School 3.2.2 (cara berjalan)
 - `avatar.js`: `LAJU_JALAN` 2.5, `LAJU_LARI` 4.4, `HAD_JALAN` 3.1 m/s dikongsi oleh lobi dan semua bilik. Langkah dipanjangkan semasa berjalan laju (`langkahLuas`); lari hanya apabila dipilih.
 - Versi ringan avatar tidak lagi mencantum lapisan kain atau sempadan tekstur (punca muka dan baju pecah).
