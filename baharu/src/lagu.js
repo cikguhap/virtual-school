@@ -2,7 +2,7 @@
 // Disalurkan melalui bas induk bunyi.js, jadi butang bunyi tiga keadaan mengawalnya (termasuk pada iPhone).
 import { bilaAudioSedia, bunyi } from '../../src/bunyi.js';
 
-const KUAT = 0.45;
+const KUAT = 1.2;
 
 export function lagu(gaya) {
   const a = new Audio(new URL(`../audio/${gaya}.mp3`, import.meta.url));
