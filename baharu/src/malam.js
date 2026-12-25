@@ -2,23 +2,19 @@
 import * as T from 'three';
 import { tekstur, hdri, bahan, cahaya, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, lampu, rata, labelBilik, warnaBilik } from './alat.js';
 import { kelengkapan } from './perabot.js';
+import { REPLIKA } from './pusat.js';
+import { bandar } from './alam-bandar.js';
 
 const PI = Math.PI;
 
 export async function malam(s, bilik) {
-  s.environment = await hdri('night'); s.environmentIntensity = 0.55; s.background = new T.Color('#070b14'); s.fog = new T.FogExp2('#0c1424', 0.022);
-  const [kon, konN, air, ting, asf] = await Promise.all([tekstur('konkrit.webp', { ulang: [2, 1] }), tekstur('konkrit-n.webp', { ulang: [2, 1], warna: false }), tekstur('air-n.webp', { warna: false }), tekstur('tingkap.webp', { ulang: [1, 1] }), tekstur('konkrit-n.webp', { ulang: [14, 14], warna: false })]);
-  s.add(rata(jejaring(new T.PlaneGeometry(90, 90), bahan({ color: '#1b1e24', normalMap: asf, roughness: 0.5 }), 0, 0, 0)));
+  s.environment = await hdri('night'); s.environmentIntensity = 0.55; s.fog = new T.FogExp2('#10182a', 0.0135);
+  const [kon, konN, air, ting, asf] = await Promise.all([tekstur('konkrit.webp', { ulang: [2, 1] }), tekstur('konkrit-n.webp', { ulang: [2, 1], warna: false }), tekstur('air-n.webp', { warna: false }), tekstur('tingkap.webp', { ulang: [1, 1] }), tekstur('konkrit-n.webp', { ulang: [30, 30], warna: false })]);
+  const lantai = bahan({ color: '#1b1e24', normalMap: asf, roughness: 0.5 }), alam = await bandar(s, { lantai, ting, tenangKilat: matchMedia('(prefers-reduced-motion: reduce)').matches }); s.add(rata(jejaring(new T.PlaneGeometry(190, 190), lantai, 0, 0, 0)));
   const p = pantulan(new T.PlaneGeometry(44, 44), { kuat: 0.95, kabur: 0.02, riak: 0.022, riakPeta: air, saiz: 768 }); s.add(p);
   const surya = matahari(s, '#9db8ff', 0.7, 8, 14, 6);
   const konkrit = bahan({ map: kon, normalMap: konN, color: '#8d929b', roughness: 0.75 }), hitam = bahan({ color: '#14171c', roughness: 0.35, metalness: 0.7 }), kaca = bahan({ color: '#0b1220', roughness: 0.08, metalness: 0.85 });
-  // Latar bandar
-  const r = rawak(11), m = bahan({ color: '#10141c', roughness: 0.5, metalness: 0.4, emissive: '#ffffff', emissiveMap: ting, emissiveIntensity: 1.5 });
-  for (let i = 0; i < 46; i++) {
-    const a = -PI * 0.5 + (r() - 0.5) * 3.6, d = 26 + r() * 30, w = 4 + r() * 5, h = 7 + r() * r() * 34, g = new T.BoxGeometry(w, h, w), u = g.attributes.uv;
-    for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) * w / 7 + i * 0.13, u.getY(k) * h / 14 + i * 0.21);
-    s.add(jejaring(g, m, Math.cos(a) * d, h / 2 - 0.2, Math.sin(a) * d, false));
-  }
+  const r = rawak(11);
   // Bangunan sekolah: bumbung julur nipis, dinding kaca bercahaya hangat
   const kd = document.createElement('canvas'); kd.width = 1024; kd.height = 256; const kx = kd.getContext('2d'), kg0 = kx.createLinearGradient(0, 0, 0, 256); kg0.addColorStop(0, '#ffcf8c'); kg0.addColorStop(0.5, '#a8672c'); kg0.addColorStop(1, '#3b2211'); kx.fillStyle = kg0; kx.fillRect(0, 0, 1024, 256);
   for (let i = 0; i < 26; i++) { kx.fillStyle = `rgba(20,11,5,${0.35 + r() * 0.4})`; const x = r() * 1000, w = 16 + r() * 60; if (i % 3) { for (let y = 60; y < 250; y += 38) kx.fillRect(x, y, w, 24); } else kx.fillRect(x, 170, w * 1.6, 86); }
@@ -41,14 +37,12 @@ export async function malam(s, bilik) {
     lampu(s, '#ffd19a', 20, d * 7, 2.9, 2.2, 10);
     s.add(kotak(1.7, 0.6, 7, konkrit, d * 8.75, 0.3, 0.4)); for (let i = 0; i < 5; i++) { const q = pokokPasu(i + d + 5, 1.1); q.children[0].visible = false; q.position.set(d * 8.75, 0.1, -2.4 + i * 1.4); s.add(q); }
   }
-  // Hujan renyai
-  const N = 700, a = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (r() - 0.5) * 22, y = r() * 9, z = -14 + r() * 18; a.set([x, y, z, x + 0.01, y + 0.24, z], i * 6); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); const h = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#a9c2e6', transparent: true, opacity: 0.2 })); h.frustumCulled = false;
-  h.userData.gerak = (t, dt) => { for (let i = 1; i < a.length; i += 6) { a[i] -= dt * 8; a[i + 3] -= dt * 8; if (a[i] < 0) { a[i] += 9; a[i + 3] += 9; } } g.attributes.position.needsUpdate = true; }; s.add(h);
   lampu(s, '#ffe3c2', 16, 1.8, 3, 3.6, 8); lampu(s, '#7fa8ff', 12, -3, 2.6, 1.5, 7);
   const lengkap = kelengkapan(s, bilik, pintu, {
-    pasu: null, kaki: hitam, tempat: konkrit, alas: 0.08, jalur: '#ffd9a0', meja: { badan: hitam, atas: bahan({ color: '#1b222d', roughness: 0.3, metalness: 0.5 }), garis: '#ffd08a', tulis: '#ffffff', model: '#8f9bad' },
+    pasu: null, kaki: hitam, tempat: konkrit, alas: 0.08, jalur: '#ffd9a0', pusat: { badan: hitam, garis: '#ffd08a', holo: '#8fd0ff', tinggi: 4.1, replika: REPLIKA.malam(alam.M, alam.muka) },
   });
-  lengkap.halangan.push(...tiang); h.name = 'hujan';
-  return { bloom: [0.42, 0.7, 0.95], dedahan: 1.0, cat: 0.3, isi: ['#ffe8d0', 1.6], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: s.children.filter((o) => o.isPointLight).reverse(), ehap: { badan: '#dfe5ee', aksen: '#ffc36b' } };
+  lengkap.halangan.push(...tiang);
+  // Pantulan lantai basah berkurang apabila salji menutup lantai
+  const kuat = p.material.uniforms.kuat.value; alam.terus(() => { p.material.uniforms.kuat.value = kuat * (0.55 + 0.45 * Math.min(1, alam.cuaca.hujan * 2)) * (1 - alam.tutupSalji.value * 0.8); });
+  return { bloom: [0.42, 0.7, 0.95], dedahan: 1.0, cat: 0.3, isi: ['#ffe8d0', 1.6], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: s.children.filter((o) => o.isPointLight).reverse(), alam, ehap: { badan: '#dfe5ee', aksen: '#ffc36b' } };
 }

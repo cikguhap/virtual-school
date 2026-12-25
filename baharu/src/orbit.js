@@ -1,10 +1,11 @@
 // Stesen Orbit: dek pemerhatian di atas Bumi.
 import * as T from 'three';
-import { tekstur, hdri, bahan, cahaya, jejaring, kotak, banyak, rawak, susunGerbang, pintuCahaya, pantulan, matahari, lampu, rata, labelBilik, warnaBilik } from './alat.js';
+import { tekstur, hdri, bahan, cahaya, jejaring, kotak, banyak, susunGerbang, pintuCahaya, pantulan, matahari, lampu, rata, labelBilik, warnaBilik } from './alat.js';
 import { kelengkapan } from './perabot.js';
+import { REPLIKA } from './pusat.js';
+import { kosmik } from './alam-kosmik.js';
 
 const PI = Math.PI;
-const V = (x, y, z) => new T.Vector3(x, y, z);
 
 export async function orbit(s, bilik) {
   s.environment = await hdri('studio'); s.environmentIntensity = 0.17; s.background = new T.Color('#010204');
@@ -31,9 +32,8 @@ export async function orbit(s, bilik) {
   dunia.rotation.set(-0.72, -PI / 2 - 126 * PI / 180, 0); G.add(dunia, aw); aw.userData.gerak = (t) => { aw.rotation.y = t * 0.004; };
   for (const [R, sisi, k, p] of [[27.35, T.FrontSide, 1.1, 3.2], [28.9, T.BackSide, 1.7, 3.4]]) G.add(jejaring(new T.SphereGeometry(R, 96, 64), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: sisi, blending: T.AdditiveBlending, uniforms: { k: { value: k }, p: { value: p } },
     vertexShader: 'varying vec3 n,v;varying float h;void main(){n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);v=normalize(-q.xyz);h=normal.x*-.62+normal.y*.55+normal.z*.56;gl_Position=projectionMatrix*q;}',
-    fragmentShader: `uniform float k,p;varying vec3 n,v;varying float h;void main(){float d=${sisi === T.FrontSide ? '1.-abs(dot(n,v))' : 'abs(dot(n,v))*2.4'};gl_FragColor=vec4(vec3(.22,.5,1.)*pow(d,p)*k*smoothstep(-.25,.5,h),1.);}` }), 0, 0, 0, false));
-  s.add(G); const r = rawak(4), bt = new Float32Array(2600 * 3); for (let i = 0; i < 2600; i++) { const v = V(r() - 0.5, r() - 0.5, r() - 0.5).normalize().multiplyScalar(180); bt.set([v.x, v.y, v.z], i * 3); }
-  const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(bt, 3)); s.add(new T.Points(bg, new T.PointsMaterial({ size: 1.5, sizeAttenuation: false, color: '#cfdcf0', transparent: true, opacity: 0.8 })));
+    fragmentShader: `uniform float k,p;varying vec3 n,v;varying float h;void main(){float d=${sisi === T.FrontSide ? '1.-abs(dot(n,v))' : 'abs(dot(n,v))*2.4'};gl_FragColor=vec4(vec3(.22,.5,1.)*pow(max(d,1e-4),p)*k*smoothstep(-.25,.5,h),1.);}` }), 0, 0, 0, false));
+  s.add(G); const alam = kosmik(s, G);
   const surya = matahari(s, '#fff6ea', 1.7, -26, 22, 20, 14); lampu(s, '#dcedff', 16, 0, 5.4, 0.5, 13);
   // Pintu kedap heksagon
   const hx = (R) => { const h = new T.Shape(); for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * PI * 2; h[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R * 1.12); } h.closePath(); return h; };
@@ -49,7 +49,7 @@ export async function orbit(s, bilik) {
     const gl = jejaring(new T.IcosahedronGeometry(0.24, 2), new T.MeshBasicMaterial({ color: new T.Color('#7fd6ff').multiplyScalar(1.2), wireframe: true, transparent: true, opacity: 0.4 }), 0, 1.28, 0, false); gl.userData.gerak = (t) => { gl.rotation.y = t * 0.4 * (b % 2 ? 1 : -1); }; m.add(c, gl); return m;
   };
   const lengkap = kelengkapan(s, bilik, pintu, {
-    pasu: podium, kaki: kelabu, tempat: bahan({ color: '#dfe5ea', roughness: 0.35 }), alas: 0.1, jalur: '#bfe8ff', meja: { badan: putih, atas: gelap, garis: '#8fdcff', tulis: '#ffffff', model: '#c9d6e2' },
+    pasu: podium, kaki: kelabu, tempat: bahan({ color: '#dfe5ea', roughness: 0.35 }), alas: 0.1, jalur: '#bfe8ff', pusat: { badan: putih, tepi: gelap, garis: '#8fdcff', holo: '#6fd2ff', tinggi: 3.75, replika: REPLIKA.orbit(bumi, awan) },
   });
-  return { bloom: [0.22, 0.5, 1.1], dedahan: 0.95, cat: 0.24, isi: ['#f4f8ff', 1.2], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: [], ehap: { badan: '#f4f7fa', aksen: '#5fd0ff' } };
+  return { bloom: [0.22, 0.5, 1.1], dedahan: 0.95, cat: 0.24, isi: ['#f4f8ff', 1.2], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: [], alam, ehap: { badan: '#f4f7fa', aksen: '#5fd0ff' } };
 }

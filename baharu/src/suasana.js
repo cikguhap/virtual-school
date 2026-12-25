@@ -1,7 +1,7 @@
 // Bunyi suasana setiap gaya, dijana dengan Web Audio (tiada fail audio). Kelantangan ikut butang bunyi tiga keadaan.
 import { bilaAudioSedia } from '../../src/bunyi.js';
 
-export function suasana(gaya) {
+export function suasana(gaya, cuaca = () => null) {
   let ctx = null, bas = null, hidup = true, pemasa = 0;
   const hingar = () => {      // hingar lembut (lebih banyak nada rendah), 6 saat, disambung tanpa klik
     const n = ctx.sampleRate * 6, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let y = 0;
@@ -16,7 +16,11 @@ export function suasana(gaya) {
   const R = Math.random;
   const JENIS = {
     semporna() { const a = lapis('lowpass', 420, 0.3), b = lapis('bandpass', 1500, 0.1, 0.4); alun(a.g.gain, 0.085, 0.17); alun(b.g.gain, 0.085, 0.075); alun(b.g.gain, 0.13, 0.025); alun(a.p.frequency, 0.06, 140); },
-    malam() { lapis('highpass', 1800, 0.42, 0.3); lapis('bandpass', 600, 0.12, 0.4); ulang(120, 700, () => { const f = 1300 + R() * 1500; nada(f, f * 0.55, 0.05, 0.018 + R() * 0.02, 0, R() * 1.6 - 0.8); }); },
+    malam() {      // hujan, angin dan cengkerik mengikut cuaca semasa
+      const h = [lapis('highpass', 1800, 0, 0.3), lapis('bandpass', 600, 0, 0.4)], a = lapis('bandpass', 380, 0, 0.6); alun(a.p.frequency, 0.13, 150);
+      setInterval(() => { const c = cuaca(); if (!c || ctx.state !== 'running') return; h[0].g.gain.setTargetAtTime(0.42 * c.hujan, ctx.currentTime, 0.6); h[1].g.gain.setTargetAtTime(0.14 * c.hujan, ctx.currentTime, 0.6); a.g.gain.setTargetAtTime(0.5 * Math.max(0, c.angin - 0.15) + 0.03, ctx.currentTime, 0.8); }, 400);
+      ulang(500, 1900, () => { if ((cuaca()?.cerah ?? 0) < 0.6) return; const f = 4100 + R() * 500, p = R() * 1.6 - 0.8; for (let i = 0; i < 4; i++) nada(f, f * 1.01, 0.05, 0.007, i * 0.075, p); });
+      ulang(120, 700, () => { if ((cuaca()?.hujan ?? 1) < 0.3) return; const f = 1300 + R() * 1500; nada(f, f * 0.55, 0.05, 0.018 + R() * 0.02, 0, R() * 1.6 - 0.8); }); },
     terumbu() { const a = lapis('lowpass', 190, 0.55); alun(a.g.gain, 0.05, 0.16); ulang(900, 3600, () => { const n = 3 + (R() * 6 | 0), p = R() * 1.4 - 0.7; for (let i = 0; i < n; i++) { const f = 260 + R() * 420; nada(f, f * 2.1, 0.07 + R() * 0.06, 0.035, i * (0.05 + R() * 0.07), p); } }); },
     atrium() { const a = lapis('bandpass', 480, 0.12, 0.3); alun(a.g.gain, 0.07, 0.05); ulang(2600, 7500, () => { const n = 2 + (R() * 4 | 0), f = 2600 + R() * 1500, p = R() * 1.6 - 0.8; for (let i = 0; i < n; i++) nada(f * (1 + R() * 0.12), f * (0.86 + R() * 0.3), 0.07 + R() * 0.07, 0.014, i * 0.13, p); }); },
     orbit() { const a = lapis('lowpass', 260, 0.3); alun(a.g.gain, 0.04, 0.06); lapis('bandpass', 1100, 0.045, 0.5); for (const [f, k] of [[58, 0.05], [87.3, 0.022]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = k; o.connect(g).connect(bas); o.start(); } },

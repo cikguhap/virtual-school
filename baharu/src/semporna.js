@@ -2,13 +2,15 @@
 import * as T from 'three';
 import { Water } from 'three/addons/objects/Water.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, kelapa, matahari, lampu, rata, labelBilik } from './alat.js';
-import { mejaPeta, tepiGerbang, BATAS } from './perabot.js';
+import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, lampu, rata, labelBilik } from './alat.js';
+import { tepiGerbang, BATAS } from './perabot.js';
+import { pusat, REPLIKA } from './pusat.js';
+import { selat, lepa } from './alam-selat.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI;
 
 export async function semporna(s, bilik) {
-  const env = await hdri('sunset'); s.environment = env; s.environmentIntensity = 0.62; s.fog = new T.FogExp2('#e2a27c', 0.0042);
+  const env = await hdri('sunset'); s.environment = env; s.environmentIntensity = 0.62; s.fog = new T.FogExp2('#e2a27c', 0.0034);
   const surya = V(-0.42, 0.1, -1).normalize();
   const langit = new Sky(); langit.scale.setScalar(900); Object.assign(langit.material.uniforms.turbidity, { value: 5 }); langit.material.uniforms.rayleigh.value = 2.6; langit.material.uniforms.mieCoefficient.value = 0.004; langit.material.uniforms.mieDirectionalG.value = 0.86; langit.material.uniforms.sunPosition.value.copy(surya); s.add(langit);
   const [cg, cgT, uk, air] = await Promise.all([kayu('cengal', [6, 5], { roughness: 0.42 }), kayu('cengal', [0.3, 2], { roughness: 0.55 }), tekstur('ukiran.webp', { warna: false }), tekstur('air-n.webp', { warna: false })]);
@@ -27,7 +29,7 @@ export async function semporna(s, bilik) {
   const at = []; for (let i = -15; i <= 15; i++) for (const d of [-1, 1]) at.push({ p: [i * 0.57, 5.65, -3.1 + d * 4.4], r: [d * 0.36, 0, 0] }); s.add(banyak(new T.BoxGeometry(0.1, 0.16, 9.6), cgT, at)); for (const d of [-1, 1]) { const b = kotak(19, 0.06, 9.9, bahan({ color: '#5b3a26', roughness: 0.9 }), 0, 5.78, -3.1 + d * 4.4); b.rotation.x = d * 0.36; s.add(b); } s.add(kotak(19, 0.32, 0.3, cgT, 0, 7.2, -3.1));
   // Ukiran tembus sulur
   const ukir = (l, t, ul) => { const m = tekstur('ukiran.webp', { warna: false, ulang: [ul, 1] }); const b = bahan({ color: '#8a5230', roughness: 0.55, alphaTest: 0.45, side: T.DoubleSide }); m.then((x) => { b.alphaMap = x; b.needsUpdate = true; }); return jejaring(new T.PlaneGeometry(l, t), b); };
-  const uz = ukir(15.8, 1.05, 15); uz.position.set(0, 3.45, -10.8); s.add(uz); for (const x of [-7.9, 7.9]) { const u = ukir(15.2, 1.05, 15); u.rotation.y = PI / 2; u.position.set(x, 3.45, -3.1); s.add(u); const v = ukir(15.2, 0.86, 18); v.rotation.y = PI / 2; v.position.set(x, 0.5, -3.1); s.add(v, kotak(0.12, 0.08, 15.4, cgT, x, 0.97, -3.1)); }
+  const uz = ukir(15.8, 1.05, 15); uz.position.set(0, 3.45, -10.8); s.add(uz); for (const x of [-7.9, 7.9]) { const u = ukir(15.2, 0.4, 36); u.rotation.y = PI / 2; u.position.set(x, 3.8, -3.1); s.add(u); const v = ukir(15.2, 0.5, 28); v.rotation.y = PI / 2; v.position.set(x, 0.29, -3.1); s.add(v, kotak(0.1, 0.07, 15.4, cgT, x, 0.57, -3.1)); }
   const nama = new T.Group(); nama.add(kotak(5, 0.95, 0.12, cgT)); const tn = papan([['Virtual School', 124, 0.34], ['SMK Bugaya II, Semporna', 60, 0.82, 500]], 4.7, 0.88, { warna: '#ffdf9f', terang: 1.35 }); tn.position.z = 0.07; nama.add(tn); nama.position.set(0, 4.65, -8.6); s.add(nama);
   const pintu = susunGerbang(s, bilik, {}, (g, b) => {
     g.add(kotak(0.2, 2.9, 0.2, cgT, -1.08, 1.45, 0), kotak(0.2, 2.9, 0.2, cgT, 1.08, 1.45, 0), kotak(2.75, 0.18, 0.3, cgT, 0, 2.98, 0), kotak(2.3, 0.5, 0.12, cgT, 0, 2.6, 0));
@@ -36,7 +38,7 @@ export async function semporna(s, bilik) {
     for (const x of [-1.32, 1.32]) { g.add(jejaring(new T.SphereGeometry(0.13, 20, 14), cahaya('#ffc67d', 2.6), x, 2.35, 0.1, false), kotak(0.012, 0.5, 0.012, cgT, x, 2.72, 0.1, false)); }
   });
   for (const x of [-4, 0, 4]) lampu(s, '#ffb268', 20, x, 3.2, -4.5, 9);
-  for (const [x, z, k] of [[-13, -13, 2], [-16, -8, 3], [14, -15, 4], [17, -9, 6]]) { const q = kelapa(k, 6.5 + k * 0.4); q.position.set(x, -1.6, z); q.rotation.y = k; s.add(q); const t = jejaring(new T.SphereGeometry(1, 32, 12, 0, PI * 2, 0, PI / 2), bahan({ color: '#cbb48a', roughness: 1 }), x, -1.75, z); t.scale.set(3.6, 0.9, 3); s.add(t); }
+  const alam = await selat(s);
   // Pasu dan bangku tepi; kedudukan sama digunakan untuk perlanggaran dan tempat duduk
   const halangan = [], kerusi = [];
   for (const d of [-1, 1]) {
@@ -47,14 +49,14 @@ export async function semporna(s, bilik) {
     for (const z of [1.1, 2.4]) kerusi.push({ x: d * 7.02, z, ry: -d * PI / 2, keluar: { x: d * 6.1, z } });
   }
   halangan.push(...tepiGerbang(pintu));
-  const meja = mejaPeta(s, bilik, pintu, { badan: cgT, atas: bahan({ color: '#e9d6b4', roughness: 0.7 }), garis: '#ffc67d', tulis: '#3a2212', model: '#f3e4c8' }); halangan.push(meja.halangan);
+  const meja = pusat(s, { badan: cgT, garis: '#ffc67d', holo: '#7fe6ff', tinggi: 3.45, replika: REPLIKA.semporna(lepa(0)) }); halangan.push(meja.halangan);
   for (const x of [-2.7, 2.7]) halangan.push({ x, z: 4.6, r: 0.24 });
   // Laut ringan untuk telefon perlahan: peta normal bergerak dan pantulan langit, tanpa lukisan cermin
   const wm = air.clone(); wm.repeat.set(260, 260); wm.needsUpdate = true; const lautRingan = rata(jejaring(new T.PlaneGeometry(1400, 1400), bahan({ color: '#1b4a55', roughness: 0.16, metalness: 0.35, normalMap: wm, normalScale: new T.Vector2(0.55, 0.55) }), 0, -1.3, 0, false)); lautRingan.visible = false; lautRingan.userData.gerak = (t) => wm.offset.set(t * 0.012, t * 0.02); s.add(lautRingan);
   const lampuKecil = s.children.filter((o) => o.isPointLight);
   return {
     bloom: [0.28, 0.7, 0.98], dedahan: 0.6, cat: 0.2, isi: ['#ffe2c9', 3.4, 1.9], pintu, halangan, kerusi, laut, lautRingan, pantulan: p, matahari: surya_, lampuKecil, mula: { x: 0, z: 3.5, ry: PI },
-    meja, ehap: { badan: '#f5ead8', aksen: '#ffb14e' }, batas: BATAS,
+    meja, alam, ehap: { badan: '#f5ead8', aksen: '#ffb14e' }, batas: BATAS,
     /** Kamera dibenarkan keluar sedikit di selatan, tetapi tidak di belakang gerbang atau bumbung. */
     kameraBoleh: (x, y, z) => Math.abs(x) < 7.7 && z < 10.5 && y > 0.3 && y < 3.9 && (z > 1 || Math.hypot(x, z - 1) < 7.7),
   };

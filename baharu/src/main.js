@@ -1,4 +1,4 @@
-// Virtual School baharu: lima gaya lobi, avatar mengikut peranan, enam gerbang, meja peta, e-HAP dan dua paparan kamera.
+// Virtual School baharu: lima tema lobi, avatar mengikut peranan, enam gerbang, replika tengah, e-HAP dan dua paparan kamera.
 // Log masuk, bunyi, muzik, joystick dan panel dikongsi dengan lobi asal (../../src).
 import * as T from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -75,7 +75,7 @@ export async function mula(sesi, kemajuan = () => {}) {
     dunia.pantulan.visible = tahap > 2; if (dunia.laut) { dunia.laut.visible = tahap > 1; dunia.lautRingan.visible = tahap < 2; }
     dunia.lampuKecil.forEach((l, i) => { l.visible = tahap > 2 || (tahap > 0 && i < 4); }); const m = dunia.matahari.shadow, z = tahap > 1 ? 2048 : 1024;
     if (m.mapSize.x !== z) { m.mapSize.set(z, z); m.map?.dispose(); m.map = null; }
-    R.shadowMap.autoUpdate = tahap > 0; R.shadowMap.needsUpdate = true; saiz();
+    dunia.alam?.tahap(tahap); R.shadowMap.autoUpdate = tahap > 0; R.shadowMap.needsUpdate = true; saiz();
   }
   addEventListener('resize', saiz); gunaTahap();
 
@@ -164,7 +164,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   addEventListener('pageshow', (e) => { if (!e.persisted) return; el('silau').classList.remove('ya'); ui.tutup(); animasi = null; gerbang = null; const g = gerbangLepas; if (g) av.letak(g.x * 0.62, 1 + (g.z - 1) * 0.62, Math.PI - g.a); setMod('jalan'); });
 
   // ---------- Gaya lobi ----------
-  const bunyiSuasana = suasana(gaya.id);
+  const bunyiSuasana = suasana(gaya.id, () => dunia.alam?.cuaca);
   el('butang-gaya').addEventListener('click', async (e) => {
     e.currentTarget.blur(); if (mod !== 'jalan') return; bunyi.klik(); laju = 0; kawalan.set_semula(); setMod('gaya');
     const g = await pilihGaya({ semasa: gaya, ringan: perlahan() }); if (!g || g.id === gaya.id) { setMod('jalan'); return; }
@@ -211,7 +211,7 @@ export async function mula(sesi, kemajuan = () => {}) {
     // Pemilih watak: avatar berada di ruang kosong di sebelah panel
     const sisi = wk && !tegak ? 0.85 : 0; sasar.set(av.R.x + Math.cos(K.yaw) * sisi, wk ? (tegak ? 0.28 : 0.98) : mod === 'duduk' ? 0.95 : 1.42, av.R.z - Math.sin(K.yaw) * sisi); tuju.lerp(sasar, q);
     let d = wk ? (tegak ? 4.7 : 3.7) : (tegak ? 3.9 : 3.7) * K.zum;
-    for (let i = 0; i < 40 && d > 0.9 && !dunia.kameraBoleh(tuju.x + ax * d, tuju.y + ay * d, tuju.z + az * d); i++) d -= 0.12;
+    for (let i = 0; i < 40 && d > 0.9 && (!dunia.kameraBoleh(tuju.x + ax * d, tuju.y + ay * d, tuju.z + az * d) || (!wk && tuju.y + ay * d < 2.1 && Math.hypot(tuju.x + ax * d - dunia.meja.x, tuju.z + az * d - dunia.meja.z) < 1.3)); i++) d -= 0.12;
     jarak = terus || d < jarak ? d : lembut(jarak, d, 4, dt);
     pos.set(tuju.x + ax * jarak, Math.max(0.3, tuju.y + ay * jarak), tuju.z + az * jarak);
     K.k = terus ? +K.mata : lembut(K.k, +K.mata, 7, dt); if (Math.abs(K.k - +K.mata) < 0.004) K.k = +K.mata;
@@ -253,7 +253,7 @@ export async function mula(sesi, kemajuan = () => {}) {
       }
     } else laju = lembut(laju, 0, 11, dt);
     if (laju && av.R.aksi !== 'lompat') { const l0 = langkah; langkah += laju * dt / (laju > HAD_JALAN ? 1.6 : 1.4); if (Math.floor(langkah * 2) !== Math.floor(l0 * 2)) bunyi.langkah('jubin'); }
-    av.R.tenang = mod === 'watak'; av.kemas(dt, t, { laju, belok }); dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera); rakan.kemas(dt, t);
+    av.R.tenang = mod === 'watak'; av.kemas(dt, t, { laju, belok }); dunia.meja.g.visible = mod !== 'watak'; dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera); rakan.kemas(dt, t);
     const jm = Math.hypot(r.x - dunia.meja.x, r.z - dunia.meja.z); if (jm < 2.1 && !dekatMeja) { dekatMeja = true; bunyi.peta(); } else if (jm > 3) dekatMeja = false;
   }
 
@@ -266,7 +266,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   function ukur(dt) {
     if (document.hidden || dt > 3) return; if (rehat > 0) { rehat -= dt; return; }
     jumlah += dt; kira++; if (kira < 45 && jumlah < 2.5) return; const p = jumlah / kira; kira = jumlah = 0;
-    if (p > 0.0335 && tahap > 0) { tahap--; tulis(localStorage, 'virtual-school-tahap', { t: tahap, m: Date.now() }); gunaTahap(); rehat = 1.5; if (tahap === 1 && gaya.id !== 'atrium') maklum('Lobi terasa perlahan? Tekan Gaya dan cuba Atrium Cahaya Siang.'); }
+    if (p > 0.0335 && tahap > 0) { tahap--; tulis(localStorage, 'virtual-school-tahap', { t: tahap, m: Date.now() }); gunaTahap(); rehat = 1.5; if (tahap === 1 && gaya.id !== 'orbit') maklum('Lobi terasa perlahan? Tekan Tema Lobi dan cuba Stesen Orbit.'); }
   }
   const jam = new T.Clock();
   if (!window.__UJI) R.setAnimationLoop(() => { const d = jam.getDelta(), dt = Math.min(d, 0.05); kemas(dt, jam.elapsedTime); kemasKamera(dt); lukis(dt, jam.elapsedTime); ukur(d); });

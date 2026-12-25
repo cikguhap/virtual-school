@@ -1,11 +1,11 @@
-// e-HAP: robot pembantu terapung di sekitar meja peta. Tekan robot untuk bertanya.
+// e-HAP: robot pembantu terapung di sekitar replika tengah. Tekan robot untuk bertanya.
 import * as T from 'three';
 import { bahan, cahaya, jejaring, papan } from './alat.js';
 import { bunyi } from '../../src/bunyi.js';
 import { LAZIM, jawab, jawabId, salamPertama } from './ehap-jawab.js';
 
 const el = (i) => document.getElementById(i), lembut = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k)), kecil = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const RONDA = 2.15, HAD = 1.15;     // jejari laluan di sekeliling meja dan had sudut di sebelah selatan
+const RONDA = 2.15, HAD = 1.15;     // jejari laluan di sekeliling replika dan had sudut di sebelah selatan
 
 export function badanRobot(tema) {
   const g = new T.Group(), kulit = new T.MeshPhysicalMaterial({ color: tema.badan, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.15 }), hitam = new T.MeshPhysicalMaterial({ color: '#0a0e13', roughness: 0.12, clearcoat: 1 }), sendi = bahan({ color: '#3a4149', roughness: 0.4, metalness: 0.6 }), sinar = cahaya(tema.aksen, 1.7);

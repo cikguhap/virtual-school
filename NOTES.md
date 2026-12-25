@@ -1,5 +1,15 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.5.0 (dunia di luar lobi)
+
+- Butang "Gaya" kini "Tema Lobi". Kunci storan `virtual-school-gaya` tidak berubah.
+- Meja peta dibuang. `baharu/src/pusat.js`: pentas dengan replika tema (`REPLIKA`) dan hologram "Selamat Datang ke Dunia Maya - Cikgu HAP". Replika disembunyikan semasa memilih watak.
+- `alam.js`: enjin bersama. `pek()` memuat `aset/alam-*.bin`; `kawanan()` melukis satu jenis haiwan dalam satu lukisan (animasi bucu dalam tekstur); `buatAlam().pelawat()` ialah pelawat rawak; `tahap()` mengurangkan tumbuhan pada peranti perlahan.
+- Tema: `alam-hutan` (Atrium), `alam-laut` (Terumbu), `alam-kosmik` (Orbit), `alam-bandar` (Kampus Malam, cuaca), `alam-selat` (Semporna).
+- Ujian: `__vs.dunia.alam.paksa('paus')` memunculkan pelawat serta-merta; `paksa('salji')` menukar cuaca; `senarai()` menyenaraikan nama.
+- Lesen model: `baharu/aset/LESEN-ALAM.md` (0 A.D., CC BY-SA 3.0, dan WebGL Aquarium, BSD). Jangan buang fail ini.
+- Cadangan untuk peranti perlahan bertukar daripada Atrium kepada Stesen Orbit, kerana Atrium kini mengandungi hutan.
+
 ## Virtual School 3.4.0 (menyentuh skrin dan fail)
 
 - Pose jari `tunjuk` (`R.capai`: tunjuk, hujung): telunjuk lurus, jari lain dilipat, digunakan untuk menyentuh.
