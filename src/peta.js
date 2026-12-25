@@ -122,7 +122,7 @@ export function binaPeta(adegan, pintu, { kurangGerak, gabung, kecil = false }) 
       b.pilihan.forEach((pil, i) => {
         const sisi = (i - (b.pilihan.length - 1) / 2) * 0.36;
         const tempat = tempatModel(p.sudut, sisi);
-        tambahModel(BENTUK.blokMat(0.2 + i * 0.08), tempat, b.warna, pudar, { id: pil.id, bilik: b.id, nama: `${b.nama} ${pil.nama}` });
+        tambahModel(BENTUK.blokMat(0.2 + i * 0.08), tempat, b.warna, pudar, { id: pil.id, bilik: b.id, nama: `${b.nama.replace(" T4 & T5", "")} ${pil.nama}` });
         lukisLabel('Matematik ' + pil.nama.replace('Tingkatan ', 'T'), tempat.x, 0.62 + i * 0.12, tempat.z, pudar, 0.8);
       });
     } else {

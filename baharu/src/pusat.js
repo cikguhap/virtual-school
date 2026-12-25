@@ -1,31 +1,32 @@
-// Tengah lobi: pentas rendah dengan replika yang menggambarkan tema, dan hologram "Selamat Datang ke Dunia Maya - Cikgu HAP" di atasnya.
+// Tengah lobi: pentas rendah dengan replika yang menggambarkan tema, dan hologram "Selamat Datang ke <nama tema> - Cikgu HAP" di atasnya.
 import * as T from 'three';
+import { GAYA } from './gaya.js';
 import { bahan, cahaya, jejaring, kotak } from './alat.js';
 
 const PI = Math.PI, X = 0, Z = -1.6, R = 1.12, ALAS = 0.36;
 const cincin = (r, t, m, y) => { const j = jejaring(new T.TorusGeometry(r, t, 8, 80), m, 0, y, 0, false); j.rotation.x = PI / 2; return j; };
 
-function hologram(warna, y) {
+function hologram(warna, y, k0 = 1) {
   const c = document.createElement('canvas'); c.width = 1536; c.height = 512; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
   const tulis = (s, saiz, Y, tebal) => { let z = saiz; do { x.font = `${tebal} ${z}px "Segoe UI", Roboto, sans-serif`; z -= 2; } while (x.measureText(s).width > 1330); x.fillText(s, 768, Y); };
-  tulis('Selamat Datang ke', 104, 92, 500); tulis('Dunia Maya', 206, 246, 800); x.font = '700 96px "Segoe UI", Roboto, sans-serif'; const w = x.measureText('Cikgu HAP').width; x.fillText('Cikgu HAP', 768, 424); x.fillRect(768 - w / 2 - 190, 420, 140, 7); x.fillRect(768 + w / 2 + 50, 420, 140, 7);
+  tulis('Selamat Datang ke', 104, 92, 500); tulis(GAYA.find((g) => g.id === document.body.dataset.gaya)?.nama || 'Dunia Maya', 206, 246, 800); x.font = '700 96px "Segoe UI", Roboto, sans-serif'; const w = x.measureText('Cikgu HAP').width; x.fillText('Cikgu HAP', 768, 424); x.fillRect(768 - w / 2 - 190, 420, 140, 7); x.fillRect(768 + w / 2 + 50, 420, 140, 7);
   const m = new T.CanvasTexture(c); m.anisotropy = 8; const U = { peta: { value: m }, w: { value: new T.Color(warna) }, t: { value: 0 } }, g = new T.Group(), ada = { transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: U };
   // Papan sentiasa menghadap kamera pada paksi tegak
-  const p = jejaring(new T.PlaneGeometry(3.3, 1.1, 1, 1), new T.ShaderMaterial({ ...ada, vertexShader: 'uniform float t;varying vec2 u;void main(){u=uv;vec4 c=modelMatrix*vec4(0.,0.,0.,1.);vec3 d=vec3(cameraPosition.x-c.x,0.,cameraPosition.z-c.z);d=normalize(d+vec3(0.,0.,1e-4));vec3 k=vec3(d.z,0.,-d.x);gl_Position=projectionMatrix*viewMatrix*vec4(c.xyz+k*position.x+vec3(0.,1.,0.)*(position.y+sin(t*1.1)*.035),1.);}',
+  const p = jejaring(new T.PlaneGeometry(2.25 * k0, 0.75 * k0, 1, 1), new T.ShaderMaterial({ ...ada, vertexShader: 'uniform float t;varying vec2 u;void main(){u=uv;vec4 c=modelMatrix*vec4(0.,0.,0.,1.);vec3 d=vec3(cameraPosition.x-c.x,0.,cameraPosition.z-c.z);d=normalize(d+vec3(0.,0.,1e-4));vec3 k=vec3(d.z,0.,-d.x);gl_Position=projectionMatrix*viewMatrix*vec4(c.xyz+k*position.x+vec3(0.,1.,0.)*(position.y+sin(t*1.1)*.02),1.);}',
     fragmentShader: `uniform sampler2D peta;uniform vec3 w;uniform float t;varying vec2 u;void main(){float g=step(.985,sin(t*1.7+floor(u.y*22.)*1.9))*.004;vec2 q=u+vec2(g,0.);float a=texture2D(peta,q).a,s=0.;for(int i=0;i<8;i++){float f=float(i)*.785;s+=texture2D(peta,q+vec2(cos(f)*.008,sin(f)*.024)).a;}s/=8.;float ln=.86+.14*sin(u.y*330.-t*5.),sp=smoothstep(.06,0.,abs(fract(u.y+t*.16)-.5)),tp=step(.0067,u.x)*step(u.x,.9933)*step(.02,u.y)*step(u.y,.98);
       vec3 c=mix(w,vec3(1.),.42)*1.35*a+w*s*.5*(1.-a);float al=max(a*.97,s*.5)*ln+tp*.84*(1.-a);vec2 e=min(u,1.-u)*vec2(3.,1.);float tj=min(e.x,e.y),bd=smoothstep(.012,.002,abs(tj-.02))*(.35+.65*step(max(e.x,e.y)*step(e.x,.6),.34)*step(e.y,.28));c=mix(w*(.07+.1*sp)+vec3(.004,.012,.022),c,clamp(max(a,s*.7),0.,1.))+w*bd*1.4;al=max(al,bd*.9);gl_FragColor=vec4(c*(.96+.04*sin(t*9.)),al);\n#include <colorspace_fragment>\n}` }), 0, y, 0, false); p.renderOrder = -3; p.material.depthWrite = true; p.frustumCulled = false;      // dilukis dahulu supaya papan nama di belakang tidak menembusi hologram
   g.add(p);
-  const hK = y - 0.35 - ALAS, k = jejaring(new T.CylinderGeometry(1.3, 0.62, hK, 48, 1, true), new T.ShaderMaterial({ ...ada, blending: T.AdditiveBlending, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 w;uniform float t;varying vec2 u;void main(){float a=pow(max(0.,1.-u.y),1.6)*(.72+.28*sin(u.x*100.+t*.7))*(.85+.15*sin(u.y*46.-t*3.));gl_FragColor=vec4(w*a*.2,1.);}' }), 0, ALAS + hK / 2, 0, false); k.renderOrder = 6; g.add(k);
+  const hK = y - 0.25 - ALAS, k = jejaring(new T.CylinderGeometry(0.95, 0.62, hK, 48, 1, true), new T.ShaderMaterial({ ...ada, blending: T.AdditiveBlending, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 w;uniform float t;varying vec2 u;void main(){float a=pow(max(0.,1.-u.y),1.6)*(.72+.28*sin(u.x*100.+t*.7))*(.85+.15*sin(u.y*46.-t*3.));gl_FragColor=vec4(w*a*.2,1.);}' }), 0, ALAS + hK / 2, 0, false); k.renderOrder = 6; g.add(k);
   const n = 46, a = new Float32Array(n * 3), q = new Float32Array(n); for (let i = 0; i < n; i++) { const b = Math.random() * 6.28, d = 0.35 + Math.random() * 0.75; a.set([Math.cos(b) * d, Math.random(), Math.sin(b) * d], i * 3); q[i] = Math.random(); } const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(a, 3)); bg.setAttribute('q', new T.BufferAttribute(q, 1));
   const z = new T.Points(bg, new T.ShaderMaterial({ ...ada, blending: T.AdditiveBlending, vertexShader: `attribute float q;uniform float t;varying float a;void main(){float h=fract(position.y+t*(.05+q*.06));vec3 p=vec3(position.x*(1.+h*.35),${ALAS.toFixed(2)}+h*${hK.toFixed(2)},position.z*(1.+h*.35));a=sin(h*3.1416)*(.5+.5*sin(t*3.+q*40.));vec4 m=viewMatrix*modelMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=min(9.,(16.+q*14.)/-m.z);}`, fragmentShader: 'uniform vec3 w;varying float a;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(mix(w,vec3(1.),.4)*a*smoothstep(.5,0.,d),1.);}' })); z.frustumCulled = false; g.add(z);
   return { g, kemas(t) { U.t.value = t; } };
 }
 
 /** badan, tepi: bahan pentas; garis: warna cahaya; holo: warna hologram; replika(g) menambah model pada y = 0 dan memulangkan gerak(t) jika perlu. */
-export function pusat(s, { badan, tepi = badan, garis, holo = garis, tinggi = 3.2, replika }) {
+export function pusat(s, { badan, tepi = badan, garis, holo = garis, tinggi = 2.3, skala = 1, replika }) {
   const g = new T.Group(); g.position.set(X, 0, Z); s.add(g);
   g.add(jejaring(new T.LatheGeometry([[0, 0], [R + 0.16, 0], [R + 0.16, 0.05], [R + 0.13, 0.09], [R + 0.02, 0.1], [R, 0.13], [R, ALAS - 0.05], [R - 0.03, ALAS - 0.01], [R - 0.07, ALAS], [0, ALAS]].map((p) => new T.Vector2(...p)), 72), badan), cincin(R + 0.015, 0.012, cahaya(garis, 2), 0.2), cincin(R - 0.06, 0.009, cahaya(garis, 2), ALAS + 0.005), jejaring(new T.CylinderGeometry(R - 0.1, R - 0.1, 0.02, 64), tepi, 0, ALAS, 0));
-  const r = new T.Group(); r.position.y = ALAS + 0.012; g.add(r); const gerak = replika?.(r) || null, h = hologram(holo, tinggi); g.add(h.g);
+  const r = new T.Group(); r.position.y = ALAS + 0.012; g.add(r); const gerak = replika?.(r) || null, h = hologram(holo, tinggi, skala); g.add(h.g);
   return { g, x: X, z: Z, halangan: { x: X, z: Z, r: R + 0.12 }, kemas(x, z, t) { h.kemas(t); gerak?.(t); } };
 }
 

@@ -38,7 +38,7 @@ function muatFail(id) {
   if (failBahagian.has(id)) return failBahagian.get(id);
   const u = SERAGAM[id], [asal, warna] = id.split('+'); let p;
   if (u) p = muatFail(u.asas).then((f) => ubah(f, u)); else if (warna) p = muatFail(asal).then((f) => ({ ...f, L: f.L.map((e) => (/^(tudung|rim)/.test(e.nama) ? { ...e, mat: { ...e.mat, ...KAIN(warna) } } : e)) }));
-  else p = import(`../aset/b-${id}.js`).then((m) => m.default);
+  else p = import(`../aset/b-${id}.js`).then((m) => (/^rambut-(panjang|bob)/.test(id) ? { ...m.default, L: m.default.L.map((e) => ({ ...e, labuh: 1 })) } : m.default));      // rambut labuh memang menutup telinga
   p.catch(() => failBahagian.delete(id)); failBahagian.set(id, p); return p;
 }
 const muatPeta = (n, warna = true) => { if (!petaBahagian.has(n)) petaBahagian.set(n, pemuat.loadAsync(aset(n)).then((t) => { t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (warna) t.colorSpace = T.SRGBColorSpace; return t; })); return petaBahagian.get(n); };
@@ -65,9 +65,16 @@ function tahapButiran(j, ringan) {
   j.geometry = ringan ? u.ringan : u.penuh; j.visible = !(ringan && TERSOROK.has(j.name)); j.castShadow = !ringan && !u.e.mat.lut;
 }
 async function binaBahagian(e, rangka) {
-  let B = geoAsas.get(e); if (!B) { geoAsas.set(e, (B = nyahkod(e))); if (e.nama === 'baju' || e.nama === 'kain') tandaKain(B, rangka); }
+  let B = geoAsas.get(e); if (!B) { geoAsas.set(e, (B = nyahkod(e))); if (e.nama === 'baju' || e.nama === 'kain') tandaKain(B, rangka); if (!e.labuh && (e.mat.rambut || /rambut/.test(e.mat.peta || ''))) bukaTelinga(B, rangka); }
   const j = new T.SkinnedMesh(salinGeo(B, true), await binaBahan(e)), a = e.mat; j.userData.asas = B; j.userData.e = e; j.userData.penuh = j.geometry;
   j.name = e.nama; j.frustumCulled = false; j.castShadow = !a.lut; j.receiveShadow = !a.rambut && e.nama !== 'eyes'; if (a.lut) j.renderOrder = 2; j.bind(rangka, new T.Matrix4()); if (!a.lut) for (const m of [j.material].flat()) { m.userData.rangka = rangka; if (B.attributes.kainDuduk) m.defines = { ...m.defines, KAIN: 1 }; m.onBeforeCompile = sediaDuduk; } return j;
+}
+/** Lubang telinga bebas: segi tiga rambut yang jatuh di hadapan telinga dibuang. Pusat telinga diukur dari tulang kepala (ruang ikat). */
+const TELINGA = { L: { y: 0.074, z: 0.031 }, P: { y: 0.062, z: 0.023 }, ry: 0.029, rz: 0.021 };
+function bukaTelinga(G, rangka) {
+  const i = rangka.bones.findIndex((b) => /Head$/.test(b.name)); if (i < 0) return; const k = new T.Vector3().setFromMatrixPosition(rangka.boneInverses[i].clone().invert()), P = G.attributes.position, I = G.index.array, dalam = (y, z, x) => Math.abs(x - k.x) > 0.055 && ((y - k.y - m.y) / TELINGA.ry) ** 2 + ((z - k.z - m.z) / TELINGA.rz) ** 2 < 1, m = k.y > 1.45 ? TELINGA.L : TELINGA.P, o = [];
+  for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2]; if (!dalam((P.getY(a) + P.getY(b) + P.getY(c)) / 3, (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3, (P.getX(a) + P.getX(b) + P.getX(c)) / 3)) o.push(a, b, c); }
+  if (o.length < I.length) G.setIndex(new T.BufferAttribute(new I.constructor(o), 1));
 }
 /** Kain panjang: x = bahagian yang mengikut kaki semasa duduk, y = bahagian betis berbanding paha. */
 function tandaKain(G, rangka) {
@@ -165,18 +172,31 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
     // Putar satu tulang dengan putaran dalam ruang dunia
     const qd = new T.Quaternion(), qp = new T.Quaternion(), putar = (b, r) => { b.parent.getWorldQuaternion(qp); b.quaternion.premultiply(qd.copy(qp).invert().multiply(r).multiply(qp)); b.updateWorldMatrix(false, true); };
     const halaKe = (b, hujung, sasar, w) => { const asal = hujung.getWorldPosition(V()).sub(b.getWorldPosition(V())).normalize(); putar(b, new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(asal, sasar.normalize()), w)); };
+    /** Ayunan lengan: positif apabila tangan sebelah itu ke hadapan. */
+    const ayunan = (h, hadapan) => di(h.lutut).sub(di(h.paha)).normalize().dot(hadapan) - 0.18;
+    /** Berjalan: dada berpusing sedikit bertentangan dengan pinggul dan setiap bahu mengikut tangan yang dihayun; kepala kekal ke hadapan. */
+    function bahuBerayun(hadapan, w) {
+      const kiri = tangan.find((h) => h.s === 'Left'), a = {}; for (const h of tangan) a[h.s] = T.MathUtils.clamp(ayunan(h, hadapan) / 0.42, -1, 1);
+      const luar = di('LeftArm').sub(di('RightArm')).setY(0).normalize(), paksi = V().crossVectors(luar, hadapan).normalize(), pusing = (a.Left - a.Right) * 0.5 * w; if (!kiri) return;
+      for (const n of ['Spine1', 'Spine2']) putar(tulang[n], new T.Quaternion().setFromAxisAngle(paksi, pusing * 0.06)); putar(tulang.Neck, new T.Quaternion().setFromAxisAngle(paksi, -pusing * 0.1));
+      for (const h of tangan) { const l = di(h.s + 'Arm').sub(di(h.lain + 'Arm')).normalize(); putar(tulang[h.s + 'Shoulder'], new T.Quaternion().setFromAxisAngle(V().crossVectors(l, hadapan).normalize(), a[h.s] * 0.15 * w).premultiply(new T.Quaternion().setFromAxisAngle(V().crossVectors(l, V().set(0, 1, 0)).normalize(), Math.abs(a[h.s]) * 0.05 * w))); }
+    }
     /** Lengan santai: rapat ke badan, siku hampir lurus, tapak menghadap paha (menghadap riba semasa duduk). */
     function kemasLengan(santai, rehat, hayun) {
       g.updateWorldMatrix(true, true); const hadapan = V().set(Math.sin(R.ry), 0, Math.cos(R.ry)).applyQuaternion(g.parent ? g.parent.getWorldQuaternion(new T.Quaternion()) : new T.Quaternion());
+      if (hayun > 0.001) bahuBerayun(hadapan, hayun);
       for (const h of tangan) {
         const lengan = tulang[h.s + 'Arm'], depan = tulang[h.s + 'ForeArm'], tg = tulang[h.s + 'Hand'];
         const luar = di(h.s + 'Arm').sub(di(h.lain + 'Arm')).setY(0).normalize();
         if (santai > 0.001) {
           const a = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(); a.addScaledVector(luar, (jenis === 'lelaki' ? 0.13 : 0.26) - a.dot(luar));   // perempuan: ruang untuk baju kurung yang kembang
           // Hayunan: lengan bergerak bertentangan dengan paha sebelah yang sama, iaitu seiring dengan paha sebelah lagi
-          const ayun = di(h.lutut).sub(di(h.paha)).normalize().dot(hadapan) - 0.18; if (hayun > 0.001) a.addScaledVector(hadapan, hayun * (ayun * 0.72 + 0.02 - a.dot(hadapan)));
+          const ayun = ayunan(h, hadapan); if (hayun > 0.001) a.addScaledVector(hadapan, hayun * (ayun * 0.72 + 0.02 - a.dot(hadapan)));
           halaKe(lengan, depan, a, santai);
-          const atas = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(), bawah = di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(); halaKe(depan, tg, bawah.lerp(atas, 0.68).addScaledVector(hadapan, hayun * (0.02 + Math.max(0, ayun) * 0.35)), santai);
+          const atas = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(), bawah = di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(); bawah.lerp(atas, 0.68);
+          // Siku: sedikit bengkok sepanjang hayunan, lebih bengkok apabila tangan ke hadapan
+          if (hayun > 0.001) { const lentur = 0.2 + 0.5 * T.MathUtils.smoothstep(ayun, -0.3, 0.42), tegakLurus = hadapan.clone().addScaledVector(atas, -hadapan.dot(atas)).normalize(); bawah.lerp(atas.clone().multiplyScalar(Math.cos(lentur)).addScaledVector(tegakLurus, Math.sin(lentur)), hayun); }
+          halaKe(depan, tg, bawah, santai);
         }
         // Pergelangan hampir selari dengan lengan bawah
         halaKe(tg, tulang[h.s + 'HandMiddle1'], di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(), 0.85 * santai + 0.4 * (1 - santai) * (1 - rehat));

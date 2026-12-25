@@ -1,5 +1,15 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.6.0 (maklum balas lobi)
+
+- `pusat.js`: hologram 2.25 x 0.75 m dan `tinggi` setiap tema dipilih supaya tidak menutup papan "Virtual School" atau label bilik.
+- `avatar.js`: `bukaTelinga` membuang segi tiga rambut di hadapan telinga (kecuali `rambut-panjang` dan `rambut-bob*`, ditanda `labuh`). `bahuBerayun` memusing dada dan bahu mengikut hayunan; siku bengkok 11 hingga 40 darjah.
+- `perabot.js`: `BATAS` diganti `ruang(lantai, kamera)`; setiap tema menyatakan had lantai sendiri. Gerbang tidak boleh ditembusi dan hanya terbuka dari hadapan. Kamera kekal di sebelah gerbang yang sama dengan avatar.
+- `alam-selat.js`: perahu datang dan pergi melalui ufuk (620 m) tanpa perubahan skala; badan perahu turun di bawah garis ufuk antara 300 m dan 590 m. `arahKeluar` ialah arah yang bebas daripada pulau: kemas kini jika pulau diubah.
+- Hologram memaparkan nama tema semasa. Label gerbang memaparkan nama bilik sahaja; nama "Modul Matematik T4 & T5" datang dari `config/rooms.json`.
+- `malam.js`: kotak lampu tiang dilebarkan daripada tiangnya kerana permukaan yang sama rata menyebabkan kelipan.
+- `rakan.js`: pilihan `batas` mengekalkan rakan di atas lantai tema tempatan.
+
 ## Virtual School 3.5.0 (dunia di luar lobi)
 
 - Butang "Gaya" kini "Tema Lobi". Kunci storan `virtual-school-gaya` tidak berubah.

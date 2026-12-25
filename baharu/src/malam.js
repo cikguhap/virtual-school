@@ -33,15 +33,16 @@ export async function malam(s, bilik) {
   });
   const tiang = [];
   for (const d of [-1, 1]) {
-    for (const z of [4.4, -0.2]) { s.add(kotak(0.09, 3.4, 0.09, hitam, d * 7.55, 1.7, z), kotak(0.09, 1.1, 0.1, cahaya('#ffe0b0', 3.4), d * 7.55, 2.9, z + 0.01, false)); tiang.push({ x: d * 7.55, z, r: 0.1 }); }
+    for (const z of [4.4, -0.2]) { s.add(kotak(0.09, 3.4, 0.09, hitam, d * 7.55, 1.7, z), kotak(0.13, 1.1, 0.13, cahaya('#ffe0b0', 3.4), d * 7.55, 2.88, z, false)      /* lebih lebar daripada tiang: permukaan sama rata menyebabkan kelipan */); tiang.push({ x: d * 7.55, z, r: 0.1 }); }
     lampu(s, '#ffd19a', 20, d * 7, 2.9, 2.2, 10);
     s.add(kotak(1.7, 0.6, 7, konkrit, d * 8.75, 0.3, 0.4)); for (let i = 0; i < 5; i++) { const q = pokokPasu(i + d + 5, 1.1); q.children[0].visible = false; q.position.set(d * 8.75, 0.1, -2.4 + i * 1.4); s.add(q); }
   }
   lampu(s, '#ffe3c2', 16, 1.8, 3, 3.6, 8); lampu(s, '#7fa8ff', 12, -3, 2.6, 1.5, 7);
   const lengkap = kelengkapan(s, bilik, pintu, {
-    pasu: null, kaki: hitam, tempat: konkrit, alas: 0.08, jalur: '#ffd9a0', pusat: { badan: hitam, garis: '#ffd08a', holo: '#8fd0ff', tinggi: 4.1, replika: REPLIKA.malam(alam.M, alam.muka) },
+    lantai: { x: 13, z0: -10.3, z1: 13.8 }, kamera: { x: 15, z0: -10.5, z1: 15.2 }, pasu: null, kaki: hitam, tempat: konkrit, alas: 0.08, jalur: '#ffd9a0', pusat: { badan: hitam, garis: '#ffd08a', holo: '#8fd0ff', tinggi: 2.45, replika: REPLIKA.malam(alam.M, alam.muka) },
   });
-  lengkap.halangan.push(...tiang);
+  for (const d of [-1, 1]) for (let i = 0; i < 9; i++) tiang.push({ x: d * 8.75, z: -2.35 + i * 0.69, r: 0.85 });      // bekas tanaman
+  lengkap.halangan.push(...tiang, ...alam.tiang.filter(([x, z]) => Math.abs(x) < 14 && z < 15).map(([x, z]) => ({ x, z, r: 0.16 })));
   // Pantulan lantai basah berkurang apabila salji menutup lantai
   const kuat = p.material.uniforms.kuat.value; alam.terus(() => { p.material.uniforms.kuat.value = kuat * (0.55 + 0.45 * Math.min(1, alam.cuaca.hujan * 2)) * (1 - alam.tutupSalji.value * 0.8); });
   return { bloom: [0.42, 0.7, 0.95], dedahan: 1.0, cat: 0.3, isi: ['#ffe8d0', 1.6], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: s.children.filter((o) => o.isPointLight).reverse(), alam, ehap: { badan: '#dfe5ee', aksen: '#ffc36b' } };

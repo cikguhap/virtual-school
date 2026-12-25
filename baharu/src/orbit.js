@@ -49,7 +49,7 @@ export async function orbit(s, bilik) {
     const gl = jejaring(new T.IcosahedronGeometry(0.24, 2), new T.MeshBasicMaterial({ color: new T.Color('#7fd6ff').multiplyScalar(1.2), wireframe: true, transparent: true, opacity: 0.4 }), 0, 1.28, 0, false); gl.userData.gerak = (t) => { gl.rotation.y = t * 0.4 * (b % 2 ? 1 : -1); }; m.add(c, gl); return m;
   };
   const lengkap = kelengkapan(s, bilik, pintu, {
-    pasu: podium, kaki: kelabu, tempat: bahan({ color: '#dfe5ea', roughness: 0.35 }), alas: 0.1, jalur: '#bfe8ff', pusat: { badan: putih, tepi: gelap, garis: '#8fdcff', holo: '#6fd2ff', tinggi: 3.75, replika: REPLIKA.orbit(bumi, awan) },
+    lantai: { r: 11 }, kamera: { r: 11.3 }, pasu: podium, kaki: kelabu, tempat: bahan({ color: '#dfe5ea', roughness: 0.35 }), alas: 0.1, jalur: '#bfe8ff', pusat: { badan: putih, tepi: gelap, garis: '#8fdcff', holo: '#6fd2ff', tinggi: 2.35, replika: REPLIKA.orbit(bumi, awan) },
   });
   return { bloom: [0.22, 0.5, 1.1], dedahan: 0.95, cat: 0.24, isi: ['#f4f8ff', 1.2], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: [], alam, ehap: { badan: '#f4f7fa', aksen: '#5fd0ff' } };
 }

@@ -141,7 +141,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   tekan('a-mata', K.mata);
 
   // ---------- Rakan masa nyata dan Sembang (guru, guru disiplin, pentadbir) ----------
-  const rakan = buatRakan({ adegan: s, lokasi: 'lobi-baharu', kamera, tahap: () => tahap, saya: () => ({ x: av.R.x, z: av.R.z, ry: av.R.ry, duduk: mod === 'duduk', tari: av.R.tari, lompatN, nama: pilihan.nama || namaProfil(), watak: pilihan, mata: K.k > 0.6 }) });
+  const rakan = buatRakan({ adegan: s, lokasi: 'lobi-baharu', had: [-13.5, 13.5, -13.8, 14], batas: dunia.batas, kamera, tahap: () => tahap, saya: () => ({ x: av.R.x, z: av.R.z, ry: av.R.ry, duduk: mod === 'duduk', tari: av.R.tari, lompatN, nama: pilihan.nama || namaProfil(), watak: pilihan, mata: K.k > 0.6 }) });
   addEventListener('sm-sembang', () => { if (ehap.terbuka()) ehap.tutup(); laju = 0; kawalan.set_semula(); });
   window.SekolahMaya?.sembang?.semak?.();
 
@@ -211,7 +211,7 @@ export async function mula(sesi, kemajuan = () => {}) {
     // Pemilih watak: avatar berada di ruang kosong di sebelah panel
     const sisi = wk && !tegak ? 0.85 : 0; sasar.set(av.R.x + Math.cos(K.yaw) * sisi, wk ? (tegak ? 0.28 : 0.98) : mod === 'duduk' ? 0.95 : 1.42, av.R.z - Math.sin(K.yaw) * sisi); tuju.lerp(sasar, q);
     let d = wk ? (tegak ? 4.7 : 3.7) : (tegak ? 3.9 : 3.7) * K.zum;
-    for (let i = 0; i < 40 && d > 0.9 && (!dunia.kameraBoleh(tuju.x + ax * d, tuju.y + ay * d, tuju.z + az * d) || (!wk && tuju.y + ay * d < 2.1 && Math.hypot(tuju.x + ax * d - dunia.meja.x, tuju.z + az * d - dunia.meja.z) < 1.3)); i++) d -= 0.12;
+    for (let i = 0; i < 40 && d > 0.9 && (!dunia.kameraBoleh(tuju.x + ax * d, tuju.y + ay * d, tuju.z + az * d, av.R.x, av.R.z) || (!wk && tuju.y + ay * d < 2.1 && Math.hypot(tuju.x + ax * d - dunia.meja.x, tuju.z + az * d - dunia.meja.z) < 1.3)); i++) d -= 0.12;
     jarak = terus || d < jarak ? d : lembut(jarak, d, 4, dt);
     pos.set(tuju.x + ax * jarak, Math.max(0.3, tuju.y + ay * jarak), tuju.z + az * jarak);
     K.k = terus ? +K.mata : lembut(K.k, +K.mata, 7, dt); if (Math.abs(K.k - +K.mata) < 0.004) K.k = +K.mata;
@@ -249,7 +249,7 @@ export async function mula(sesi, kemajuan = () => {}) {
       if (mod === 'jalan') {
         let dekat = null, j = 9; for (const p of dunia.pintu) { const d = Math.hypot(r.x - p.x, r.z - p.z); if (d < j) { j = d; dekat = p; } }
         if (gerbangLepas && Math.hypot(r.x - gerbangLepas.x, r.z - gerbangLepas.z) > LEPAS) gerbangLepas = null;
-        if (dekat && j < PICU && dekat !== gerbangLepas && !av.R.aksi) bukaGerbang(dekat); bunyi.dengung(1 - (j - PICU) / 3);
+        if (dekat && j < PICU && Math.hypot(r.x, r.z - 1) < 8 && dekat !== gerbangLepas && !av.R.aksi) bukaGerbang(dekat); bunyi.dengung(1 - (j - PICU) / 3);
       }
     } else laju = lembut(laju, 0, 11, dt);
     if (laju && av.R.aksi !== 'lompat') { const l0 = langkah; langkah += laju * dt / (laju > HAD_JALAN ? 1.6 : 1.4); if (Math.floor(langkah * 2) !== Math.floor(l0 * 2)) bunyi.langkah('jubin'); }

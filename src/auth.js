@@ -75,7 +75,7 @@ export function cariSasaran(semua, id) {
   for (const b of semua) {
     if (b.id === id && /^https:\/\//.test(b.url || '')) return { bilik: b, nama: b.nama, url: b.url };
     for (const p of b.pilihan || []) {
-      if (p.id === id && /^https:\/\//.test(p.url || '')) return { bilik: b, nama: `${b.nama} ${p.nama}`, url: p.url };
+      if (p.id === id && /^https:\/\//.test(p.url || '')) return { bilik: b, nama: `${b.nama.replace(" T4 & T5", "")} ${p.nama}`, url: p.url };
     }
   }
   return null;

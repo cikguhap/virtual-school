@@ -100,8 +100,8 @@ export function buatAlam(s) {
 }
 
 /** Laluan licin melalui titik [x, z] dengan panjang sebenar. */
-export function laluan(titik, y = () => 0) {
-  const c = new T.CatmullRomCurve3(titik.map((p) => new T.Vector3(p[0], p.length > 2 ? p[1] : 0, p.length > 2 ? p[2] : p[1])), false, 'centripetal'), v = new T.Vector3(), d = new T.Vector3(); c.arcLengthDivisions = 80;
+export function laluan(titik, y = () => 0, bahagi = 80) {
+  const c = new T.CatmullRomCurve3(titik.map((p) => new T.Vector3(p[0], p.length > 2 ? p[1] : 0, p.length > 2 ? p[2] : p[1])), false, 'centripetal'), v = new T.Vector3(), d = new T.Vector3(); c.arcLengthDivisions = bahagi;
   const L = c.getLength(); return { L, di(m, o) { const u = Math.min(1, Math.max(0, m / L)); c.getPointAt(u, v); c.getTangentAt(u, d); o.x = v.x; o.z = v.z; o.y = titik[0].length > 2 ? v.y : y(v.x, v.z); o.ry = Math.atan2(d.x, d.z); o.rx = -Math.asin(Math.max(-1, Math.min(1, d.y))); return o; } };
 }
 /** Haiwan darat melintas: berjalan, berhenti seketika (klip diam), kemudian sambung. langkah: meter bagi satu kitaran kaki. */

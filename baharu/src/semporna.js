@@ -3,7 +3,7 @@ import * as T from 'three';
 import { Water } from 'three/addons/objects/Water.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, lampu, rata, labelBilik } from './alat.js';
-import { tepiGerbang, BATAS } from './perabot.js';
+import { tepiGerbang, ruang } from './perabot.js';
 import { pusat, REPLIKA } from './pusat.js';
 import { selat, lepa } from './alam-selat.js';
 
@@ -42,22 +42,20 @@ export async function semporna(s, bilik) {
   // Pasu dan bangku tepi; kedudukan sama digunakan untuk perlanggaran dan tempat duduk
   const halangan = [], kerusi = [];
   for (const d of [-1, 1]) {
-    for (const z of [-0.75, 4.3]) { const q = pokokPasu(d + 9 + z, 1.2, '#5a3522'); q.position.set(d * 7, 0, z); s.add(q); halangan.push({ x: d * 7, z, r: 0.42 }); }
+    for (const z of [-0.75, 5]) { const q = pokokPasu(d + 9 + z, 1.2, '#5a3522'); q.position.set(d * 7, 0, z); s.add(q); halangan.push({ x: d * 7, z, r: 0.42 }); }
     const k = new T.Group(); k.add(kotak(3, 0.09, 0.62, cg, 0, 0.375, 0), kotak(0.12, 0.33, 0.5, cgT, -1.2, 0.165, 0), kotak(0.12, 0.33, 0.5, cgT, 1.2, 0.165, 0), kotak(3, 0.07, 0.06, cgT, 0, 0.24, 0));
     k.position.set(d * 7.05, 0, 1.75); k.rotation.y = -d * PI / 2; s.add(k);
     for (let i = 0; i < 6; i++) halangan.push({ x: d * 7.05, z: 0.4 + i * 0.54, r: 0.34 });
     for (const z of [1.1, 2.4]) kerusi.push({ x: d * 7.02, z, ry: -d * PI / 2, keluar: { x: d * 6.1, z } });
   }
   halangan.push(...tepiGerbang(pintu));
-  const meja = pusat(s, { badan: cgT, garis: '#ffc67d', holo: '#7fe6ff', tinggi: 3.45, replika: REPLIKA.semporna(lepa(0)) }); halangan.push(meja.halangan);
-  for (const x of [-2.7, 2.7]) halangan.push({ x, z: 4.6, r: 0.24 });
+  const meja = pusat(s, { badan: cgT, garis: '#ffc67d', holo: '#7fe6ff', tinggi: 2.87, skala: 0.86, replika: REPLIKA.semporna(lepa(0)) }); halangan.push(meja.halangan);
+  for (const { p: [x, , z] } of tg) halangan.push({ x, z, r: 0.2 });
   // Laut ringan untuk telefon perlahan: peta normal bergerak dan pantulan langit, tanpa lukisan cermin
   const wm = air.clone(); wm.repeat.set(260, 260); wm.needsUpdate = true; const lautRingan = rata(jejaring(new T.PlaneGeometry(1400, 1400), bahan({ color: '#1b4a55', roughness: 0.16, metalness: 0.35, normalMap: wm, normalScale: new T.Vector2(0.55, 0.55) }), 0, -1.3, 0, false)); lautRingan.visible = false; lautRingan.userData.gerak = (t) => wm.offset.set(t * 0.012, t * 0.02); s.add(lautRingan);
   const lampuKecil = s.children.filter((o) => o.isPointLight);
   return {
     bloom: [0.28, 0.7, 0.98], dedahan: 0.6, cat: 0.2, isi: ['#ffe2c9', 3.4, 1.9], pintu, halangan, kerusi, laut, lautRingan, pantulan: p, matahari: surya_, lampuKecil, mula: { x: 0, z: 3.5, ry: PI },
-    meja, alam, ehap: { badan: '#f5ead8', aksen: '#ffb14e' }, batas: BATAS,
-    /** Kamera dibenarkan keluar sedikit di selatan, tetapi tidak di belakang gerbang atau bumbung. */
-    kameraBoleh: (x, y, z) => Math.abs(x) < 7.7 && z < 10.5 && y > 0.3 && y < 3.9 && (z > 1 || Math.hypot(x, z - 1) < 7.7),
+    meja, alam, ehap: { badan: '#f5ead8', aksen: '#ffb14e' }, ...ruang({ x: 7.62, z0: -11.2, z1: 5.25 }, { x: 10.5, z0: -14.5, z1: 10.5, y: 3.9, rendah: 3.3 }),
   };
 }

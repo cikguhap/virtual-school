@@ -40,7 +40,7 @@ function gelembung(teks) {
 }
 
 /** had: kawasan [x1, x2, z1, z2]; sembang: lokasi mesej yang dipaparkan sebagai gelembung. */
-export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had = [-7.4, 7.4, -8, 5.1], sembang = 'lobi', bilaMesej, papar, bilaReaksi }) {
+export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had = [-7.4, 7.4, -8, 5.1], batas = null, sembang = 'lobi', bilaMesej, papar, bilaReaksi }) {
   const rakan = new Map(); let net = null, uid = null, sig = '', akhir = 0, masa = 0, bingkai = 0, gSaya = null, hSaya = 0, giliran = Promise.resolve();
 
   function buang(id) { const r = rakan.get(id); if (!r) return; rakan.delete(id); r.mati = true; buangLabel(r.nama); buangLabel(r.kata); r.av?.buang(); r.kump.removeFromParent(); }
@@ -56,7 +56,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had =
     }).catch(() => { r.kod = null; });
   }
   function kemaskini(senarai) {
-    const p = saya(), calon = []; for (const e of senarai) { if (e.sameTab) continue; const d = bersih(e.presence, had) || rakan.get(e.peer)?.d; if (d) calon.push([e.peer, d]); }
+    const p = saya(), calon = []; for (const e of senarai) { if (e.sameTab) continue; const d = bersih(e.presence, had) || rakan.get(e.peer)?.d; if (d) batas?.(d); if (d) calon.push([e.peer, d]); }
     calon.sort((a, b) => Math.hypot(a[1].x - p.x, a[1].z - p.z) - Math.hypot(b[1].x - p.x, b[1].z - p.z)); const ada = new Set();
     for (const [id, d] of calon.slice(0, MAKS)) {
       ada.add(id); let r = rakan.get(id);

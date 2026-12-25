@@ -62,9 +62,8 @@ export function matahari(s, warna, kuat, x, y, z, r = 13) {
   s.add(m, m.target); return m;
 }
 export const lampu = (s, w, k, x, y, z, j = 9) => { const l = new T.PointLight(w, k, j, 1.8); l.position.set(x, y, z); s.add(l); return l; };
-const NOTA = { pbs: 'Peperiksaan dan pentaksiran', erph: 'Rancangan pengajaran', disiplin: 'Disiplin dan pengawas' };
-const nota = (b) => (b.jenis === 'akan-datang' ? 'Akan datang' : b.pilihan?.length ? b.pilihan.map((p) => p.nama).join(' · ') : NOTA[b.id] || 'Masuk');
-export const labelBilik = (b, o) => papan([[b.nama, 118, 0.38], [nota(b), 60, 0.76, 500]], 2, 0.5, o);
+/** Nama bilik sahaja; nama panjang dibahagi kepada dua baris supaya hurufnya kekal besar. */
+export const labelBilik = (b, o) => { const k = b.nama.split(' '), dua = b.nama.length > 18 && k.length > 2; return papan(dua ? [[k.slice(0, 2).join(' '), 112, 0.29], [k.slice(2).join(' '), 112, 0.75]] : [[b.nama, 138, 0.52]], 2, 0.5, o); };
 export const warnaBilik = (b) => (b.jenis === 'akan-datang' ? '#6f7885' : b.warna);
 
 /** Papan teks lutsinar (kanvas) untuk papan tanda. */

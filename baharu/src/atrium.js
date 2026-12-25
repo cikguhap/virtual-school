@@ -34,7 +34,7 @@ export async function atrium(s, bilik) {
   });
   const hijau = bahan({ color: '#5c7a6f', roughness: 0.95 });
   const lengkap = kelengkapan(s, bilik, pintu, {
-    pasu: (b) => pokokPasu(b, 1.35), kaki: oakH, tempat: hijau, alas: 0.12, pusat: { badan: oak, garis: '#ffcf87', holo: '#7fe0ff', tinggi: 3.7, replika: REPLIKA.atrium(alam.M, await tekstur('a-rumput-tanah.webp')) },
+    lantai: { x: 8.1, z0: -13.5, z1: 8.7 }, kamera: { x: 8.3, z0: -13.75, z1: 12 }, pasu: (b) => pokokPasu(b, 1.35), kaki: oakH, tempat: hijau, alas: 0.12, pusat: { badan: oak, garis: '#ffcf87', holo: '#7fe0ff', tinggi: 2.28, replika: REPLIKA.atrium(alam.M, await tekstur('a-rumput-tanah.webp')) },
   });
   return { bloom: [0.18, 0.5, 1], dedahan: 0.82, cat: 0.12, isi: ['#fff1dd', 1.5], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: [], alam, ehap: { badan: '#f6f1e8', aksen: '#ff9d3c' } };
 }

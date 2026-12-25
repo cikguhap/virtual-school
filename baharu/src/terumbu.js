@@ -37,7 +37,7 @@ export async function terumbu(s, bilik) {
     else if (i % 3 === 1) otak.push({ p: [x, y + 0.1, z], r: [0, r() * 6, 0], s: [k, k * 0.72, k], w }); 
   }
   const ks = (o = {}) => kaustik(bahan({ roughness: 0.9, ...o }), 1.0);
-  const bg = new T.IcosahedronGeometry(1, 2), ba = bg.attributes.position; for (let i = 0; i < ba.count; i++) { const v = V(ba.getX(i), ba.getY(i), ba.getZ(i)), n = 1 + 0.16 * Math.sin(v.x * 4 + 1) * Math.sin(v.y * 5) + 0.09 * Math.sin(v.z * 9 + v.x * 6); ba.setXYZ(i, v.x * n, v.y * n, v.z * n); bg.attributes.normal.setXYZ(i, v.x, v.y, v.z); }
+  const bg = new T.IcosahedronGeometry(1, 6), ba = bg.attributes.position; for (let i = 0; i < ba.count; i++) { const v = V(ba.getX(i), ba.getY(i), ba.getZ(i)), n = 1 + 0.16 * Math.sin(v.x * 4 + 1) * Math.sin(v.y * 5) + 0.09 * Math.sin(v.z * 9 + v.x * 6); ba.setXYZ(i, v.x * n, v.y * n, v.z * n); bg.attributes.normal.setXYZ(i, v.x, v.y, v.z); }
   const cy = new T.CylinderGeometry(0.03, 0.075, 1, 5); cy.translate(0, 0.5, 0);
   const og = new T.SphereGeometry(0.85, 24, 14), oa = og.attributes.position; for (let i = 0; i < oa.count; i++) { const v = V(oa.getX(i), oa.getY(i), oa.getZ(i)), n = 1 + 0.035 * Math.sin(v.x * 30 + 3 * Math.sin(v.z * 9)) * Math.cos(v.y * 20 + 3 * Math.sin(v.x * 8)); oa.setXYZ(i, v.x * n, v.y * n, v.z * n); } og.computeVertexNormals();
   s.add(banyak(bg, ks({ map: kon }), batu), banyak(cy, ks(), cabang), banyak(og, ks({ map: reef }), otak));
@@ -51,7 +51,7 @@ export async function terumbu(s, bilik) {
   const nama = papan([['Virtual School', 124, 0.34], ['SMK Bugaya II, Semporna', 60, 0.82, 500]], 5, 0.95, { terang: 1.7 }); nama.position.set(0, 4.75, -7.4); nama.layers.set(1); s.add(nama);
   lampu(s, '#ffe6c8', 15, 1.6, 3, 3.4, 8); lampu(s, '#8ff0ff', 12, -3, 3.4, 0, 8);
   const lengkap = kelengkapan(s, bilik, pintu, {
-    pasu: (b) => pokokPasu(b, 1.2, '#7d5a36'), kaki: keluli, tempat: bahan({ color: '#1f6f78', roughness: 0.9 }), alas: 0.12, jalur: '#a8fbff', pusat: { badan: tembaga, garis: '#a8fbff', holo: '#7ff3ff', tinggi: 3.7, replika: REPLIKA.terumbu(alam.M, penyuReplika()) },
+    lantai: { r: 9.75 }, kamera: { r: 9.95 }, pasu: (b) => pokokPasu(b, 1.2, '#7d5a36'), kaki: keluli, tempat: bahan({ color: '#1f6f78', roughness: 0.9 }), alas: 0.12, jalur: '#a8fbff', pusat: { badan: tembaga, garis: '#a8fbff', holo: '#7ff3ff', tinggi: 2.2, replika: REPLIKA.terumbu(alam.M, penyuReplika()) },
   });
-  return { bloom: [0.26, 0.6, 1.25], dedahan: 0.98, cat: 0.24, isi: ['#ffe9d2', 1.0], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: [], alam, kameraBoleh: (x, y, z) => lengkap.kameraBoleh(x, y, z) && Math.hypot(x, z) < 9.9, ehap: { badan: '#eef6f4', aksen: '#39e0d0' } };
+  return { bloom: [0.26, 0.6, 1.25], dedahan: 0.98, cat: 0.24, isi: ['#ffe9d2', 1.0], pintu, ...lengkap, pantulan: p, matahari: surya, lampuKecil: [], alam, ehap: { badan: '#eef6f4', aksen: '#39e0d0' } };
 }
