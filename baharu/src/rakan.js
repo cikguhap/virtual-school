@@ -83,7 +83,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had =
   const hadap = (p, x, y, z) => { p.position.set(x, y, z); p.quaternion.copy(kamera.quaternion); };
 
   return {
-    kemas(dt, t) {
+    kemas(dt, t, payung = false) {
       masa += dt; bingkai++; hantar(performance.now()); const p = saya();
       const susun = [...rakan.values()].map((r) => [Math.hypot(r.x - p.x, r.z - p.z), r]).sort((a, b) => a[0] - b[0]), penuh = tahap() > 1 ? 3 : tahap() > 0 ? 1 : 0;
       susun.forEach(([jauh, r], n) => {
@@ -94,7 +94,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had =
         const a = r.av, atas = d.duduk ? 1.42 : 1.86; r.tunda += dt; r.cakap = Math.max(0, (r.cakap || 0) - dt);
         if (a) {
           const dekat = n < penuh && jauh < 9; if (dekat !== r.dekat) { r.dekat = dekat; a.ringan(!dekat); }
-          a.R.sandaran = lokasi !== 'lobi-baharu'; if (d.duduk) a.R.aksi = 'duduk'; else if (a.R.aksi === 'duduk') a.R.aksi = null; a.R.tari = d.duduk || r.laju > 0.3 ? null : d.tari || (r.lambai > 0 ? 'lambai' : null); if (r.lambai > 0) r.lambai -= dt;
+          a.R.sandaran = lokasi !== 'lobi-baharu'; a.R.payung = payung; if (d.duduk) a.R.aksi = 'duduk'; else if (a.R.aksi === 'duduk') a.R.aksi = null; a.R.tari = d.duduk || r.laju > 0.3 ? null : d.tari || (r.lambai > 0 ? 'lambai' : null); if (r.lambai > 0) r.lambai -= dt;
           if (dekat || (bingkai + n) % 3 === 0) { a.kemas(Math.min(r.tunda, 0.12), t, { laju: d.duduk ? 0 : r.laju, belok, bercakap: r.cakap ? 1 : 0 }); r.tunda = 0; }
           r.kump.visible = kamera.position.distanceTo(r.kump.position) > 0.9 && (!papar || papar(r));
         }

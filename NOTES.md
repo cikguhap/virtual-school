@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.8.0 (payung hologram)
+
+- `baharu/src/payung.js` membina payung; `avatar.js` `pegangPayung` menggerakkan lengan kanan apabila `R.payung` benar (dibatalkan semasa menari atau mencapai objek).
+- `main.js` menghidupkannya apabila `cuaca.hujan > 0.2` dan mematikannya apabila `< 0.12`; rakan menerima nilai yang sama. Semasa berpayung, pose berdiri dan gaya duduk rawak dihentikan.
+- Ujian: cuaca hanya dikemas kini semasa dilukis, jadi tetapkan `__vs.dunia.alam.cuaca.hujan` terus selepas `paksa('hujan')`.
+
 ## Virtual School 3.7.0 (muzik latar tema)
 
 - `baharu/src/lagu.js` memainkan `baharu/audio/<id tema>.mp3` (ganti fail dengan nama sama untuk tukar lagu, dan naikkan `VERSI`). `src/muzik.js` (muzik sintesis) tidak lagi digunakan oleh lobi baharu.

@@ -225,6 +225,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   }
 
   // ---------- Satu langkah ----------
+  let berpayung = false;
   function kemas(dt, t) {
     const r = av.R; let mahuLaju = 0; belok = 0;
     if (animasi) {
@@ -253,7 +254,10 @@ export async function mula(sesi, kemajuan = () => {}) {
       }
     } else laju = lembut(laju, 0, 11, dt);
     if (laju && av.R.aksi !== 'lompat') { const l0 = langkah; langkah += laju * dt / (laju > HAD_JALAN ? 1.6 : 1.4); if (Math.floor(langkah * 2) !== Math.floor(l0 * 2)) bunyi.langkah('jubin'); }
-    av.R.tenang = mod === 'watak'; av.kemas(dt, t, { laju, belok }); dunia.meja.g.visible = mod !== 'watak'; dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera); rakan.kemas(dt, t);
+    // Payung: dibuka apabila hujan turun (Kampus Malam), ditutup apabila reda; dua ambang supaya tidak buka tutup berulang
+    const lebat = dunia.alam?.cuaca?.hujan || 0; if (lebat > 0.2) berpayung = true; else if (lebat < 0.12) berpayung = false;
+    av.R.payung = berpayung && mod !== 'watak';
+    av.R.tenang = mod === 'watak'; av.kemas(dt, t, { laju, belok }); dunia.meja.g.visible = mod !== 'watak'; dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera); rakan.kemas(dt, t, berpayung);
     const jm = Math.hypot(r.x - dunia.meja.x, r.z - dunia.meja.z); if (jm < 2.1 && !dekatMeja) { dekatMeja = true; bunyi.peta(); } else if (jm > 3) dekatMeja = false;
   }
 
