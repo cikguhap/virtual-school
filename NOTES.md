@@ -1,5 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.4.0 (menyentuh skrin dan fail)
+
+- Pose jari `tunjuk` (`R.capai`: tunjuk, hujung): telunjuk lurus, jari lain dilipat, digunakan untuk menyentuh.
+
 ## Virtual School 3.3.0 (tangan mencapai dan gaya duduk)
 
 - Tangan mencapai: jari terbuka semula jadi, sebaris dengan lengan (`R.capai`: buka, ikut, sebaris, siku dalam avatar.js).
