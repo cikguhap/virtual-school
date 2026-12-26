@@ -11,6 +11,7 @@ import { buatEhap } from './ehap.js';
 import { suasana } from './suasana.js';
 import { TARI, LUCU } from './tari.js';
 import { buatRakan } from './rakan.js';
+import { buatPelajar } from './pelajar.js';
 import { sediaPasang } from '../../src/pasang.js';
 import { avatarModular, LAJU_JALAN, LAJU_LARI, HAD_JALAN } from './avatar.js';
 import { wataktersimpan, pemilihWatak, kongsiWatak } from './watak.js';
@@ -142,6 +143,8 @@ export async function mula(sesi, kemajuan = () => {}) {
 
   // ---------- Rakan masa nyata dan Sembang (guru, guru disiplin, pentadbir) ----------
   const rakan = buatRakan({ adegan: s, lokasi: 'lobi-baharu', had: [-13.5, 13.5, -13.8, 14], batas: dunia.batas, kamera, tahap: () => tahap, saya: () => ({ x: av.R.x, z: av.R.z, ry: av.R.ry, duduk: mod === 'duduk', tari: av.R.tari, lompatN, nama: pilihan.nama || namaProfil(), watak: pilihan, mata: K.k > 0.6 }) });
+  // Pelajar kampus (watak latar): Kampus Malam sahaja, pada peranti pengguna sendiri
+  const pelajar = gaya.id === 'malam' ? buatPelajar({ adegan: s, kamera, tahap: () => tahap, saya: () => ({ x: av.R.x, z: av.R.z }), halangan: dunia.halangan }) : null;
   addEventListener('sm-sembang', () => { if (ehap.terbuka()) ehap.tutup(); laju = 0; kawalan.set_semula(); });
   window.SekolahMaya?.sembang?.semak?.();
 
@@ -257,7 +260,7 @@ export async function mula(sesi, kemajuan = () => {}) {
     // Payung: dibuka apabila hujan turun (Kampus Malam), ditutup apabila reda; dua ambang supaya tidak buka tutup berulang
     const lebat = dunia.alam?.cuaca?.hujan || 0; if (lebat > 0.2) berpayung = true; else if (lebat < 0.12) berpayung = false;
     av.R.payung = berpayung && mod !== 'watak';
-    av.R.tenang = mod === 'watak'; av.kemas(dt, t, { laju, belok }); dunia.meja.g.visible = mod !== 'watak'; dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera); rakan.kemas(dt, t, berpayung);
+    av.R.tenang = mod === 'watak'; av.kemas(dt, t, { laju, belok }); dunia.meja.g.visible = mod !== 'watak'; dunia.meja.kemas(r.x, r.z, TENANG ? 0 : t); ehap.kemas(dt, t, r, kamera); rakan.kemas(dt, t, berpayung); pelajar?.kemas(dt, t, berpayung, mod !== 'watak');
     const jm = Math.hypot(r.x - dunia.meja.x, r.z - dunia.meja.z); if (jm < 2.1 && !dekatMeja) { dekatMeja = true; bunyi.peta(); } else if (jm > 3) dekatMeja = false;
   }
 
@@ -286,7 +289,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   // Cangkuk ujian (tiada data peribadi)
   let masaUji = 0;
   window.__vs = {
-    keadaan: () => ({ mod, laju: +laju.toFixed(2), x: +av.R.x.toFixed(2), z: +av.R.z.toFixed(2), ry: +av.R.ry.toFixed(2), aksi: av.R.aksi, tari: av.R.tari || null, mata: K.mata, tahap }), K, tahap: (t) => { tahap = t; gunaTahap(); }, dunia, R, ehap, rakan, s, kamera, muzik, letak: (...a) => { av.letak(...a); K.yaw = a[2] + Math.PI; },
+    pelajar, keadaan: () => ({ mod, laju: +laju.toFixed(2), x: +av.R.x.toFixed(2), z: +av.R.z.toFixed(2), ry: +av.R.ry.toFixed(2), aksi: av.R.aksi, tari: av.R.tari || null, mata: K.mata, tahap }), K, tahap: (t) => { tahap = t; gunaTahap(); }, dunia, R, ehap, rakan, s, kamera, muzik, letak: (...a) => { av.letak(...a); K.yaw = a[2] + Math.PI; },
     langkah: (n = 1, dt = 1 / 30, papar = true) => { for (let i = 0; i < n; i++) { masaUji += dt; kemas(dt, masaUji); kemasKamera(dt); } if (papar) lukis(dt, masaUji); }, segi: () => { R.info.autoReset = false; R.info.reset(); lukis(0.03, masaUji); const i = { ...R.info.render }; R.info.autoReset = true; return i; },
   };
 }

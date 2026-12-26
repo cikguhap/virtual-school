@@ -29,7 +29,7 @@ function label(nama) {
 }
 const buangLabel = (p) => { if (!p) return; p.removeFromParent(); p.material.map.dispose(); p.material.dispose(); p.geometry.dispose(); };
 /** Gelembung mesej: teks dibalut kepada paling banyak tiga baris. */
-function gelembung(teks) {
+export function gelembung(teks) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), F = '600 38px "Segoe UI", Roboto, sans-serif'; x.font = F;
   const L = []; let b = ''; for (const w of teks.trim().split(/\s+/)) { const n = b ? `${b} ${w}` : w; if (x.measureText(n).width > 560 && b) { L.push(b); b = w; } else b = n; } L.push(b);
   let baris = L.slice(0, 3); if (L.length > 3) baris[2] = baris[2].replace(/.{0,2}$/, '…'); baris = baris.map((s) => { while (s.length > 2 && x.measureText(s).width > 590) s = `${s.slice(0, -2)}…`; return s; });

@@ -1,5 +1,12 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.9.0 (pelajar kampus)
+
+- `baharu/src/pelajar.js`: watak latar rawak di Kampus Malam (kumpulan, pasangan, solo, basikal, duduk di 8 bench), beg, buku, payung kain dan gelembung perbualan. Hanya pada peranti pengguna; tiada data dihantar.
+- Laluan (`NOD`, `SAMBUNG`) mengikut jalan dalam `alam-bandar.js`: kemas kini jika jalan diubah.
+- `avatar.js`: `R.basikal` (mengayuh), `R.payungWarna` (payung kain). `payung.js`: `buatPayung(warna)`.
+- Bilangan pelajar mengikut tahap kualiti (4, 7, 10, 16). Belum diuji pada telefon sebenar.
+
 ## Virtual School 3.8.0 (payung hologram)
 
 - `baharu/src/payung.js` membina payung; `avatar.js` `pegangPayung` menggerakkan lengan kanan apabila `R.payung` benar (dibatalkan semasa menari atau mencapai objek).

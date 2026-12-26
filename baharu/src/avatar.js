@@ -379,11 +379,12 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       tulang.Hips.position.y += y0 - rendah();
     }
     // ---------- Payung hologram (R.payung: sasaran buka / tutup) ----------
-    const payung = buatPayung(), PY = { k: 0 }, kanan = tangan.find((h) => h.s === 'Right'), pegang = V(), puncak = V(); g.add(payung.g);
+    let payung = null; const PY = { k: 0 }, kanan = tangan.find((h) => h.s === 'Right'), pegang = V(), puncak = V();
     /** Lengan kanan memegang tangkai di hadapan bahu, di atas apa-apa gerakan lain (berdiri, berjalan, berlari, duduk). */
     function pegangPayung(dt, t) {
-      const mahu = R.payung && !R.tari && !(R.capai?.w > 0.01) && kanan ? 1 : 0;
-      PY.k = Math.max(0, Math.min(1, PY.k + dt * (mahu ? 0.85 : -1.1))); if (!PY.k) { if (payung.g.visible) payung.susun(0, t, pegang, puncak); return; }
+      const mahu = R.payung && !R.tari && !(R.capai?.w > 0.01 && R.capai.Right) && kanan ? 1 : 0;
+      PY.k = Math.max(0, Math.min(1, PY.k + dt * (mahu ? 0.85 : -1.1))); if (!PY.k) { if (payung?.g.visible) payung.susun(0, t, pegang, puncak); return; }
+      if (!payung) { payung = buatPayung(R.payungWarna); g.add(payung.g); }      // tanpa payungWarna: payung hologram
       const h = kanan, n = h.s, w = T.MathUtils.smoothstep(PY.k, 0, 0.45); g.updateWorldMatrix(true, true);
       const Q0 = g.getWorldQuaternion(new T.Quaternion()), ar = ([x, y, z]) => V().set(x * h.arah, y, z).applyQuaternion(Q0);
       const A = tulang[n + 'Arm'], B = tulang[n + 'ForeArm'], C = tulang[n + 'Hand'], dulu = [A, B, C].map((b) => b.quaternion.clone()), [l1, l2] = panjang[n], bahu = di(n + 'Arm');
@@ -426,7 +427,15 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       langkahLuas(laju, klip.jalan.w / jum); kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
       pilihPose(dt, mahu === 'diam' && !R.tari && !R.payung && !TR.w && klip.diam.w / jum > 0.85);
       tanganBerpose(Math.min(1, ((klip.lari?.w || 0) * 1.02 + klip.jalan.w * 0.9) / jum + (klip.duduk?.w || 0) / jum * 0.22 + (klip.lompat?.w || 0) / jum * 0.3));
-      gayaDuduk(dt, t, (klip.duduk?.w || 0) / jum); joging(dt, laju, (klip.lari?.w || 0) / jum); menari(dt); capai(); pegangPayung(dt, t);
+      gayaDuduk(dt, t, (klip.duduk?.w || 0) / jum); joging(dt, laju, (klip.lari?.w || 0) / jum); menari(dt); capai(); pegangPayung(dt, t); if (R.basikal != null) kayuh(t);
+    }
+    /** Mengayuh basikal (R.basikal: sudut engkol, radian). Ukuran sepadan dengan basikal dalam pelajar.js. */
+    function kayuh(t) {
+      g.updateWorldMatrix(true, true);
+      const kaki = (f) => ({ p: [0.12, 0.38 + 0.15 * Math.sin(f), 0.15 * Math.cos(f) - 0.04], a: [0.04, 0], l: [0.08, 0.6, 1] });
+      const tg = { p: [0.21, 1.01, 0.36], s: [0.5, -0.8, -0.4], f: [-0.1, -0.35, 1], t: [0, -1, -0.2], j: 0.8 };
+      susunDuduk({ kaku: 1, h: [0, 0.9, -0.2], hr: [0, 0.16, 0], d: [0, 0.28, 0], k: [0, -0.06, 0], kL: kaki(R.basikal), kR: kaki(R.basikal + Math.PI), L: tg, R: tg }, false, t);
+      for (const h of tangan) kepal(h.s, 0.8);
     }
     const letak = (x, z, ry) => { R.x = x; R.z = z; R.ry = ry; }; kemas(0, 0);
     /** Warna kulit: tekstur asal didarab dengan nisbah warna pilihan (KULIT[1] ialah warna asal). */
