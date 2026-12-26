@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.13.0, e-RPH 2.7.0, PBS 1.7.0, Disiplin 1.8.0
+
+- `kasut.js`: 12 reka bentuk kasut prosedural mengikut ukuran kaki badan. `KASUT_BAJU` memadankan pakaian dengan kasut; NPC boleh memilih melalui `watak.kasut` ('reka#warna').
+- `avatar.js`: `pensel` (pegangan tiga jari, diselesaikan sekali bagi setiap badan), `capai.hala` (tulang belakang, leher dan kepala berkongsi pusingan), `kepalaTenang` semasa berdiri, kulit bawah kolar ditarik ke dalam.
+- `orang.js`: `hadap()` melembutkan sudut, bukan titik, supaya kepala tidak melintasi belakang; `kerja.yaw` membenarkan badan dan kerusi berpusing.
+
 ## Virtual School 3.12.0, e-RPH 2.6.0, PBS 1.6.0, Disiplin 1.7.0
 
 - Lobi: bar bawah (Pergi ke…, Watak, Aksi, Sembang) dan lajur Lari/zum sama dengan semua bilik. "Pergi ke…" menjalankan avatar ke gerbang (`arahDestinasi`).

@@ -1,10 +1,10 @@
 // Service worker lobi Sekolah Maya. Naikkan VERSI setiap kali fail lobi dikemas kini.
 // Rangkaian dahulu untuk fail lobi (kemas kini serta-merta), cache sebagai sandaran luar talian.
 // Three.js daripada CDN: cache dahulu (versi tetap 0.170.0). Permintaan lain (Identiti, bilik) tidak disentuh.
-const VERSI = 'sekolah-maya-3.12.0';
+const VERSI = 'sekolah-maya-3.13.0';
 // Fail asas sahaja; model, tekstur dan gambar gaya (baharu/aset, baharu/gambar) disimpan selepas digunakan.
-const FAIL = ['./', 'index.html', 'gaya.css?v=2.8.0', 'baharu/gaya.css?v=3.12.0', 'manifest.webmanifest', 'config/rooms.json',
-  ...['alat', 'avatar', 'ehap', 'ehap-jawab', 'gaya', 'main', 'perabot', 'rakan', 'suasana', 'tari', 'watak', 'semporna', 'atrium', 'malam', 'orbit', 'terumbu', 'pusat', 'alam', 'alam-hutan', 'alam-laut', 'alam-kosmik', 'alam-bandar', 'alam-selat', 'lagu', 'payung', 'flora', 'pasu', 'fauna', 'stesen', 'karang', 'jasad', 'pelajar', 'tapak'].map((n) => `baharu/src/${n}.js`),
+const FAIL = ['./', 'index.html', 'gaya.css?v=2.8.0', 'baharu/gaya.css?v=3.13.0', 'manifest.webmanifest', 'config/rooms.json',
+  ...['alat', 'avatar', 'ehap', 'ehap-jawab', 'gaya', 'main', 'perabot', 'rakan', 'suasana', 'tari', 'watak', 'semporna', 'atrium', 'malam', 'orbit', 'terumbu', 'pusat', 'alam', 'alam-hutan', 'alam-laut', 'alam-kosmik', 'alam-bandar', 'alam-selat', 'lagu', 'payung', 'kasut', 'flora', 'pasu', 'fauna', 'stesen', 'karang', 'jasad', 'pelajar', 'tapak'].map((n) => `baharu/src/${n}.js`),
   ...['auth', 'identiti', 'masuk', 'sesi-awal', 'had-sesi', 'pilih', 'bunyi', 'muzik', 'pasang', 'ui', 'kawalan', 'ehap-ilmu'].map((n) => `src/${n}.js`),
   'bilik/sembang-sm.js?v=2.8.1', 'hologram/', 'hologram/index.html',
   'ikon/paparan-3d.webp?v=3.0.0', 'ikon/paparan-hologram.webp?v=3.0.0',
