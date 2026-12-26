@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.9.3 (avatar tersangkut, buang paparan "Mata")
+
+- Kedudukan tersimpan kini mengingati tema. Selepas tukar tema, avatar bermula di pintu masuk; kedudukan dalam halangan atau di luar lantai turut diabaikan.
+- `semporna.js`: pasu depan dialihkan dari z 5 ke 4.3 (poket sempit di sudut hadapan).
+- Paparan orang pertama (butang "Mata", kekunci V) dibuang dari lobi baharu. `lama/` tidak diubah.
+
 ## Virtual School 3.9.2 (payung biasa)
 
 - Payung hologram diganti dengan payung kain biasa untuk pengguna, rakan dan pelajar. Warna bertukar setiap kali dibuka (`payung.js` `warnaBaharu`); warna rakan tidak diselaraskan antara peranti.

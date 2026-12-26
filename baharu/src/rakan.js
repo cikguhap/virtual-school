@@ -100,7 +100,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had =
         }
         hadap(r.nama, r.x, atas + 0.1, r.z); r.nama.visible = jauh < 14 && (!papar || papar(r)); if (r.kata) { if ((r.kataT -= dt) <= 0) { buangLabel(r.kata); r.kata = null; } else hadap(r.kata, r.x, atas + 0.2 + r.kata.userData.t / 2, r.z); }
       });
-      if (gSaya) { if ((hSaya -= dt) <= 0) { buangLabel(gSaya); gSaya = null; } else { hadap(gSaya, p.x, (p.duduk ? 1.45 : 1.85) + gSaya.userData.t / 2, p.z); gSaya.visible = !p.mata; } }
+      if (gSaya) { if ((hSaya -= dt) <= 0) { buangLabel(gSaya); gSaya = null; } else { hadap(gSaya, p.x, (p.duduk ? 1.45 : 1.85) + gSaya.userData.t / 2, p.z); } }
     },
     senarai: () => [...rakan.entries()].map(([id, r]) => ({ id, nama: r.d.nama, kod: r.kod, x: +r.x.toFixed(2), z: +r.z.toFixed(2), sedia: !!r.av, dekat: !!r.dekat, aksi: r.av?.R.aksi || r.av?.R.tari || null, laju: +r.laju.toFixed(2), kata: !!r.kata })), bersambung: () => !!net, reaksi(jenis, kepada) { net?.emit('reaksi', kepada ? { jenis, kepada } : { jenis }); },
   };
