@@ -1,14 +1,14 @@
 // Atrium Cahaya Siang: atrium kayu dan kaca pada waktu pagi.
 import * as T from 'three';
-import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, rata, labelBilik, warnaBilik } from './alat.js';
+import { tekstur, bahan, cahaya, kayu, jejaring, kotak, banyak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, rata, labelBilik, warnaBilik } from './alat.js';
 import { kelengkapan } from './perabot.js';
 import { REPLIKA } from './pusat.js';
-import { hutan } from './alam-hutan.js';
+import { hutan, persekitaran, UFUK } from './alam-hutan.js';
 
 const PI = Math.PI;
 
-export async function atrium(s, bilik) {
-  const env = await hdri('park'); s.environment = env; s.environmentIntensity = 0.2; s.background = env; s.backgroundIntensity = 1.3; s.backgroundBlurriness = 0.04; s.fog = new T.Fog('#d3e2dc', 20, 78);
+export async function atrium(s, bilik, { R = null, ringan = false } = {}) {
+  s.environment = persekitaran(); s.environmentIntensity = 0.42; s.background = UFUK; s.fog = new T.Fog(UFUK, 17, 92);
   const [oak, oakH, ter] = await Promise.all([kayu('oak', [1, 2]), kayu('oak', [0.25, 3]), tekstur('teraso.webp', { ulang: [7, 9] })]);
   s.add(rata(jejaring(new T.PlaneGeometry(18, 24), bahan({ map: ter, roughness: 0.42 }), 0, 0, -3)));
   const p = pantulan(new T.PlaneGeometry(18, 24), { kuat: 0.42, kabur: 0.016 }); p.position.z = -3; s.add(p);
@@ -24,7 +24,7 @@ export async function atrium(s, bilik) {
     const m = []; for (let z = 5.5; z >= -14; z -= 1) m.push({ p: [d * 8.62, 2.5, z] }); s.add(banyak(new T.BoxGeometry(0.06, 5, 0.05), bingkai, m), kotak(0.07, 0.07, 21, bingkai, d * 8.62, 3.3, -3.5));
   }
   const mb = []; for (let x = -8; x <= 8; x += 1.6) mb.push({ p: [x, 3.5, -14], s: [1, 1, 1] }); s.add(banyak(new T.BoxGeometry(0.07, 7, 0.07), bingkai, mb), kotak(17, 0.08, 0.08, bingkai, 0, 3.3, -14), kotak(17, 7, 0.04, kaca, 0, 3.5, -14.05, false));
-  const alam = await hutan(s);
+  const alam = await hutan(s, R, ringan);
   // Papan nama kayu tergantung
   const nama = new T.Group(); nama.add(kotak(6.2, 1.15, 0.16, oak)); const tn = papan([['Virtual School', 128, 0.34], ['SMK Bugaya II, Semporna', 60, 0.81, 500]], 5.6, 1.05, { warna: '#2a1c10' }); tn.position.z = 0.09; nama.add(tn, kotak(0.03, 1.5, 0.03, bingkai, -2.6, 1.3, 0), kotak(0.03, 1.5, 0.03, bingkai, 2.6, 1.3, 0)); nama.position.set(0, 4.75, -8.6); s.add(nama);
   const pintu = susunGerbang(s, bilik, {}, (g, b) => {

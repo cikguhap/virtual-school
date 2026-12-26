@@ -1,5 +1,13 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.9.0 (hutan Atrium dibina semula)
+
+- `baharu/src/flora.js`: penjana pokok, buluh, palma, pisang, paku pakis, renek dan rumput. Daun dari atlas `h-daun.webp` + `h-daun-a.webp` (alfa berasingan).
+- `alam-hutan.js`: pokok dekat 3D, pokok jauh difoto ke satu atlas semasa memuat (`fotoPokok`), peta teduhan (`petaTeduh`), sungai, langit `h-langit.webp`. Haiwan kekal daripada pek 0 A.D.
+- `persekitaran()` menggantikan HDRI `park`, punca sebenar cahaya ungu pada air, kaca dan rambut.
+- `ringan` (telefon atau tahap < 2): daun, rumput dan tekstur dikurangkan. Renek dan rumput pada lapisan 1 tidak dilukis dalam pantulan lantai.
+- Tahap kualiti yang diingati sebelum versi ini diabaikan (`v: 2`). Versi hutan lama: commit `34131cf`.
+
 ## Virtual School 3.8.0 (payung hologram)
 
 - `baharu/src/payung.js` membina payung; `avatar.js` `pegangPayung` menggerakkan lengan kanan apabila `R.payung` benar (dibatalkan semasa menari atau mencapai objek).

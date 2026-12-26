@@ -31,7 +31,7 @@ export async function mula(sesi, kemajuan = () => {}) {
 
   // ---------- Pelukis dan tahap kualiti automatik (3 tertinggi, 0 paling ringan) ----------
   const ingatTahap = baca(localStorage, 'virtual-school-tahap');
-  let tahap = ingatTahap && Date.now() - ingatTahap.m < 7 * 864e5 ? T.MathUtils.clamp(ingatTahap.t | 0, 0, 3) : TELEFON ? 2 : 3;
+  let tahap = ingatTahap?.v === 2 && Date.now() - ingatTahap.m < 7 * 864e5 ? T.MathUtils.clamp(ingatTahap.t | 0, 0, 3) : TELEFON ? 2 : 3;
   // Gaya lobi: ditanya sekali sahaja, kemudian boleh ditukar dengan butang Gaya
   const perlahan = () => tahap < 2 || (navigator.deviceMemory || 8) <= 3;
   let gaya = gayaTersimpan(); if (!gaya) { gaya = await pilihGaya({ ringan: perlahan() }); simpanGaya(gaya.id); }
@@ -53,7 +53,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   const orang = new T.Group(); s.add(orang); const badan = {};
   const muatBadan = (k) => (badan[k] ??= avatarModular(k));
   async function sediaAvatar(p) { const a = await muatBadan(p.k); if (await a.pakai([p.kepala, p.baju]) === false) return null; a.kulit(p.kulit); return a; }
-  const [dunia, awal] = await Promise.all([siap1(gaya.muat().then((bina) => bina(s, bilik)), 'Menyediakan avatar…'), siap1(sediaAvatar(pilihan), `Membina ${gaya.nama}…`)]);
+  const [dunia, awal] = await Promise.all([siap1(gaya.muat().then((bina) => bina(s, bilik, { R, ringan: TELEFON || tahap < 2 })), 'Menyediakan avatar…'), siap1(sediaAvatar(pilihan), `Membina ${gaya.nama}…`)]);
   let av = awal; orang.add(av.objek);
   silau.strength = dunia.bloom[0]; silau.radius = dunia.bloom[1]; silau.threshold = dunia.bloom[2]; bingkaiGelap.uniforms.k.value = dunia.cat; R.toneMappingExposure = dunia.dedahan;
   // Cahaya muka: mengikut avatar dari arah kamera
@@ -270,7 +270,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   function ukur(dt) {
     if (document.hidden || dt > 3) return; if (rehat > 0) { rehat -= dt; return; }
     jumlah += dt; kira++; if (kira < 45 && jumlah < 2.5) return; const p = jumlah / kira; kira = jumlah = 0;
-    if (p > 0.0335 && tahap > 0) { tahap--; tulis(localStorage, 'virtual-school-tahap', { t: tahap, m: Date.now() }); gunaTahap(); rehat = 1.5; if (tahap === 1 && gaya.id !== 'orbit') maklum('Lobi terasa perlahan? Tekan Tema Lobi dan cuba Stesen Orbit.'); }
+    if (p > 0.0335 && tahap > 0) { tahap--; tulis(localStorage, 'virtual-school-tahap', { t: tahap, m: Date.now(), v: 2 }); gunaTahap(); rehat = 1.5; if (tahap === 1 && gaya.id !== 'orbit') maklum('Lobi terasa perlahan? Tekan Tema Lobi dan cuba Stesen Orbit.'); }
   }
   const jam = new T.Clock();
   if (!window.__UJI) R.setAnimationLoop(() => { const d = jam.getDelta(), dt = Math.min(d, 0.05); kemas(dt, jam.elapsedTime); kemasKamera(dt); lukis(dt, jam.elapsedTime); ukur(d); });
