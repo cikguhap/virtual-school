@@ -342,9 +342,10 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
     /** Capaian ke titik sebenar dalam dunia (menekan skrin, mengambil buku), di atas apa-apa gerakan lain.
      *  R.capai = { w, condong, pandang: Vector3, Right|Left: { w, p, f, t, j, buka, ikut } }: pergelangan p, arah jari f, arah tapak t, genggaman j (0..1), buka: jari terbuka semula jadi; tunjuk: telunjuk menyentuh (hujung: bahagian panjang tangan yang ditolak dari p);
      *  ikut: p ialah hujung jari, dan tangan sebaris dengan lengan sebanyak ikut (0..1) supaya pergelangan tidak patah;
+     *  neutral: pj ialah titik hujung telunjuk; lengan bawah, pergelangan dan telunjuk membentuk satu garis lurus (kedudukan neutral);
      *  sebaris: arah jari mengikut lengan bawah (0..1); siku: sejauh mana siku ke luar;
      *  lurus: 0 = siku berlipat di hadapan dada, 1 = sampai ke p. */
-    let sedangCapai = false; const HUJUNG = di('RightHandMiddle3').distanceTo(di('RightHand')) + 0.02 * saiz;
+    let sedangCapai = false; const HUJUNG = di('RightHandMiddle3').distanceTo(di('RightHand')) + 0.02 * saiz, TELUNJUK = di('RightHandIndex3').distanceTo(di('RightHand')) + 0.022 * saiz, galat = { Left: V(), Right: V() };
     function capai() {
       const K = R.capai; if (!K || K.w < 0.002) { if (sedangCapai) { sedangCapai = false; genggam.Left = genggam.Right = -9; } return; } sedangCapai = true; g.updateWorldMatrix(true, true);
       const Qb = g.getWorldQuaternion(new T.Quaternion()), kanan = V().set(1, 0, 0).applyQuaternion(Qb), condong = new T.Quaternion().setFromAxisAngle(kanan, (K.condong || 0) * K.w / 2); putar(tulang.Spine, condong); putar(tulang.Spine1, condong);
@@ -357,10 +358,15 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
         const n = h.s, m = K[n], w = m ? K.w * m.w : 0; if (w < 0.002) continue; const T3 = ['Arm', 'ForeArm', 'Hand'].map((x) => tulang[n + x]), dulu = T3.map((b) => b.quaternion.clone()), [A, B, C] = T3, [l1, l2] = panjang[n];
         const bahu = di(n + 'Arm'); let F = m.f, p_ = m.p; if (m.ikut) { F = p_.clone().sub(bahu).normalize().lerp(m.f, 1 - m.ikut).normalize(); p_ = p_.clone().addScaledVector(F, -HUJUNG * (m.hujung ?? 1)); }
         const lipat = V().set(0.05 * h.arah, -0.1, 0.25).applyQuaternion(Qb).add(bahu), sasar = lipat.lerp(p_, m.lurus ?? 1), jr = sasar.clone().sub(bahu), mak = (l1 + l2) * 0.965; if (jr.length() > mak) sasar.copy(bahu).addScaledVector(jr.normalize(), mak);      // sendi siku tidak pernah lurus sepenuhnya
-        duaTulang(A, B, C, bahu, sasar, l1, l2, V().set((m.siku ?? 0.55) * h.arah, -1, -0.15).applyQuaternion(Qb));
+        if (m.neutral) {      // lengan bawah + tangan sebagai satu ruas lurus dari siku ke hujung telunjuk
+          const pn = V().set(0.04 * h.arah, 0.02, 0.36).applyQuaternion(Qb).add(bahu).lerp(m.pj.clone().add(galat[n]), m.lurus ?? 1), L2 = l2 + TELUNJUK, u = pn.sub(bahu), d = Math.min(u.length(), (l1 + L2) * 0.975); u.normalize(); const k = (l1 * l1 - L2 * L2 + d * d) / (2 * d), q = V().set((m.siku ?? 0.4) * h.arah, -1, -0.15).applyQuaternion(Qb); q.addScaledVector(u, -q.dot(u)).normalize();
+          const sk = bahu.clone().addScaledVector(u, k).addScaledVector(q, Math.sqrt(Math.max(0, l1 * l1 - k * k))), hj = bahu.clone().addScaledVector(u, d); sasar.lerp(sk.clone().addScaledVector(hj.sub(sk).normalize(), l2), m.neutral);
+        }
+        duaTulang(A, B, C, bahu, sasar, l1, l2, V().set((m.siku ?? (m.neutral ? 0.4 : 0.55)) * h.arah, -1, -0.15).applyQuaternion(Qb));
         const paksi = di(n + 'Hand').sub(di(n + 'ForeArm')).normalize(), nn = V().copy(h.tapak).applyQuaternion(C.getWorldQuaternion(new T.Quaternion())), mm = m.t.clone(); nn.addScaledVector(paksi, -nn.dot(paksi)).normalize(); mm.addScaledVector(paksi, -mm.dot(paksi)).normalize(); putar(B, new T.Quaternion().setFromAxisAngle(paksi, Math.atan2(V().crossVectors(nn, mm).dot(paksi), nn.dot(mm)) * 0.6));
-        C.quaternion.copy(B.getWorldQuaternion(new T.Quaternion()).invert().multiply(asasTangan(m.sebaris ? F.clone().lerp(paksi, m.sebaris) : F, m.t)).multiply(h.songsang)); T3.forEach((b, i) => { b.quaternion.copy(dulu[i].slerp(b.quaternion, w)); }); A.updateWorldMatrix(false, true);
+        C.quaternion.copy(B.getWorldQuaternion(new T.Quaternion()).invert().multiply(asasTangan(m.sebaris || m.neutral ? F.clone().lerp(paksi, Math.max(m.sebaris || 0, m.neutral || 0)) : F, m.t)).multiply(h.songsang)); T3.forEach((b, i) => { b.quaternion.copy(dulu[i].slerp(b.quaternion, w)); }); A.updateWorldMatrix(false, true);
         kepal(n, genggam[n] + (m.j - genggam[n]) * w); bukaJari(n, (m.buka || 0) * w); tunjukJari(n, (m.tunjuk || 0) * w);
+        if (m.neutral > 0.99 && w > 0.95 && (m.lurus ?? 1) > 0.9) { const a = di(n + 'HandIndex3'), hj = a.clone().sub(di(n + 'HandIndex2')).setLength(0.022 * saiz).add(a); galat[n].addScaledVector(m.pj.clone().sub(hj), 0.35).clampLength(0, 0.07); }
       }
     }
     const T0 = D.tulang.map((n) => tulang[n]), klip = {}; for (const k in D.klip) { const c = D.klip[k]; klip[k] = { ...c, q: ke(c.q, Int16Array), h: ke(c.h, Float32Array), masa: jenis === 'lelaki' && k === 'diam' ? c.n * 0.55 : 0, w: k === 'diam' ? 1 : 0 }; }
@@ -398,6 +404,12 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       pegang.copy(di(n + 'Hand')).lerp(di(n + 'HandMiddle1'), 0.6).addScaledVector(P, 0.025 * saiz);
       puncak.copy(di('Head')).add(ar([0.1, 0.5, 0.08]).multiplyScalar(saiz)); g.worldToLocal(pegang); g.worldToLocal(puncak); payung.susun(PY.k, pegang, puncak);
     }
+    /** Berdiri sopan (R.sopan, untuk NPC): rakaman asal memusingkan pinggul, dada dan kepala semasa kaki beralih. Di sini semuanya kekal menghadap ke depan;
+     *  hanya kepala menoleh ke arah pandang (radian) supaya bertentang mata dengan pengguna. */
+    function hadapDepan(dt, pandang, w) {
+      if (w < 0.01) return; g.updateWorldMatrix(true, true); const Q0 = g.getWorldQuaternion(new T.Quaternion()), b0 = Q0.clone().invert(), atas = V().set(0, 1, 0).applyQuaternion(Q0); M.sh = lembut(M.sh || 0, T.MathUtils.clamp(pandang, -0.95, 0.95) + M.tx * 0.6, 4, dt);
+      for (const [n, k, mahu] of [['Hips', 0.94, 0], ['Spine2', 0.94, M.sh * 0.12], ['Neck', 0.7, M.sh * 0.5], ['Head', 1, M.sh]]) { const h = V().set(0, 0, 1).applyQuaternion(ikat[n].clone().invert()).applyQuaternion(tulang[n].getWorldQuaternion(new T.Quaternion())).applyQuaternion(b0); putar(tulang[n], new T.Quaternion().setFromAxisAngle(atas, (mahu - Math.atan2(h.x, h.z)) * k * w)); }
+    }
     const KADAR = { lompat: 13, duduk: 5 }; let dulu = 'diam';
     /** Satu langkah masa. laju: m/s; belok: baki sudut pusingan (radian). bercakap: 0..1. */
     function kemas(dt, t, { laju = 0, belok = 0, bercakap = 0, pandang = 0 } = {}) {
@@ -413,8 +425,8 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
         pinggul.x += w * (c.h[f * 3] * (1 - n) + c.h[f2 * 3] * n); pinggul.y += w * (c.h[f * 3 + 1] * (1 - n) + c.h[f2 * 3 + 1] * n); pinggul.z += w * (c.h[f * 3 + 2] * (1 - n) + c.h[f2 * 3 + 2] * n); }
       for (let i = 0; i < N; i++) T0[i].quaternion.copy(hasil[i]); tulang.Hips.position.copy(pinggul);
       // Kepala dan mata: beralih fokus secara tidak sekata, mata mendahului kepala
-      if ((M.pt -= dt) < 0) { M.pt = 0.7 + r() * 2.6; const lari = r() < (bercakap ? 0.45 : 0.22); M.tx = lari ? (r() - 0.5) * 0.7 : (r() - 0.5) * 0.08; M.ty = lari ? (r() - 0.45) * 0.3 : (r() - 0.5) * 0.05; if (r() < 0.3) M.kelip = Math.min(M.kelip, 0.02); }
-      const sasar = jalan ? T.MathUtils.clamp(d, -0.4, 0.4) : pandang + M.tx; M.hx = lembut(M.hx || 0, sasar * 0.75, 2.6, dt); M.hy = lembut(M.hy || 0, M.ty * 0.6, 2.4, dt); M.px = lembut(M.px, T.MathUtils.clamp((sasar - M.hx) / 0.21, -1.3, 1.3), 22, dt); M.py = lembut(M.py, T.MathUtils.clamp((M.ty - M.hy) / 0.14, -1, 1), 22, dt);
+      if ((M.pt -= dt) < 0) { M.pt = 0.7 + r() * 2.6; const lari = r() < (bercakap ? 0.45 : 0.22); M.tx = lari ? (r() - 0.5) * 0.7 : (r() - 0.5) * 0.08; if (R.sopan) M.tx *= 0.16; M.ty = lari ? (r() - 0.45) * 0.3 : (r() - 0.5) * 0.05; if (r() < 0.3) M.kelip = Math.min(M.kelip, 0.02); }
+      const sasar = jalan ? T.MathUtils.clamp(d, -0.4, 0.4) : pandang + M.tx; M.hx = lembut(M.hx || 0, sasar * 0.75, 2.6, dt); M.hy = lembut(M.hy || 0, M.ty * 0.6, 2.4, dt); M.px = lembut(M.px, T.MathUtils.clamp((R.sopan && !jalan ? M.tx : sasar - M.hx) / 0.21, -1.3, 1.3), 22, dt); M.py = lembut(M.py, T.MathUtils.clamp((M.ty - M.hy) / 0.14, -1, 1), 22, dt);
       const nafas = Math.sin(t * 1.45 + M.fasa), angguk = bercakap ? 0.022 * Math.sin(t * 2.7 + M.fasa) + 0.018 * Math.sin(t * 4.3) : 0;
       tulang.Neck.quaternion.multiply(dq.setFromEuler(e.set(M.hy * 0.35 + angguk * 0.5, M.hx * 0.4, 0))); tulang.Head.quaternion.multiply(dq.setFromEuler(e.set(M.hy * 0.65 + angguk, M.hx * 0.6, M.hx * 0.08 + 0.012 * Math.sin(t * 0.5 + M.fasa)))); tulang.Spine2.quaternion.multiply(dq.setFromEuler(e.set(-0.009 * nafas, 0, 0)));
       // Kerdipan: tutup pantas, buka lebih perlahan, kadangkala berganda
@@ -425,6 +437,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       if (gigi) gigi.color.setRGB(0.27, 0.11, 0.09).lerp(PUTIH, T.MathUtils.smoothstep(X[2], 0.03, 0.2));   // gigi terlindung bayang bibir apabila mulut tertutup
       for (const q of muka) if (q.length === 2) { q[0] = M.px; q[1] = -M.py; } else for (let i = 0; i < 10; i++) q[i] = X[i];
       const wd = (klip.duduk?.w || 0) / jum; g.position.set(R.x, R.y + wd * (jenis === 'lelaki' ? 0.03 : 0.06), R.z); g.rotation.y = R.ry; if (g.userData.tempat) { g.userData.tempat.value = wd > 0.02 ? TEMPAT * wd : -9; g.userData.duduk.value = wd; }
+      if (R.sopan) hadapDepan(dt, pandang, klip.diam.w / jum * (1 - TR.w));
       langkahLuas(laju, klip.jalan.w / jum); kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
       pilihPose(dt, mahu === 'diam' && !R.tari && !R.payung && !TR.w && klip.diam.w / jum > 0.85);
       tanganBerpose(Math.min(1, ((klip.lari?.w || 0) * 1.02 + klip.jalan.w * 0.9) / jum + (klip.duduk?.w || 0) / jum * 0.22 + (klip.lompat?.w || 0) / jum * 0.3));

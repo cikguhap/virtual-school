@@ -1,5 +1,14 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.12.0, e-RPH 2.6.0, PBS 1.6.0, Disiplin 1.7.0
+
+- Lobi: bar bawah (Pergi ke…, Watak, Aksi, Sembang) dan lajur Lari/zum sama dengan semua bilik. "Pergi ke…" menjalankan avatar ke gerbang (`arahDestinasi`).
+- `avatar.js`: `capai` menerima `neutral` + `pj` (lengan bawah, pergelangan dan telunjuk sebaris); `R.sopan` mengekalkan pinggul, dada dan kepala NPC ke depan, `pandang` menoleh kepala sahaja.
+- `holo.js`: panel kaca hologram (gelang HUD, heksagon), `dindingKaca`, `apungHolo`, `orbitHolo`; tiada pancaran, projektor, garis imbas atau kelipan. `tampalOrang` padu.
+- `rupa.js`: buku sebenar (`isiPara`, `timbunBuku`); `taman({ larang })` mengalihkan tumbuhan keluar dari petak bilik.
+- `susun.js` e-RPH dan Disiplin: pencari laluan grid (`laluanKe`) seperti PBS. Bantuan pintu berfungsi dari dua arah.
+- Disiplin: `aktivitiPengawas` (menulis, berbincang, membentang).
+
 ## Virtual School 3.11.0 (semua tema dinaik taraf, tingkah laku haiwan)
 
 - `pasu.js`: 4 jenis tumbuhan pasu ruang legar (keladi, palma areca, ara, paku sarang burung), dikongsi semua tema.

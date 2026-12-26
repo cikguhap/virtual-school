@@ -82,8 +82,8 @@ export async function mula(sesi, kemajuan = () => {}) {
   addEventListener('resize', saiz); gunaTahap();
 
   // ---------- Keadaan pemain ----------
-  let mod = 'jalan', laju = 0, belok = 0, kerusi = null, gerbang = null, gerbangLepas = null, larian = false, shift = false, langkah = 0, dekatMeja = false, lompatN = 0; const namaProfil = () => (profil.nama || profil.id || '').split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-  const setMod = (m) => { mod = m; document.body.dataset.mod = m; if (m !== 'jalan') henti(); };
+  let destinasi = null, tutupPeta = () => {}; let mod = 'jalan', laju = 0, belok = 0, kerusi = null, gerbang = null, gerbangLepas = null, larian = false, shift = false, langkah = 0, dekatMeja = false, lompatN = 0; const namaProfil = () => (profil.nama || profil.id || '').split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  const setMod = (m) => { mod = m; document.body.dataset.mod = m; if (m !== 'jalan') { henti(); destinasi = null; } if (m !== 'jalan' && m !== 'duduk') tutupPeta(); };
   const dariId = new URLSearchParams(location.search).get('dari'), asal = dunia.pintu.find((p) => p.bilik.id === dariId), simpan = baca(sessionStorage, 'virtual-school-kedudukan');
   // Lantai dan perabot berbeza mengikut tema: kedudukan daripada tema lain, di luar lantai atau dalam halangan diabaikan
   const sah = (p) => { const o = { x: p.x, z: p.z }; dunia.batas(o); return o.x === p.x && o.z === p.z && dunia.halangan.every((h) => Math.hypot(p.x - h.x, p.z - h.z) >= h.r + BADAN - 0.01); };
@@ -97,26 +97,27 @@ export async function mula(sesi, kemajuan = () => {}) {
   addEventListener('pagehide', () => { const r = kerusi ? kerusi.keluar : av.R; tulis(sessionStorage, 'virtual-school-kedudukan', { x: r.x, z: r.z, ry: av.R.ry, gaya: gaya.id }); });
 
   // ---------- Tarian dan silat ----------
-  let rawakAkhir = '';
-  const panelTari = (ya) => { el('tari').hidden = !ya; el('a-tari').setAttribute('aria-expanded', String(ya)); if (ya) el('tari').querySelector('button').focus({ preventScroll: true }); };
+  let rawakAkhir = '', isyaratT = 0; const tandaTari = () => el('tari-senarai').querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === av.R.tari)));
+  const panelTari = (ya) => { el('tari').hidden = !ya; el('a-tari').setAttribute('aria-expanded', String(ya)); if (ya) el('tari-tutup').focus({ preventScroll: true }); };
   /** Mula menari; kamera beralih perlahan ke hadapan avatar. Berjalan, melompat atau duduk menghentikannya. */
   function tari(id) {
-    if (mod !== 'jalan' || av.R.aksi) return; panelTari(false);
+    if (mod !== 'jalan' || av.R.aksi) return; if (av.R.tari === id) return henti(); panelTari(false);
     if (id === 'rawak') { const c = Object.keys(LUCU).filter((k) => k !== rawakAkhir); id = rawakAkhir = c[Math.floor(Math.random() * c.length)]; maklum(`${LUCU[id]}!`); }
-    kawalan.set_semula(); laju = 0; if (!av.R.tari) K.tuju = av.R.ry + 0.5; av.R.tari = id; el('a-tari').textContent = 'Berhenti'; el('a-tari').setAttribute('aria-pressed', 'true'); bunyi.pilih();
+    kawalan.set_semula(); laju = 0; if (!av.R.tari) K.tuju = av.R.ry + 0.5; av.R.tari = id; tandaTari(); clearTimeout(isyaratT); if (id === 'lambai' || id === 'tepuk') isyaratT = setTimeout(() => { if (av.R.tari === id) henti(); }, 2600); bunyi.pilih();
   }
   function henti() {
-    if (!el('tari').hidden) panelTari(false); if (!av.R.tari) return; av.R.tari = null; K.tuju = null; el('a-tari').textContent = 'Tarian'; el('a-tari').setAttribute('aria-pressed', 'false');
+    if (!el('tari').hidden) panelTari(false); if (!av.R.tari) return; av.R.tari = null; K.tuju = null; tandaTari();
   }
-  el('tari-senarai').replaceChildren(...[...TARI, ['rawak', 'Tarian rawak']].map(([id, nama]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = nama; b.addEventListener('click', () => tari(id)); return b; }));
-  el('a-tari').addEventListener('click', (e) => { e.currentTarget.blur(); bunyi.klik(); if (av.R.tari) henti(); else if (mod === 'jalan') panelTari(el('tari').hidden); });
+  el('tari-senarai').append(...[...TARI, ['rawak', 'Tarian rawak'], ['lambai', 'Lambai'], ['tepuk', 'Tepuk tangan']].map(([id, nama], i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = nama; b.setAttribute('aria-pressed', 'false'); if (i < 6) { b.className = 'tari'; const k = document.createElement('kbd'); k.textContent = i + 1; b.append(k); } b.addEventListener('click', () => tari(id)); return b; }));
+  el('a-tari').addEventListener('click', (e) => { e.currentTarget.blur(); bunyi.klik(); if (mod === 'jalan' || mod === 'duduk') panelTari(el('tari').hidden); });
   el('tari-tutup').addEventListener('click', () => { bunyi.tutup(); panelTari(false); });
   addEventListener('keydown', (e) => { if (e.target.closest?.('input')) return; if (e.key === 'Escape' && !el('tari').hidden) panelTari(false); const n = /^Digit([1-6])$/.exec(e.code); if (n && !e.repeat && mod === 'jalan') tari(n[1] === '6' ? 'rawak' : TARI[n[1] - 1][0]); });
 
   // ---------- Aksi ----------
   const tekan = (id, ya) => el(id).setAttribute('aria-pressed', String(ya));
   function lompat() { if (mod !== 'jalan' || av.R.aksi) return; henti(); av.R.aksi = 'lompat'; lompatN++; bunyi.klik(); }
-  function tukarLari() { larian = !larian; tekan('a-lari', larian); bunyi.klik(); }
+  function tukarLari() { larian = !larian; tekan('a-lari', larian); tekan('a-lari2', larian); el('a-lari2').textContent = larian ? 'Lari: On' : 'Lari: Off'; bunyi.klik(); }
+  const ubahZum = (k) => { K.zum = T.MathUtils.clamp(K.zum * k, 0.55, 1.6); bunyi.klik(); };
   let animasi = null;                       // pergerakan ke atau dari kerusi: { dari, ke, t, ms, siap }
   const alih = (ke, ms) => new Promise((siap) => { animasi = { dari: { x: av.R.x, z: av.R.z, ry: av.R.ry }, ke, t: 0, ms, siap }; });
   async function duduk() {
@@ -133,7 +134,7 @@ export async function mula(sesi, kemajuan = () => {}) {
     if (mod !== 'duduk') return; setMod('alih'); av.R.aksi = null; K.tuju = null; tekan('a-duduk', false); el('a-duduk').textContent = 'Duduk';
     await alih({ ...kerusi.keluar, ry: kerusi.ry }, 650); kerusi = null; setMod('jalan');
   }
-  for (const [id, f] of [['a-lompat', lompat], ['a-lari', tukarLari], ['a-duduk', duduk]]) el(id).addEventListener('click', (e) => { e.currentTarget.blur(); f(); });
+  for (const [id, f] of [['a-lompat', () => { panelTari(false); lompat(); }], ['a-lari', tukarLari], ['a-lari2', tukarLari], ['a-duduk', () => { panelTari(false); duduk(); }], ['a-berdiri', () => { panelTari(false); henti(); bangun(); }], ['zum-masuk', () => ubahZum(0.84)], ['zum-keluar', () => ubahZum(1.19)]]) el(id).addEventListener('click', (e) => { e.currentTarget.blur(); f(); });
   addEventListener('keydown', (e) => {
     if (e.target.closest?.('input')) return; if (e.key === 'Shift') shift = true; if (e.repeat || ui.terbuka()) return;
     if (e.code === 'Space') { e.preventDefault(); lompat(); } else if (e.code === 'KeyC') duduk();
@@ -165,6 +166,20 @@ export async function mula(sesi, kemajuan = () => {}) {
   function mesej(tajuk, teks, tindakan = []) { setMod('panel'); laju = 0; kawalan.set_semula(); batalPanel = () => { if (mod === 'panel') setMod('jalan'); }; ui.panel(tajuk, teks, tindakan); }
   const pasang = sediaPasang((...a) => { if (mod === 'jalan') mesej(...a); });
   addEventListener('pageshow', (e) => { if (!e.persisted) return; el('silau').classList.remove('ya'); ui.tutup(); animasi = null; gerbang = null; const g = gerbangLepas; if (g) av.letak(g.x * 0.62, 1 + (g.z - 1) * 0.62, Math.PI - g.a); setMod('jalan'); });
+
+  // ---------- Pergi ke… : senarai bilik; avatar berjalan sendiri ke gerbang sambil mengelak perabot ----------
+  { const kumpul = el('peta'), papar = (ya) => { if (kumpul.hidden === !ya) return; kumpul.hidden = !ya; if (ya) el('peta-tutup').focus({ preventScroll: true }); }; tutupPeta = () => papar(false);
+    const tambah = (nama, nota, warna, buat) => { const b = document.createElement('button'), a = document.createElement('span'), i = document.createElement('i'), n = document.createElement('small'); b.type = 'button'; b.className = 'peta-btn'; i.style.background = warna; a.append(i, nama); n.textContent = nota; b.append(a, n); b.addEventListener('click', () => { bunyi.pilih(); papar(false); buat(); }); el('peta-isi').append(b); };
+    for (const p of dunia.pintu) tambah(p.bilik.nama, p.bilik.jenis === 'akan-datang' ? 'Akan dibuka kemudian' : 'Berjalan ke gerbang', p.bilik.warna || '#e6b566', async () => { if (mod === 'duduk') await bangun(); if (mod !== 'jalan') return; henti(); gerbangLepas = null; destinasi = { p, t: 0 }; K.seret = -9e9; });
+    tambah('e-HAP', 'Bertanya kepada robot pembantu', '#5cd6ee', async () => { if (mod === 'duduk') await bangun(); if (mod === 'jalan') ehap.buka(); });
+    el('btn-peta').addEventListener('click', (e) => { e.currentTarget.blur(); if (mod !== 'jalan' && mod !== 'duduk') return; bunyi.klik(); panelTari(false); papar(kumpul.hidden); }); el('peta-tutup').addEventListener('click', () => { bunyi.tutup(); papar(false); });
+    kumpul.addEventListener('click', (e) => { if (e.target === kumpul) papar(false); }); addEventListener('keydown', (e) => { if (e.key === 'Escape') papar(false); }); }
+  /** Arah jalan ke destinasi: terus, atau menyusur tepi halangan yang berada di hadapan. */
+  function arahDestinasi(r, dt) {
+    const p = destinasi.p, dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz); destinasi.t += dt; if (d < 0.35 || destinasi.t > 16) { destinasi = null; bukaGerbang(p); return null; }
+    let a = Math.atan2(dx, dz), dekat = 9; const x = dx / d, z = dz / d; for (const h of dunia.halangan) { const ex = h.x - r.x, ez = h.z - r.z, maju = ex * x + ez * z, sisi = ex * z - ez * x, m = h.r + BADAN + 0.12; if (maju > 0 && maju < d && maju - m < 1.4 && Math.abs(sisi) < m && maju < dekat) { dekat = maju; const j = Math.hypot(ex, ez), pusat = Math.atan2(ex, ez), buka = Math.asin(Math.min(1, m / Math.max(j, m))) + (j < m ? 0.25 : 0); destinasi.sisi ??= sisi > 0 ? -1 : 1; a = pusat + destinasi.sisi * buka; } }
+    if (dekat === 9) destinasi.sisi = undefined; return a;
+  }
 
   // ---------- Gaya lobi ----------
   const bunyiSuasana = suasana(gaya.id, () => dunia.alam?.cuaca), muzik = lagu(gaya.id);
@@ -233,14 +248,14 @@ export async function mula(sesi, kemajuan = () => {}) {
       r.x = T.MathUtils.lerp(m.dari.x, m.ke.x, k); r.z = T.MathUtils.lerp(m.dari.z, m.ke.z, k); r.ry = m.dari.ry + sudutKecil(m.ke.ry - m.dari.ry) * k; mahuLaju = m.ke.jalan && m.t < 1 ? m.ke.jalan : 0; laju = mahuLaju;
       if (m.t >= 1) { animasi = null; m.siap(); }
     } else if (mod === 'jalan' || mod === 'duduk') {
-      const a = ui.terbuka() ? { x: 0, z: 0 } : kawalan.arah(), kuat = Math.hypot(a.x, a.z);
+      const a = ui.terbuka() ? { x: 0, z: 0 } : kawalan.arah(), kuat = Math.hypot(a.x, a.z); if (kuat > 0) destinasi = null; const ad = destinasi && mod === 'jalan' ? arahDestinasi(r, dt) : null;
       if (kuat > 0 && mod === 'duduk') bangun();
       else if (kuat > 0) {
         const c = Math.cos(K.yaw), n = Math.sin(K.yaw), dx = a.x * c + a.z * n, dz = -a.x * n + a.z * c, arah = Math.atan2(dx, dz);
         if (r.tari || !el('tari').hidden) henti();
         belok = sudutKecil(arah - r.ry); r.ry += belok * (1 - Math.exp(-dt * 9)); mahuLaju = (larian || shift ? LARI : JALAN) * Math.max(0.45, kuat) * Math.max(0.25, Math.cos(Math.min(1.4, Math.abs(belok))));
         if (performance.now() - K.seret > 900) K.yaw -= a.x * 0.85 * dt;   // kamera mengekori belokan
-      }
+      } else if (ad != null) { belok = sudutKecil(ad - r.ry); r.ry += belok * (1 - Math.exp(-dt * 7)); mahuLaju = (larian || shift ? LARI : JALAN) * Math.max(0.3, Math.cos(Math.min(1.4, Math.abs(belok)))); if (performance.now() - K.seret > 900) K.yaw += sudutKecil(r.ry + Math.PI - K.yaw) * (1 - Math.exp(-dt * 1.8)); }
       laju = lembut(laju, mahuLaju, mahuLaju > laju ? 7 : 11, dt); if (laju < 0.03) laju = 0;
       if (laju) {
         const o = { x: r.x + Math.sin(r.ry) * laju * dt, z: r.z + Math.cos(r.ry) * laju * dt };

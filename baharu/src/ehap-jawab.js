@@ -13,11 +13,11 @@ const GANTI = {
   ]) + '\nGerbang berwarna kelabu masih akan datang.',
   matematik: () => 'Modul Matematik ialah modul ulang kaji KSSM untuk Tingkatan 4 dan Tingkatan 5, dibuka untuk semua peranan. Masuk melalui gerbang ungu, kemudian pilih tingkatan. Modul boleh digunakan luar talian selepas dibuka sekali.',
   'akan-datang': () => 'Ruang Masa Nyata dan Portal Pentadbir masih dalam pembinaan, jadi gerbangnya berwarna kelabu.',
-  aksi: () => 'Butang di kanan bawah: Duduk, Lari, Lompat dan Tarian.\nTarian: Twist, Sumazau, Mengalai, Zapin, Silat dan Tarian rawak. Di komputer, tekan 1 hingga 6. Berjalan atau tekan "Berhenti" untuk berhenti menari.',
-  watak: (c) => 'Tekan butang "Watak" di atas untuk menukar gaya kepala, pakaian, warna kulit dan nama paparan. '
+  aksi: () => 'Tekan butang "Aksi" di bawah untuk Lompat, Duduk, Lambai, Tepuk tangan dan tarian. Butang Lari ada di kanan.\nTarian: Twist, Sumazau, Mengalai, Zapin, Silat dan Tarian rawak. Di komputer, tekan 1 hingga 6. Berjalan atau tekan "Berdiri" untuk berhenti menari.',
+  watak: (c) => 'Tekan butang "Watak" di bawah untuk menukar gaya kepala, pakaian, warna kulit dan nama paparan. '
     + (GURU.includes(c.peranan) ? 'Pilihan disimpan dalam peranti ini.' : 'Murid dan pengawas memakai uniform sekolah. Pilihan disimpan dalam peranti ini.') + ' Buat masa ini, bilik masih menggunakan gaya grafik lama, tetapi jantina, gaya kepala, warna kulit dan nama anda dibawa bersama.',
   kualiti: () => 'Kualiti grafik diselaraskan secara automatik mengikut kemampuan peranti. Jika masih tersekat, tekan butang "Tema Lobi" dan pilih Stesen Orbit, kemudian tutup tab lain.',
-  sembang: (c) => (GURU.includes(c.peranan) ? 'Tekan butang "Sembang" di kanan bawah. Satu saluran dikongsi oleh lobi, Bilik PBS, Bilik e-RPH dan Bilik Disiplin, dan setiap mesej menunjukkan bilik pengirim.' : 'Sembang hanya untuk guru, guru disiplin dan pentadbir.') + ' Jangan kongsi kata laluan atau maklumat peribadi murid dalam sembang.',
+  sembang: (c) => (GURU.includes(c.peranan) ? 'Tekan butang "Sembang" di bawah. Satu saluran dikongsi oleh lobi, Bilik PBS, Bilik e-RPH dan Bilik Disiplin, dan setiap mesej menunjukkan bilik pengirim.' : 'Sembang hanya untuk guru, guru disiplin dan pentadbir.') + ' Jangan kongsi kata laluan atau maklumat peribadi murid dalam sembang.',
   rakan: (c) => (GURU.includes(c.peranan) ? 'Guru, guru disiplin dan pentadbir nampak satu sama lain di lobi, walaupun memilih tema yang berbeza. Paling banyak 12 pengguna terdekat dipaparkan.' : 'Hanya guru, guru disiplin dan pentadbir nampak satu sama lain. Kedudukan anda tidak dikongsi.'),
   pasang: () => 'Virtual School boleh dipasang sebagai satu aplikasi: tekan "Pasang aplikasi" di kiri atas (jika dipaparkan), atau gunakan menu pelayar "Tambah ke Skrin Utama".',
 };
