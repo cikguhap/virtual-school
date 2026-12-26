@@ -1,5 +1,13 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.14.0 (haiwan Atrium)
+
+- Belalai gajah diangkat semasa memancut air (`alam.js`: `SENDI`, `hujungBelalai`, `kawanan({ belalai: true })`); air keluar dari hujung belalai.
+- Haiwan darat bermula dan berakhir jauh dalam hutan (`jauh()` dalam `alam-hutan.js`) serta muncul/pudar beransur (`pudar`).
+- `jasad.js` `beriLaluan`: haiwan kecil berundur ke arah paling lapang apabila dihimpit haiwan besar; kemajuan laluannya ditahan (`tunggu`).
+- Ekor merak: segi tiga bertindan dibuang (`satuMuka`), dasar kipas dipadatkan dan getaran laju diganti goyangan perlahan.
+- Diuji dalam Chrome tanpa GPU sahaja; belum diuji pada telefon sebenar.
+
 ## Virtual School 3.13.0, e-RPH 2.7.0, PBS 1.7.0, Disiplin 1.8.0
 
 - `kasut.js`: 12 reka bentuk kasut prosedural mengikut ukuran kaki badan. `KASUT_BAJU` memadankan pakaian dengan kasut; NPC boleh memilih melalui `watak.kasut` ('reka#warna').
