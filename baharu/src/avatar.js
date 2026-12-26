@@ -378,13 +378,14 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
         for (const [b, v] of [[P, -u], [F, u * 0.75]]) { b.parent.getWorldQuaternion(qP); dq.setFromAxisAngle(paksiX, v); b.quaternion.premultiply(qP.clone().invert().multiply(dq).multiply(qP)); b.updateWorldMatrix(false, true); } }
       tulang.Hips.position.y += y0 - rendah();
     }
-    // ---------- Payung hologram (R.payung: sasaran buka / tutup) ----------
+    // ---------- Payung (R.payung: sasaran buka / tutup) ----------
     let payung = null; const PY = { k: 0 }, kanan = tangan.find((h) => h.s === 'Right'), pegang = V(), puncak = V();
     /** Lengan kanan memegang tangkai di hadapan bahu, di atas apa-apa gerakan lain (berdiri, berjalan, berlari, duduk). */
     function pegangPayung(dt, t) {
       const mahu = R.payung && !R.tari && !(R.capai?.w > 0.01 && R.capai.Right) && kanan ? 1 : 0;
-      PY.k = Math.max(0, Math.min(1, PY.k + dt * (mahu ? 0.85 : -1.1))); if (!PY.k) { if (payung?.g.visible) payung.susun(0, t, pegang, puncak); return; }
-      if (!payung) { payung = buatPayung(R.payungWarna); g.add(payung.g); }      // tanpa payungWarna: payung hologram
+      PY.k = Math.max(0, Math.min(1, PY.k + dt * (mahu ? 0.85 : -1.1))); if (!PY.k) { if (payung?.g.visible) payung.susun(0, pegang, puncak); PY.buka = false; return; }
+      if (!payung) { payung = buatPayung(); g.add(payung.g); }
+      if (!PY.buka) { PY.buka = true; payung.warnaBaharu(); }      // warna baharu setiap kali payung digunakan
       const h = kanan, n = h.s, w = T.MathUtils.smoothstep(PY.k, 0, 0.45); g.updateWorldMatrix(true, true);
       const Q0 = g.getWorldQuaternion(new T.Quaternion()), ar = ([x, y, z]) => V().set(x * h.arah, y, z).applyQuaternion(Q0);
       const A = tulang[n + 'Arm'], B = tulang[n + 'ForeArm'], C = tulang[n + 'Hand'], dulu = [A, B, C].map((b) => b.quaternion.clone()), [l1, l2] = panjang[n], bahu = di(n + 'Arm');
@@ -395,7 +396,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       if (w < 0.999) [A, B, C].forEach((b, i) => { const q = b.quaternion.clone(); b.quaternion.copy(dulu[i]).slerp(q, w); });
       kepal(n, w); A.updateWorldMatrix(false, true);
       pegang.copy(di(n + 'Hand')).lerp(di(n + 'HandMiddle1'), 0.6).addScaledVector(P, 0.025 * saiz);
-      puncak.copy(di('Head')).add(ar([0.1, 0.5, 0.08]).multiplyScalar(saiz)); g.worldToLocal(pegang); g.worldToLocal(puncak); payung.susun(PY.k, t, pegang, puncak);
+      puncak.copy(di('Head')).add(ar([0.1, 0.5, 0.08]).multiplyScalar(saiz)); g.worldToLocal(pegang); g.worldToLocal(puncak); payung.susun(PY.k, pegang, puncak);
     }
     const KADAR = { lompat: 13, duduk: 5 }; let dulu = 'diam';
     /** Satu langkah masa. laju: m/s; belok: baki sudut pusingan (radian). bercakap: 0..1. */

@@ -116,7 +116,7 @@ export function buatPelajar({ adegan, kamera, tahap, saya, halangan }) {
         if (o.beg) lekat(beg(pilih(BEG)), 0, 0, 0);
         if (o.buku) { o.bukuDada = lekat(bukuTutup(), 0.035, -0.06, 0.2); o.bukuDada.rotateZ(0.12); }
         o.bukuRiba = bukuBuka(); o.bukuRiba.visible = false; o.kump.add(o.bukuRiba);
-        a.R.payungWarna = o.warnaPayung; a.R.sandaran = true; o.av = a; o.kump.add(a.objek);
+        a.R.sandaran = true; o.av = a; o.kump.add(a.objek);
       } catch (e) { console.warn('pelajar gagal dimuatkan', e); }
       await new Promise((f) => setTimeout(f, 40));
     }

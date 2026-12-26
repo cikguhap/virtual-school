@@ -1,5 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.9.2 (payung biasa)
+
+- Payung hologram diganti dengan payung kain biasa untuk pengguna, rakan dan pelajar. Warna bertukar setiap kali dibuka (`payung.js` `warnaBaharu`); warna rakan tidak diselaraskan antara peranti.
+
 ## Virtual School 3.9.1 (kayuhan, langkah, tapak kaki)
 
 - Kayuhan dan roda basikal dibalikkan. Kelajuan animasi pelajar kini diukur daripada pergerakan sebenar.
