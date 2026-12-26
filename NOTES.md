@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.9.1 (kayuhan, langkah, tapak kaki)
+
+- Kayuhan dan roda basikal dibalikkan. Kelajuan animasi pelajar kini diukur daripada pergerakan sebenar.
+- `baharu/src/tapak.js`: tapak kaki semasa hujan atau salji di Kampus Malam; 7 tapak terakhir setiap pejalan, semakin pudar.
+- Semasa hujan pelajar tidak duduk atau berhenti berborak; yang sedang duduk bangun dan berjalan.
+
 ## Virtual School 3.9.0 (pelajar kampus)
 
 - `baharu/src/pelajar.js`: watak latar rawak di Kampus Malam (kumpulan, pasangan, solo, basikal, duduk di 8 bench), beg, buku, payung kain dan gelembung perbualan. Hanya pada peranti pengguna; tiada data dihantar.

@@ -44,7 +44,7 @@ function basikal() {
   for (const [a, b] of [[bb, duduk], [bb, kepala], [duduk, kepala], [bb, belakang], [duduk, belakang], [kepala, depan], [kepala, hendal]]) g.add(silinder(0.02, a, b, rangka));
   g.add(silinder(0.016, V(-0.27, 1.0, 0.36), V(0.27, 1.0, 0.36), hitam), kotak(0.11, 0.05, 0.24, hitam, 0, 0.78, -0.21), kotak(0.07, 0.06, 0.04, cahaya('#fff1cf', 5), 0, 0.92, 0.42, false), kotak(0.05, 0.04, 0.02, cahaya('#ff3b30', 4), 0, 0.68, -0.34, false));
   const engkol = [0, PI].map((f, i) => { const d = i ? -1 : 1, lengan = silinder(0.012, V(), V(0, 0.15, 0), logam), pedal = kotak(0.11, 0.025, 0.08, hitam, 0, 0, 0); g.add(lengan, pedal); return { f, x: d * 0.09, lengan, pedal }; });
-  g.userData.kayuh = (s, jalan) => { for (const r of roda) r.rotation.z = -jalan / 0.31; for (const e of engkol) { const y = 0.3 + 0.15 * Math.sin(s + e.f), z = 0.15 * Math.cos(s + e.f); e.pedal.position.set(e.x + Math.sign(e.x) * 0.03, y, z); e.lengan.position.set(e.x, (0.3 + y) / 2, z / 2); e.lengan.quaternion.setFromUnitVectors(V(0, 1, 0), V(0, y - 0.3, z).normalize()); } };
+  g.userData.kayuh = (s, jalan) => { for (const r of roda) r.rotation.z = jalan / 0.31; for (const e of engkol) { const y = 0.3 + 0.15 * Math.sin(s + e.f), z = 0.15 * Math.cos(s + e.f); e.pedal.position.set(e.x + Math.sign(e.x) * 0.03, y, z); e.lengan.position.set(e.x, (0.3 + y) / 2, z / 2); e.lengan.quaternion.setFromUnitVectors(V(0, 1, 0), V(0, y - 0.3, z).normalize()); } };
   return g;
 }
 function beg(w) {
@@ -130,8 +130,7 @@ export function buatPelajar({ adegan, kamera, tahap, saya, halangan }) {
   /** Gerakkan seorang ke titik; memulangkan jarak yang tinggal. */
   function keTitik(o, x, z, laju, dt, hadap) {
     const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), l = Math.min(d, laju * dt);
-    if (d > 0.04) { o.x += dx / d * l; o.z += dz / d * l; }
-    o.laju = d > 0.12 ? Math.min(laju, d * 3) : 0;
+    if (d > 0.005) { o.x += dx / d * l; o.z += dz / d * l; }
     const arah = d > 0.2 ? Math.atan2(dx, dz) : hadap; if (arah != null) o.ry += kecil(arah - o.ry) * (1 - Math.exp(-dt * 6));
     return d;
   }
@@ -145,6 +144,13 @@ export function buatPelajar({ adegan, kamera, tahap, saya, halangan }) {
   function gerakUnit(u, dt, hujan) {
     const p = saya(), dekatPemain = Math.hypot(u.x - p.x, u.z - p.z) < 1.5 && Math.cos(Math.atan2(p.x - u.x, p.z - u.z) - u.hala) > 0.2;
     u.baki -= dt;
+    // Hujan: semua orang terus berjalan. Yang duduk atau menuju bench bangun, perbualan berhenti tamat, tempahan bench dibatalkan.
+    if (hujan) {
+      if (u.hendak) { u.hendak.forEach((k) => { k.isi = null; }); u.hendak = null; u.laluan = []; }
+      if (u.mod === 'duduk') u.baki = Math.min(u.baki, rnd(0.2, 2));
+      else if (u.mod === 'borak') u.baki = Math.min(u.baki, rnd(0.2, 1.5));
+      else if (u.mod === 'ke-bangku') { u.mod = 'bangun'; u.baki = 0; }
+    }
     if (u.mod === 'jalan') {
       const [tx, tz] = NOD[u.ke], dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
       // Beri laluan kepada pengguna; basikal turut memperlahankan diri di belakang pejalan kaki
@@ -153,14 +159,14 @@ export function buatPelajar({ adegan, kamera, tahap, saya, halangan }) {
       if (d < Math.max(0.3, v * dt * 2)) { const lalu = u.dari; u.dari = u.ke; u.ke = u.laluan.length ? u.laluan.shift() : nodRawak(u.dari, lalu); if (u.hendak && u.dari === u.hendak[0].nod && !u.laluan.length) { u.mod = 'ke-bangku'; duduki(u, u.hendak); u.hendak = null; } }
       else { u.x += dx / d * v * dt; u.z += dz / d * v * dt; }
       if (u.jenis === 'b') {
-        const o = u.ahli[0], c = Math.cos(u.hala), n = Math.sin(u.hala); o.x = u.x + c * u.sisi; o.z = u.z - n * u.sisi; o.ry = u.hala; o.laju = v; u.jarakKayuh += v * dt; return;
+        const o = u.ahli[0], c = Math.cos(u.hala), n = Math.sin(u.hala); o.x = u.x + c * u.sisi; o.z = u.z - n * u.sisi; o.ry = u.hala; u.jarakKayuh += v * dt; return;
       }
-      u.ahli.forEach((o, a) => { const [x, z] = tempat(u, a); keTitik(o, x, z, v * 1.35 + 0.15, dt, u.hala); if (!v) o.laju = 0; });
+      u.ahli.forEach((o, a) => { const [x, z] = tempat(u, a); keTitik(o, x, z, v * 1.35 + 0.15, dt, u.hala); });
       sembang(u, dt, hujan);
       // Aktiviti rawak: berhenti berborak, atau pergi duduk di bench
       if (u.baki < 0 && !dekatPemain) {
         u.baki = rnd(10, 26); const r = Math.random();
-        if (r < 0.35) { u.mod = 'borak'; u.baki = rnd(8, 20); if (u.ahli.length === 1) u.ahli[0].baca = Math.random() < 0.6; }
+        if (r < 0.35 && !hujan) { u.mod = 'borak'; u.baki = rnd(8, 20); if (u.ahli.length === 1) u.ahli[0].baca = Math.random() < 0.6; }
         else if (r < 0.7 && u.ahli.length <= 2 && !hujan) { const k = benchKosong(u.ahli.length); if (k) { k.forEach((x, i) => { x.isi = u.ahli[i]; }); u.hendak = k; u.laluan = laluan(u.ke, k[0].nod); if (!u.laluan.length && u.ke !== k[0].nod) u.laluan = []; } }
       }
     } else if (u.mod === 'borak') {
@@ -173,11 +179,11 @@ export function buatPelajar({ adegan, kamera, tahap, saya, halangan }) {
       if (sampai) { u.mod = 'duduk'; u.baki = rnd(22, 60); u.ahli.forEach((o) => { o.duduk = true; o.baca = o.buku || Math.random() < 0.4; }); }
     } else if (u.mod === 'duduk') {
       for (const o of u.ahli) keTitik(o, o.kerusi.x, o.kerusi.z, 0.8, dt, null);
-      for (const o of u.ahli) { o.laju = 0; o.ry = o.kerusi.ry; }
+      for (const o of u.ahli) o.ry = o.kerusi.ry;
       sembang(u, dt, hujan);
       if (u.baki < 0) { u.mod = 'bangun'; u.baki = 1.3; u.ahli.forEach((o) => { o.duduk = false; o.baca = false; }); }
     } else if (u.mod === 'bangun') {
-      for (const o of u.ahli) { const k = o.kerusi; keTitik(o, k.depan[0], k.depan[1], 0.8, dt, k.ry); o.laju = 0; }
+      for (const o of u.ahli) { const k = o.kerusi; keTitik(o, k.depan[0], k.depan[1], 0.8, dt, k.ry); }
       if (u.baki < 0) { const nod = u.ahli[0].kerusi.nod; lepaskan(u); u.x = NOD[nod][0]; u.z = NOD[nod][1]; const o = u.ahli[0]; u.dari = nod; u.ke = nodRawak(nod);
         // Kembali ke laluan dari kedudukan semasa, bukan melompat ke nod
         const [ax, az] = NOD[nod], [bx, bz] = NOD[u.ke], L = (bx - ax) ** 2 + (bz - az) ** 2, f = T.MathUtils.clamp(((o.x - ax) * (bx - ax) + (o.z - az) * (bz - az)) / L, 0, 1); u.x = ax + (bx - ax) * f; u.z = az + (bz - az) * f; u.hala = tengah(u); u.mod = 'jalan'; u.sisi = 0; u.baki = rnd(15, 35); }
@@ -209,7 +215,9 @@ export function buatPelajar({ adegan, kamera, tahap, saya, halangan }) {
       akar.visible = papar; if (!papar) return;
       if (!dibina) { dibina = true; rancang.forEach(wujud); muat(); }
       bingkai++; masa += dt;
+      for (const o of semua) { o.px = o.x; o.pz = o.z; }
       for (const u of unit) gerakUnit(u, dt, hujan);
+      for (const o of semua) { const v = o.duduk ? 0 : Math.hypot(o.x - o.px, o.z - o.pz) / Math.max(dt, 1e-3); o.laju += ((v > 0.12 ? Math.min(v, 2.6) : 0) - o.laju) * (1 - Math.exp(-dt * 8)); if (o.laju < 0.05) o.laju = 0; }
       // Jika kualiti automatik turun, kumpulan terakhir disorokkan supaya telefon kekal lancar
       const had = [4, 7, 10, 16][Math.min(3, tahap())]; let jumlah = 0;
       for (const u of unit) { jumlah += u.ahli.length; for (const o of u.ahli) o.sorok = jumlah > had; }
@@ -224,9 +232,9 @@ export function buatPelajar({ adegan, kamera, tahap, saya, halangan }) {
         // Di belakang kamera atau jauh: animasi dikemas kini lebih jarang
         const belakang = jauh > 4 && (dx * kanan.x + dz * kanan.z) / jauh < 0.15, selang = belakang ? 12 : jauh > 24 ? 4 : jauh > 11 ? 2 : 1;
         if ((bingkai + i) % selang) return;
-        const d = Math.min(o.tunda, 0.12); o.tunda = 0;
+        const d = Math.min(o.tunda, 0.25); o.tunda = 0;      // had cukup besar supaya langkah watak jauh tidak perlahan berbanding pergerakannya
         if (o.basikal) {
-          o.basikal.userData.kayuh(u.jarakKayuh * 3.1, u.jarakKayuh); a.R.basikal = u.jarakKayuh * 3.1; o.ponco.visible = o.berpayung;
+          const engkol = -u.jarakKayuh * 1.8; o.basikal.userData.kayuh(engkol, u.jarakKayuh); a.R.basikal = engkol;      // negatif: pedal atas menolak ke hadapan o.ponco.visible = o.berpayung;
           a.kemas(d, masa, { laju: 0 }); return;
         }
         a.R.aksi = o.duduk ? 'duduk' : null; a.R.payung = o.berpayung; a.R.tari = !o.duduk && !o.berpayung && !o.bukuDada && o.lambai > 0 && o.laju < 0.1 ? 'lambai' : null; if (o.lambai > 0) o.lambai -= d;
@@ -238,6 +246,8 @@ export function buatPelajar({ adegan, kamera, tahap, saya, halangan }) {
         k.m.position.set(k.o.x, (k.o.duduk ? 1.5 : k.o.berpayung ? 2.3 : 1.92) + k.m.userData.t / 2, k.o.z); k.m.quaternion.copy(kamera.quaternion);
       }
     },
+    /** Pejalan kaki yang sedang di atas lantai (untuk kesan tapak kaki). */
+    pejalan: () => semua.filter((o) => o.av && !o.sorok && !o.basikal && !o.duduk),
     /** Untuk ujian. */
     senarai: () => unit.map((u) => ({ jenis: u.jenis, mod: u.mod, ahli: u.ahli.map((o) => ({ x: +o.x.toFixed(1), z: +o.z.toFixed(1), sedia: !!o.av, duduk: o.duduk, payung: o.berpayung, baju: o.baju, buku: o.buku, beg: o.beg })) })), unit,
   };
