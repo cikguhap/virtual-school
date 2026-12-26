@@ -1,27 +1,23 @@
 // Pavilion Semporna: pavilion kayu berukir di atas laut pada waktu senja.
 import * as T from 'three';
 import { Water } from 'three/addons/objects/Water.js';
-import { Sky } from 'three/addons/objects/Sky.js';
-import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, lampu, rata, labelBilik } from './alat.js';
+import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, matahari, lampu, rata, labelBilik } from './alat.js';
 import { tepiGerbang, ruang } from './perabot.js';
+import { pokokPasu } from './pasu.js';
 import { pusat, REPLIKA } from './pusat.js';
 import { selat, lepa } from './alam-selat.js';
+import { kubah } from './alam.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI;
 
-export async function semporna(s, bilik) {
-  const env = await hdri('sunset'); s.environment = env; s.environmentIntensity = 0.62; s.fog = new T.FogExp2('#e2a27c', 0.0034);
+export async function semporna(s, bilik, { ringan = false } = {}) {
+  const env = await hdri('sunset'); s.environment = env; s.environmentIntensity = 0.62; s.fog = new T.FogExp2(new T.Color('#e3a98c').multiplyScalar(1.5), 0.0036);
   const surya = V(-0.42, 0.1, -1).normalize();
-  const langit = new Sky(); langit.scale.setScalar(900); Object.assign(langit.material.uniforms.turbidity, { value: 5 }); langit.material.uniforms.rayleigh.value = 2.6; langit.material.uniforms.mieCoefficient.value = 0.004; langit.material.uniforms.mieDirectionalG.value = 0.86; langit.material.uniforms.sunPosition.value.copy(surya); s.add(langit);
-  const [cg, cgT, uk, air] = await Promise.all([kayu('cengal', [6, 5], { roughness: 0.42 }), kayu('cengal', [0.3, 2], { roughness: 0.55 }), tekstur('ukiran.webp', { warna: false }), tekstur('air-n.webp', { warna: false })]);
+  s.add(kubah(await tekstur('h-senja.webp'), 1.5));
+  const [cg, cgT, uk, air] = await Promise.all([Promise.all([tekstur('h-papan.webp', { ulang: [5, 5], putar: PI / 2 }), tekstur('h-papan-n.webp', { ulang: [5, 5], putar: PI / 2, warna: false })]).then(([map, normalMap]) => bahan({ map, normalMap, roughness: 0.46 })), kayu('cengal', [0.3, 2], { roughness: 0.55 }), tekstur('ukiran.webp', { warna: false }), tekstur('air-n.webp', { warna: false })]);
   const wn = air.clone(); wn.repeat.set(1, 1); wn.needsUpdate = true;
-  const laut = new Water(new T.PlaneGeometry(1400, 1400), { textureWidth: 512, textureHeight: 512, waterNormals: wn, sunDirection: surya, sunColor: '#ffb070', waterColor: '#0b3a44', distortionScale: 2.2, fog: true }); laut.material.uniforms.size.value = 2.4; laut.rotation.x = -PI / 2; laut.position.y = -1.3; laut.userData.gerak = (t) => { laut.material.uniforms.time.value = t * 0.55; }; s.add(laut); laut.name = 'laut';
+  const laut = new Water(new T.PlaneGeometry(1400, 1400), { textureWidth: 512, textureHeight: 512, waterNormals: wn, sunDirection: surya, sunColor: '#ffb070', waterColor: '#0d4a50', distortionScale: 2.2, fog: true }); laut.material.uniforms.size.value = 2.4; laut.rotation.x = -PI / 2; laut.position.y = -1.3; laut.userData.gerak = (t) => { laut.material.uniforms.time.value = t * 0.55; }; s.add(laut); laut.name = 'laut';
   const surya_ = matahari(s, '#ffb676', 4.4, -12, 5.2, -17, 14); const isi = new T.DirectionalLight('#ffd9bd', 1.25); isi.position.set(4, 5, 9); s.add(isi);
-  // Pulau batu kapur di ufuk
-  const r = rawak(21), batu = bahan({ color: '#4c5248', roughness: 1, flatShading: false });
-  for (const [x, z, w, h] of [[2, -170, 34, 26], [40, -150, 40, 20], [70, -170, 52, 38], [100, -160, 30, 17], [-95, -190, 60, 22], [-128, -170, 34, 13]]) {
-    const g = new T.SphereGeometry(1, 48, 28, 0, PI * 2, 0, PI / 2), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const X = a.getX(i), Y = a.getY(i), Z = a.getZ(i), n = Math.sin(X * 7 + x) * 0.13 + Math.sin(X * 15 + Z * 9) * 0.07 + Math.sin(X * 31 + Y * 13 + z) * 0.035; a.setXYZ(i, X * (1 + n * 0.4), Math.pow(Y, 0.72) * (1 + n * 1.5), Z); } g.computeVertexNormals(); const j = jejaring(g, batu, x, -1.5, z, false); j.scale.set(w / 2, h, w / 3); s.add(j);
-  }
   // Pelantar, tiang dan bumbung limas
   s.add(kotak(17, 0.22, 17, cg, 0, -0.11, -3)); const p = pantulan(new T.PlaneGeometry(17, 17), { kuat: 0.3, kabur: 0.022 }); p.position.z = -3; s.add(p); p.name = 'pantulan';
   const tg = []; for (const x of [-7.9, -2.7, 2.7, 7.9]) for (const z of [4.6, -10.8]) tg.push({ p: [x, 1.4, z] }); for (const x of [-7.9, 7.9]) for (const z of [-0.6, -5.7]) tg.push({ p: [x, 1.4, z] }); s.add(banyak(new T.CylinderGeometry(0.17, 0.2, 5.6, 20), cgT, tg));
@@ -38,7 +34,7 @@ export async function semporna(s, bilik) {
     for (const x of [-1.32, 1.32]) { g.add(jejaring(new T.SphereGeometry(0.13, 20, 14), cahaya('#ffc67d', 2.6), x, 2.35, 0.1, false), kotak(0.012, 0.5, 0.012, cgT, x, 2.72, 0.1, false)); }
   });
   for (const x of [-4, 0, 4]) lampu(s, '#ffb268', 20, x, 3.2, -4.5, 9);
-  const alam = await selat(s);
+  const alam = await selat(s, ringan);
   // Pasu dan bangku tepi; kedudukan sama digunakan untuk perlanggaran dan tempat duduk
   const halangan = [], kerusi = [];
   for (const d of [-1, 1]) {

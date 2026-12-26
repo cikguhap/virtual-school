@@ -41,3 +41,5 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 Fail `h-*.webp` (daun, kulit pokok, buluh, batu, lantai hutan, langit) dijana oleh kod untuk projek ini; tiada bahan pihak ketiga.
+
+Tekstur h-senja, h-papan, h-nebula, h-otak, h-pasir dan h-kipas (serta -n, -a) dijana sendiri dengan kod untuk projek ini; tiada sumber luar.

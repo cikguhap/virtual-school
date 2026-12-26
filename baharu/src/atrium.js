@@ -1,6 +1,7 @@
 // Atrium Cahaya Siang: atrium kayu dan kaca pada waktu pagi.
 import * as T from 'three';
-import { tekstur, bahan, cahaya, kayu, jejaring, kotak, banyak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, rata, labelBilik, warnaBilik } from './alat.js';
+import { tekstur, bahan, cahaya, kayu, jejaring, kotak, banyak, papan, susunGerbang, pintuCahaya, pantulan, matahari, rata, labelBilik, warnaBilik } from './alat.js';
+import { pokokPasu } from './pasu.js';
 import { kelengkapan } from './perabot.js';
 import { REPLIKA } from './pusat.js';
 import { hutan, persekitaran, UFUK } from './alam-hutan.js';

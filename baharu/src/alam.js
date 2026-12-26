@@ -2,6 +2,7 @@
 // Model: 0 A.D. (Wildfire Games, CC BY-SA 3.0) dan akuarium WebGL Google (BSD 3 fasal). Lihat baharu/aset/LESEN-ALAM.md.
 import * as T from 'three';
 import { aset, tekstur, bahan } from './alat.js';
+import { dunia } from './jasad.js';
 
 const simpan = new Map(), O = new T.Object3D(), NOL = new T.Matrix4().makeScale(0, 0, 0), PI2 = Math.PI * 2;
 export const rnd = (a, b) => a + Math.random() * (b - a), pilih = (a) => a[(Math.random() * a.length) | 0];
@@ -38,24 +39,27 @@ export function tampal(m, kunci, f) { const a = m.onBeforeCompile, k = m.customP
 const kepala = (x, s) => { x.vertexShader = x.vertexShader.replace('#include <common>', `#include <common>\n${s}`); }, badan = (x, s) => { x.vertexShader = x.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${s}`); };
 
 /** Sekawan haiwan satu jenis (satu lukisan). glsl: gerakan tambahan bagi `transformed`, dengan `fasa` (radian). */
-export function kawanan(model, n, { mat = null, glsl = '', warna = '#ffffff', kasar = 0.85, dua = false, tapis = 0 } = {}) {
+export function kawanan(model, n, { mat = null, glsl = '', warna = '#ffffff', kasar = 0.85, dua = false, tapis = 0, rebah = 0 } = {}) {
   const g = new T.BufferGeometry(); for (const k in model.geo.attributes) g.setAttribute(k, model.geo.attributes[k]); g.setIndex(model.geo.index);
   const aB = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); aB.setUsage(T.DynamicDrawUsage); g.setAttribute('aB', aB);
+  // rebah: tinggi perut; aR 0..1 melipat kaki sehingga haiwan berbaring
+  const aR = rebah ? new T.InstancedBufferAttribute(new Float32Array(n), 1) : null; if (aR) g.setAttribute('aR', aR);
   const m = mat || bahan({ map: model.tex, color: warna, roughness: kasar, side: dua ? T.DoubleSide : T.FrontSide, alphaTest: tapis });
-  tampal(m, `kawan${model.vat ? model.n : 0}${glsl}`, (x) => {
-    kepala(x, 'attribute vec3 aB;' + (model.vat ? 'uniform highp sampler2D vat;vec4 ambilB(float f){int i=int(f+.5)*' + model.n + '+gl_VertexID;return texelFetch(vat,ivec2(i%1024,i/1024),0);}vec3 bukaN(float p){float a=floor(p/256.);vec2 e=vec2(a,p-a*256.)/255.*2.-1.;vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);return normalize(n);}' : ''));
+  tampal(m, `kawan${model.vat ? model.n : 0}${glsl}${rebah}`, (x) => {
+    kepala(x, 'attribute vec3 aB;' + (rebah ? 'attribute float aR;' : '') + (model.vat ? 'uniform highp sampler2D vat;vec4 ambilB(float f){int i=int(f+.5)*' + model.n + '+gl_VertexID;return texelFetch(vat,ivec2(i%1024,i/1024),0);}vec3 bukaN(float p){float a=floor(p/256.);vec2 e=vec2(a,p-a*256.)/255.*2.-1.;vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);return normalize(n);}' : ''));
     if (model.vat) { x.uniforms.vat = { value: model.vat }; x.vertexShader = x.vertexShader.replace('#include <beginnormal_vertex>', 'vec4 bA=ambilB(aB.x),bB=ambilB(aB.y);vec3 objectNormal=normalize(mix(bukaN(bA.w),bukaN(bB.w),aB.z)+1e-5);'); }
-    badan(x, (model.vat ? 'transformed=mix(bA.xyz,bB.xyz,aB.z);' : '') + (glsl ? `{float fasa=${model.vat ? 'aB.x' : 'aB.x'};${glsl}}` : ''));
+    badan(x, (model.vat ? 'transformed=mix(bA.xyz,bB.xyz,aB.z);' : '') + (rebah ? `if(aR>0.){float hr=${rebah.toFixed(3)},yr=transformed.y;if(yr<hr){float qr=max(0.,yr)/hr;transformed.y=mix(yr,yr*.17,aR);transformed.z*=mix(1.,.62,aR*(1.-qr));transformed.x*=1.+aR*(1.-qr)*.9;}else transformed.y=yr-hr*.83*aR;}` : '') + (glsl ? `{float fasa=${model.vat ? 'aB.x' : 'aB.x'};${glsl}}` : ''));
   });
   const j = new T.InstancedMesh(g, m, n); j.frustumCulled = false; j.castShadow = j.receiveShadow = false; for (let i = 0; i < n; i++) j.setMatrixAt(i, NOL); j.instanceMatrix.setUsage(T.DynamicDrawUsage);
   if (warna.isColor || glsl === null) j.setColorAt(0, new T.Color());
   const F = model.F; let ada = 0, tampak = new Uint8Array(n);
   Object.assign(j, {
+    model, rebahkan(i, v) { if (aR && aR.getX(i) !== v) { aR.setX(i, v); aR.needsUpdate = true; } },
     /** fasa: kitaran animasi (1 = satu kitaran penuh), klip: nombor klip, campur: 0..1 ke klip kedua */
     taruh(i, x, y, z, ry = 0, s = 1, fasa = 0, klip = 0, rx = 0, rz = 0, klip2 = -1, w = 0) {
       O.position.set(x, y, z); O.rotation.set(rx, ry, rz, 'YXZ'); if (s.length) O.scale.set(...s); else O.scale.setScalar(s); O.updateMatrix(); j.setMatrixAt(i, O.matrix);
       if (model.vat) { const f = (fasa - Math.floor(fasa)) * F, a = Math.floor(f) % F; if (klip2 >= 0 && w > 0) aB.setXYZ(i, klip * F + Math.round(f) % F, klip2 * F + Math.round(f) % F, w); else aB.setXYZ(i, klip * F + a, klip * F + (a + 1) % F, f - Math.floor(f)); } else aB.setXYZ(i, fasa * PI2, 0, 0);
-      if (!tampak[i]) { tampak[i] = 1; ada++; } j.visible = true; j.instanceMatrix.needsUpdate = aB.needsUpdate = true;
+      if (!tampak[i]) { tampak[i] = 1; ada++; } if (j.jasad) j.jasad.baru[i] = 1; j.visible = true; j.instanceMatrix.needsUpdate = aB.needsUpdate = true;
     },
     sorok(i) { j.setMatrixAt(i, NOL); if (tampak[i]) { tampak[i] = 0; ada--; } j.visible = ada > 0; j.instanceMatrix.needsUpdate = true; },
   });
@@ -77,17 +81,21 @@ export const angin = { value: 1 };
 // ---------- Pelawat rawak ----------
 /** Pengurus alam: pelawat datang dan pergi secara rawak. kemas dipanggil setiap bingkai melalui userData.gerak. */
 export function buatAlam(s) {
-  const j = new T.Object3D(), pelawat = [], terus = [], semaian = []; let akhir = null, tahapKini = 3; j.name = 'alam'; s.add(j);
+  const j = new T.Object3D(), pelawat = [], terus = [], semaian = []; let akhir = null, tahapKini = 3; const jasad = dunia(); j.name = 'alam'; s.add(j);
   const A = {
+    jasad,
+    /** Daftar jasad: { nama: pilihan } bagi kawanan dalam K. */
+    badan(K, senarai) { for (const n in senarai) if (K[n]) { jasad.daftar(K[n], senarai[n]); K[n].nama = n; } },
     /** nama, tunggu [min, maks] saat, mula() -> {lama, kemas(u, k, dt), tamat()}; tahap: paling rendah yang masih memaparkannya */
     pelawat(nama, tunggu, mula, { awal = null, tahap = 0 } = {}) { pelawat.push({ nama, tunggu, mula, baki: awal ?? rnd(0, tunggu[1]), acara: null, k: 0, tahap }); },
     terus(f) { terus.push(f); }, tambah(...m) { m.forEach((x) => { s.add(x); if (x.userData.penuh) semaian.push(x); }); return m[0]; },
     kemas(dt) {
       masa.value += dt; for (const f of terus) f(masa.value, dt);
       for (const p of pelawat) {
-        if (!p.acara) { if (tahapKini < p.tahap) continue; p.baki -= dt; if (p.baki > 0) continue; p.acara = p.mula(); p.k = 0; if (!p.acara) { p.baki = rnd(...p.tunggu); continue; } }
+        if (!p.acara) { if (tahapKini < p.tahap) continue; p.baki -= dt; if (p.baki > 0) continue; p.acara = p.mula(); p.k = 0; if (!p.acara) { p.baki = rnd(3, 8); continue; } }
         p.k += dt; const u = p.k / p.acara.lama; if (u >= 1) { p.acara.tamat?.(); p.acara = null; p.baki = rnd(...p.tunggu); } else p.acara.kemas(u, p.k, dt);
       }
+      jasad.kemas(dt);
     },
     /** Kurangkan tumbuhan jauh pada peranti perlahan. */
     tahap(t) { tahapKini = t; const k = [0.4, 0.62, 0.85, 1][t]; for (const m of semaian) m.count = Math.max(1, Math.round(m.userData.penuh * k)); },
@@ -105,12 +113,12 @@ export function laluan(titik, y = () => 0, bahagi = 80) {
   const L = c.getLength(); return { L, di(m, o) { const u = Math.min(1, Math.max(0, m / L)); c.getPointAt(u, v); c.getTangentAt(u, d); o.x = v.x; o.z = v.z; o.y = titik[0].length > 2 ? v.y : y(v.x, v.z); o.ry = Math.atan2(d.x, d.z); o.rx = -Math.asin(Math.max(-1, Math.min(1, d.y))); return o; } };
 }
 /** Haiwan darat melintas: berjalan, berhenti seketika (klip diam), kemudian sambung. langkah: meter bagi satu kitaran kaki. */
-export function berjalan(k, i, L, { laju = 1, skala = 1, langkah = 1.4, henti = [], jalan = 0, diam = 1, ofset = 0, sisi = 0, kitarDiam = 3 }) {
-  const o = {}, H = henti.map(([u, t]) => ({ m: u * L.L, t })), tamat = (L.L + ofset) / laju + H.reduce((a, h) => a + h.t, 0); let m = -ofset, tahan = 0, n = 0, w = 0, f = Math.random();
+export function berjalan(k, i, L, { laju = 1, skala = 1, langkah = 1.4, henti = [], jalan = 0, diam = 1, ofset = 0, sisi = 0, kitarDiam = 3, lompat = 0, semasaHenti = null }) {
+  const o = {}, H = henti.map(([u, t, rb]) => ({ m: u * L.L, t, rb })), tamat = (L.L + ofset) / laju + H.reduce((a, h) => a + h.t, 0); let m = -ofset, tahan = 0, n = 0, w = 0, f = Math.random(), rb = 0;
   return { lama: tamat, tamat: () => k.sorok(i), kemas(u, t, dt) {
     if (n < H.length && m >= H[n].m) { tahan += dt; if (tahan > H[n].t) { tahan = 0; n++; } } else m += laju * dt;
-    w = Math.max(0, Math.min(1, w + (tahan ? dt : -dt) * 2.5)); f += w > 0.5 ? dt / kitarDiam : laju * dt / (langkah * skala);
-    if (m < 0) { k.sorok(i); return; } L.di(m, o); const c = Math.cos(o.ry), q = Math.sin(o.ry); k.taruh(i, o.x + c * sisi, o.y, o.z - q * sisi, o.ry, skala, f, w >= 1 ? diam : jalan, 0, 0, w > 0 && w < 1 ? diam : -1, w);
+    const baring = tahan > 0 && H[n]?.rb; w = Math.max(0, Math.min(1, w + (tahan && !baring ? dt : -dt) * 2.5)); f += baring || rb > 0.05 ? Math.cos(t * 0.8) * 0.0012 : w > 0.5 ? dt / kitarDiam : laju * dt / (langkah * skala);
+    if (m < 0) { k.sorok(i); return; } L.di(m, o); const c = Math.cos(o.ry), q = Math.sin(o.ry); if (H.length) { const h = H[n], mahu = tahan > 0.6 && h?.rb && tahan < h.t - 2.6 ? 1 : 0; rb = Math.max(0, Math.min(1, rb + (mahu ? dt : -dt) * 0.45)); k.rebahkan?.(i, rb * rb * (3 - 2 * rb)); if (tahan && semasaHenti) semasaHenti(n, tahan, h?.t || 1, o, dt); } const lp = lompat && w < 0.5 ? Math.abs(Math.sin(f * PI2 / 2)) * lompat * skala : 0; k.taruh(i, o.x + c * sisi, o.y + lp, o.z - q * sisi, o.ry, skala, f, w >= 1 ? diam : jalan, 0, 0, w > 0 && w < 1 ? diam : -1, w);
   } };
 }
 /** Terbang atau berenang mengikut laluan 3D dengan condong semasa membelok. */
@@ -124,3 +132,10 @@ export function meluncur(k, i, L, { laju = 2, skala = 1, kitar = 1, ofset = 0, g
 }
 /** Gabung beberapa acara menjadi satu (sekumpulan haiwan). */
 export const serentak = (a) => ({ lama: Math.max(...a.map((x) => x.lama)), kemas(u, k, dt) { for (const x of a) { if (x.siap) continue; if (k >= x.lama) { x.tamat(); x.siap = 1; } else x.kemas(k / x.lama, k, dt); } }, tamat() { for (const x of a) if (!x.siap) x.tamat(); } });
+
+/** Kubah langit berawan; gambar silinder 0 hingga 90 darjah, bahagian bawah sama dengan warna kabus. */
+export function kubah(peta, terang = 1.05) {
+  peta.wrapT = T.ClampToEdgeWrapping; peta.needsUpdate = true;
+  const g = new T.PlaneGeometry(1, 1, 64, 18), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const a = (u.getX(i) - 0.5) * Math.PI * 2, k = u.getY(i) ** 1.3, e = k * Math.PI / 2 * 1.04 - 0.06; p.setXYZ(i, Math.sin(a) * Math.cos(e) * 600, Math.sin(e) * 600, Math.cos(a) * Math.cos(e) * 600); u.setY(i, Math.max(0.004, Math.min(0.996, e / (Math.PI / 2)))); }
+  const j = new T.Mesh(g, new T.MeshBasicMaterial({ map: peta, side: T.DoubleSide, fog: false, depthWrite: false, color: new T.Color(terang, terang, terang) })); j.renderOrder = 9; j.frustumCulled = false; return j;
+}

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bahan, rawak } from './alat.js';
+import { terumbuKarang, bebola } from './karang.js';
 import { pek, kawanan, semai, buatAlam, laluan, meluncur, serentak, modelSendiri, tampal, rnd, pilih } from './alam.js';
 
 const PI = Math.PI, W = new T.Color();
@@ -55,17 +56,13 @@ export const KAYUH = 'float sx=abs(transformed.x),ex=max(0.,sx-.27);float dp=tra
 /** Seekor penyu kecil untuk replika tengah. */
 export const penyuReplika = () => kawanan(modelSendiri(penyu()), 1, { mat: bahan({ vertexColors: true, roughness: 0.6 }), glsl: KAYUH });
 
-export async function laut(s, kaustik) {
+export async function laut(s, kaustik, ringan = false) {
   const A = buatAlam(s), M = await pek('laut').catch(() => null), r = rawak(77); if (!M) return A;
   const dasar = (x, z) => { const d = Math.hypot(x, z), y = -z; return d < 12 ? -0.35 : Math.sin(x * 0.21) * Math.cos(y * 0.17) * 1.1 + Math.sin(x * 0.7 + y * 0.5) * 0.18 + Math.max(0, d - 15) * 0.09; };
   const bh = (o, k = 0.9) => tampal(kaustik(bahan({ roughness: 0.75, ...o }), k), `kau${k}`, () => {}), warnaV = (o, k) => bh({ vertexColors: true, ...o }, k), model = (n, o, k) => bh({ map: M.get(n).tex, ...o }, k);
-  // Rumpai, karang dan batu karang
   const letak = (kira, a, b, sk, w, dalam = 0) => { const l = []; for (let i = 0; i < kira; i++) { const q = r() * PI * 2, d = a + Math.pow(r(), 1.4) * (b - a), x = Math.sin(q) * d, z = Math.cos(q) * d; l.push({ p: [x, dasar(x, z) - dalam, z], ry: r() * 6.28, s: sk * (0.6 + r() * 0.9), w: w ? w[(r() * w.length) | 0] : '#ffffff' }); } return l.sort((p, q) => Math.hypot(p.p[0], p.p[2]) - Math.hypot(q.p[0], q.p[2])); };
-  const rumpun = (kira, isi, a, b, sk, w) => letak(kira, a, b, 1).flatMap((q) => Array.from({ length: isi }, () => { const x = q.p[0] + (r() - 0.5) * 1.5, z = q.p[2] + (r() - 0.5) * 1.5; return { p: [x, dasar(x, z) - 0.1, z], ry: r() * 6.28, s: sk * (0.5 + r() * 0.8), w: w[(r() * w.length) | 0] }; }));
-  const goyang = (m, t) => tampal(m, `rumpai${t}`, (x) => { x.uniforms.mr = jamL; x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nuniform float mr;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{float h=transformed.y/${t.toFixed(1)};transformed.x+=sin(mr*.9+transformed.y*1.3+instanceMatrix[3].x)*.34*h;transformed.z+=cos(mr*.7+transformed.y*1.1+instanceMatrix[3].z)*.3*h;}`); }), jamL = { value: 0 }; A.terus((t) => { jamL.value = t; });
-  A.tambah(semai(M.get('rumpai-a'), rumpun(16, 7, 12.6, 27, 1, ['#d9ffd0', '#b8f0c0', '#ffffff']), { mat: goyang(model('rumpai-a', { side: T.DoubleSide, alphaTest: 0.35 }, 0.5), 4.2) }), semai(M.get('rumpai-b'), rumpun(20, 8, 11.8, 24, 0.9, ['#e8ffb0', '#d0ff90', '#ffe0a0']), { mat: goyang(model('rumpai-b', { side: T.DoubleSide, alphaTest: 0.35 }, 0.5), 2.4) }),
-    semai(M.get('karang'), letak(95, 11.7, 25, 1.25, ['#ffffff', '#ffb060', '#ff9ad0', '#c0a0ff', '#ffe080', '#90e0ff']), { mat: model('karang', { side: T.DoubleSide }, 0.8) }), semai(M.get('batu-a'), letak(34, 12.4, 27, 2.1, ['#ffffff', '#ffd0b0', '#c8e0ff'], 0.2), { mat: model('batu-a', {}, 1.1) }), semai(M.get('batu-b'), letak(40, 12, 26, 1.7, ['#ffffff', '#ffc0d0', '#d8ffc8'], 0.12), { mat: model('batu-b', {}, 1.1) }),
-    semai(modelSendiri(bintang()), letak(26, 11.3, 17, 0.9, ['#ff7a3c', '#e0483c', '#ffb23c', '#5f7bff', '#d05fc0'], -0.02), { mat: warnaV({}, 0.7) }));
+  A.tambah(semai(modelSendiri(bintang()), letak(26, 11.3, 17, 0.9, ['#ff7a3c', '#e0483c', '#ffb23c', '#5f7bff', '#d05fc0'], -0.02), { mat: warnaV({}, 0.7) }));
+  const Kk = await terumbuKarang(s, A, { bh, dasar, penyuM: penyu(), KAYUH, ringan });
   // ---------- Haiwan ----------
   const renang = (L, k = 0.16) => `float zr=transformed.z/${(L / 2).toFixed(2)};transformed.x+=sin(zr*2.3-fasa)*${(L * k * 0.35).toFixed(3)}*pow(clamp(.55-zr*.55,0.,1.4),1.6);`, renangTegak = (L, k) => renang(L, k).replace('transformed.x', 'transformed.y'), K = {};
   const buat = (id, n, m, o = {}) => A.tambah(K[id] = kawanan(typeof m === 'string' ? M.get(m) : m, n, { mat: typeof m === 'string' ? model(m, o.bahan || {}, o.k ?? 0.8) : warnaV(o.bahan || {}, o.k ?? 0.8), glsl: o.glsl || '' }));
@@ -100,5 +97,8 @@ export async function laut(s, kaustik) {
   Array.from({ length: 9 }, (_, i) => { const a = i / 9 * PI * 2 + r(), d = 12.6 + r() * 5, f = r() * 40, v = 0.16 + r() * 0.1, sk = 0.8 + r() * 0.9; A.terus((t) => { const y = 0.8 + ((t * v + f) % 11), k = Math.min(1, (y - 0.8) * 1.2, (11.8 - y) * 1.2); K.obor.taruh(i, Math.sin(a + t * 0.006) * d, y, Math.cos(a + t * 0.006) * d, t * 0.1 + f, sk * Math.max(0.01, k), t * 0.36 + f, 0, Math.sin(t * 0.3 + f) * 0.18, Math.cos(t * 0.24 + f) * 0.18); }); });
   Array.from({ length: 9 }, (_, i) => { const a0 = i / 9 * PI * 2 + 0.2, d = 11.15 + (i % 3) * 0.55, g = i % 2 ? 1 : -1; A.terus((t) => { const a = a0 + g * t * 0.0045, x = Math.sin(a) * d, z = Math.cos(a) * d; K.siput.taruh(i, x, dasar(x, z), z, a + g * PI / 2, 0.55 + (i % 4) * 0.14, t * 0.5); }); });
   A.pelawat('kurita', [6, 24], () => { const a0 = rnd(0, 6.28), g = pilih([1, -1]), d = 11.7; return { lama: 46, tamat: () => K.kurita.sorok(0), kemas(u, k) { const a = a0 + g * (k * 0.012 + Math.sin(k * 0.8) * 0.006), x = Math.sin(a) * d, z = Math.cos(a) * d; K.kurita.taruh(0, x, dasar(x, z) + 0.05, z, a + g * 0.9, 0.95 * Math.min(1, k * 0.7, (46 - k) * 0.7), k * 0.42); } }; }, { awal: 0 });
+  buat('bola', 60, 'ikan-perak', { glsl: renang(0.62, 0.24), k: 1.4 }); bebola(A, K.bola, 60);
+  Object.assign(K, Kk); A.jasad.tanah = dasar; A.jasad.pagar = (b) => { const x = b.px + b.ox, z = b.pz + b.oz, d = Math.hypot(x, z) || 1, R = Math.min(Math.hypot(b.px, b.pz), 10.95 + b.r); if (b.py < 12 && d < R) { b.ox = x / d * R - b.px; b.oz = z / d * R - b.pz; } };
+  A.badan(K, { paus: {}, sirip: {}, jerung: {}, tukul: {}, tuna: {}, kakap: {}, tongkol: {}, kecil: {}, penyu: {}, pari: {}, sotong: {}, obor: { tetap: 1 }, kurita: { darat: 1, tetap: 1 }, siput: { darat: 1 }, bola: {}, badut: {}, karangI: {}, jalur: {}, ungu: {}, ketam: { darat: 1, tetap: 1 }, rehat: { jisim: 1e5 }, selam: { jisim: 1e6 } });
   A.K = K; A.M = M; A.panas(26); return A;
 }

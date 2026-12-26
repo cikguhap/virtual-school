@@ -144,7 +144,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   const rakan = buatRakan({ adegan: s, lokasi: 'lobi-baharu', had: [-13.5, 13.5, -13.8, 14], batas: dunia.batas, kamera, tahap: () => tahap, saya: () => ({ x: av.R.x, z: av.R.z, ry: av.R.ry, duduk: mod === 'duduk', tari: av.R.tari, lompatN, nama: pilihan.nama || namaProfil(), watak: pilihan }) });
   // Pelajar kampus (watak latar): Kampus Malam sahaja, pada peranti pengguna sendiri
   const pelajar = gaya.id === 'malam' ? buatPelajar({ adegan: s, kamera, tahap: () => tahap, saya: () => ({ x: av.R.x, z: av.R.z }), halangan: dunia.halangan }) : null;
-  const tapak = pelajar ? buatTapak(s) : null, pejalan = [];
+  const tapak = pelajar ? buatTapak(s) : null, pejalan = []; if (pelajar) dunia.alam.jasad.orang = () => pejalan;
   addEventListener('sm-sembang', () => { if (ehap.terbuka()) ehap.tutup(); laju = 0; kawalan.set_semula(); });
   window.SekolahMaya?.sembang?.semak?.();
 

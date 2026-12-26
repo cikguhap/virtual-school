@@ -1,16 +1,19 @@
 // Kampus Malam: kampus moden selepas hujan, lantai basah memantulkan lampu.
 import * as T from 'three';
-import { tekstur, hdri, bahan, cahaya, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, lampu, rata, labelBilik, warnaBilik } from './alat.js';
+import { tekstur, hdri, bahan, cahaya, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, matahari, lampu, rata, labelBilik, warnaBilik } from './alat.js';
+import { pokokPasu } from './pasu.js';
 import { kelengkapan } from './perabot.js';
 import { REPLIKA } from './pusat.js';
 import { bandar } from './alam-bandar.js';
 
 const PI = Math.PI;
 
-export async function malam(s, bilik) {
+export async function malam(s, bilik, { ringan = false } = {}) {
   s.environment = await hdri('night'); s.environmentIntensity = 0.55; s.fog = new T.FogExp2('#10182a', 0.0135);
   const [kon, konN, air, ting, asf] = await Promise.all([tekstur('konkrit.webp', { ulang: [2, 1] }), tekstur('konkrit-n.webp', { ulang: [2, 1], warna: false }), tekstur('air-n.webp', { warna: false }), tekstur('tingkap.webp', { ulang: [1, 1] }), tekstur('konkrit-n.webp', { ulang: [30, 30], warna: false })]);
-  const lantai = bahan({ color: '#1b1e24', normalMap: asf, roughness: 0.5 }), alam = await bandar(s, { lantai, ting, tenangKilat: matchMedia('(prefers-reduced-motion: reduce)').matches }); s.add(rata(jejaring(new T.PlaneGeometry(190, 190), lantai, 0, 0, 0)));
+  // Lantai plaza: kepingan granit besar dengan sambungan nipis
+  const gk = document.createElement('canvas'); gk.width = gk.height = 1024; { const x = gk.getContext('2d'), q = rawak(8); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 58 + q() * 26; x.fillStyle = `rgb(${v},${v + 3},${v + 9})`; x.fillRect(i * 256, j * 256, 256, 256); } for (let i = 0; i < 26000; i++) { const v = q(); x.fillStyle = v < 0.5 ? `rgba(12,14,18,${q() * 0.5})` : `rgba(190,200,215,${q() * 0.32})`; x.fillRect(q() * 1024, q() * 1024, 1 + q() * 2.4, 1 + q() * 2.4); } x.fillStyle = '#0b0d11'; for (let i = 0; i < 4; i++) { x.fillRect(i * 256 - 2, 0, 5, 1024); x.fillRect(0, i * 256 - 2, 1024, 5); } } const granit = new T.CanvasTexture(gk); granit.colorSpace = T.SRGBColorSpace; granit.wrapS = granit.wrapT = T.RepeatWrapping; granit.repeat.set(190 / 4.8, 190 / 4.8); granit.anisotropy = 8;
+  const lantai = bahan({ map: granit, color: '#8e949e', normalMap: asf, normalScale: new T.Vector2(0.25, 0.25), roughness: 0.42 }), alam = await bandar(s, { lantai, ting, ringan, tenangKilat: matchMedia('(prefers-reduced-motion: reduce)').matches }); s.add(rata(jejaring(new T.PlaneGeometry(190, 190), lantai, 0, 0, 0)));
   const p = pantulan(new T.PlaneGeometry(44, 44), { kuat: 0.95, kabur: 0.02, riak: 0.022, riakPeta: air, saiz: 768 }); s.add(p);
   const surya = matahari(s, '#9db8ff', 0.7, 8, 14, 6);
   const konkrit = bahan({ map: kon, normalMap: konN, color: '#8d929b', roughness: 0.75 }), hitam = bahan({ color: '#14171c', roughness: 0.35, metalness: 0.7 }), kaca = bahan({ color: '#0b1220', roughness: 0.08, metalness: 0.85 });

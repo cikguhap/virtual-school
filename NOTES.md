@@ -1,5 +1,19 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.11.0 (semua tema dinaik taraf, tingkah laku haiwan)
+
+- `pasu.js`: 4 jenis tumbuhan pasu ruang legar (keladi, palma areca, ara, paku sarang burung), dikongsi semua tema.
+- `fauna.js`: haiwan dan benda prosedural (bangau, lumba-lumba, camar, kucing, kipas merak, wau bulan, lompatan ikan, percikan air).
+- `stesen.js` (Orbit), `karang.js` (Terumbu): model dan pelawat tambahan. `kubah()` langit kini dalam `alam.js`.
+- Atrium: rusa dan harimau berehat, arnab meragut, merak mengembangkan ekor, bangau, ikan melompat, gajah menyembur air.
+- Semporna: langit `h-senja`, pulau karst, kelapa, lumba-lumba, camar hinggap, bangau, wau, nelayan menebar jala.
+- Malam: lantai granit, pokok disinari lampu, kucing, kelkatu, kapal terbang, bunga api.
+- Orbit: panel, konsol, pasu bercincin cahaya (tanpa kaca), nebula, kapal ulang-alik, lengan robot, angkasawan bekerja, dron.
+- Terumbu: karang 6 jenis, kipas laut, rumpai, ikan badut dan buran, belut taman, ketam, penyu berehat, penyelam melambai, bebola ikan, buih.
+- `jasad.js`: setiap haiwan ialah kapsul (saiz daripada model); yang bergerak mengelak, tiada badan bertindih. Daftar dengan `A.badan(K, {...})`, pilih tempat kosong dengan `A.jasad.lapang()`, semak dengan `__vs.dunia.alam.jasad.semak()`.
+- `rebah` dalam `kawanan()` merebahkan haiwan; `henti` dalam `berjalan()` menerima `[u, saat, rebah]`. Uji pelawat: `__vs.dunia.alam.paksa('nama')`.
+- Beban lukisan Semporna naik kira-kira 1.4 hingga 1.7 kali; tema lain lebih kecil (diukur tanpa GPU).
+
 ## Virtual School 3.10.0 (hutan Atrium dibina semula)
 
 - `baharu/src/flora.js`: penjana pokok, buluh, palma, pisang, paku pakis, renek dan rumput. Daun dari atlas `h-daun.webp` + `h-daun-a.webp` (alfa berasingan).

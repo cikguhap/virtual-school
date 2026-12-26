@@ -1,6 +1,7 @@
 // Observatori Terumbu: kubah kaca di dasar laut Semporna.
 import * as T from 'three';
-import { tekstur, hdri, bahan, cahaya, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, pokokPasu, matahari, lampu, rata, labelBilik, warnaBilik } from './alat.js';
+import { tekstur, hdri, bahan, cahaya, jejaring, kotak, banyak, rawak, papan, susunGerbang, pintuCahaya, pantulan, matahari, lampu, rata, labelBilik, warnaBilik } from './alat.js';
+import { pokokPasu } from './pasu.js';
 import { kelengkapan } from './perabot.js';
 import { REPLIKA } from './pusat.js';
 import { laut, penyuReplika } from './alam-laut.js';
@@ -8,9 +9,9 @@ import { laut, penyuReplika } from './alam-laut.js';
 const PI = Math.PI;
 const V = (x, y, z) => new T.Vector3(x, y, z);
 
-export async function terumbu(s, bilik) {
+export async function terumbu(s, bilik, { ringan = false } = {}) {
   s.environment = await hdri('lobby'); s.environmentIntensity = 0.2; s.background = new T.Color('#0b5c78'); s.fog = new T.FogExp2('#0d6785', 0.03);
-  const [reef, kau, kon, konN] = await Promise.all([tekstur('a-CoralReef_DM.webp', { ulang: [3, 2] }), tekstur('kaustik.webp', { ulang: [3, 3], warna: false }), tekstur('konkrit.webp', { ulang: [5, 5] }), tekstur('konkrit-n.webp', { ulang: [5, 5], warna: false })]);
+  const [ps, kau, kon, konN, psN] = await Promise.all([tekstur('h-pasir.webp', { ulang: [34, 34] }), tekstur('kaustik.webp', { ulang: [3, 3], warna: false }), tekstur('konkrit.webp', { ulang: [5, 5] }), tekstur('konkrit-n.webp', { ulang: [5, 5], warna: false }), tekstur('h-pasir-n.webp', { ulang: [34, 34], warna: false })]);
   // Laut: kecerunan cahaya dari permukaan
   s.add(jejaring(new T.SphereGeometry(75, 40, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform float t;varying vec3 p;void main(){float h=p.y;vec3 c=mix(vec3(.004,.05,.085),vec3(.02,.27,.36),smoothstep(-.25,.35,h));c=mix(c,vec3(.32,.83,.9),pow(smoothstep(.1,1.,h),1.5));float a=atan(p.x,-p.z);float s=sin(a*23.+t*.25)*sin(a*41.-t*.18)*sin(a*9.+1.);c+=vec3(.3,.6,.62)*max(0.,s)*smoothstep(.0,.75,h)*.55;gl_FragColor=vec4(c,1.);}` }), 0, 0, 0, false));
@@ -27,21 +28,9 @@ export async function terumbu(s, bilik) {
   const gl = jejaring(new T.TorusGeometry(R, 0.24, 14, 90), tembaga, 0, 0.12, 0); gl.rotation.x = PI / 2; s.add(gl, rata(jejaring(new T.RingGeometry(R - 0.62, R - 0.55, 90), cahaya('#a8fbff', 2), 0, 0.012, 0, false)));
   s.add(jejaring(new T.SphereGeometry(R, 48, 24, 0, PI * 2, 0, PI / 2), new T.MeshPhysicalMaterial({ color: '#bff4ff', roughness: 0.03, transparent: true, opacity: 0.07, side: T.BackSide, depthWrite: false }), 0, 0, 0, false));
   // Dasar laut, batu dan karang
-  const r = rawak(31), dg = new T.PlaneGeometry(130, 130, 90, 90), da = dg.attributes.position; for (let i = 0; i < da.count; i++) { const x = da.getX(i), y = da.getY(i), d = Math.hypot(x, y); da.setZ(i, d < 12 ? -0.35 : (Math.sin(x * 0.21) * Math.cos(y * 0.17) * 1.1 + Math.sin(x * 0.7 + y * 0.5) * 0.18 + Math.max(0, d - 15) * 0.09)); } dg.computeVertexNormals();
-  s.add(rata(jejaring(dg, kaustik(bahan({ color: '#b9ab86', roughness: 1 }), 1.7, 0.09))));
-  const batu = [], cabang = [], otak = [], C = ['#e0745c', '#d9a24a', '#b4629b', '#7a6bc4', '#e7c5a5', '#4f9d8d'];
-  for (let i = 0; i < 120; i++) {
-    const a = r() * PI * 2, d = 12 + r() * 13, x = Math.sin(a) * d, z = -Math.cos(a) * d, y = Math.max(0, d - 15) * 0.09, w = C[(r() * 6) | 0], k = 0.6 + r() * 1.3;
-    if (r() < 0.45) batu.push({ p: [x, y, z], r: [r() * 3, r() * 6, r() * 3], s: [k * 1.4, k, k * 1.2], w: '#a8a48c' });
-    if (i % 3 === 0) for (let q = 0; q < 18; q++) cabang.push({ p: [x + (r() - 0.5) * 0.5, y + 0.1, z + (r() - 0.5) * 0.5], r: [(r() - 0.5) * 1.7, r() * 6, (r() - 0.5) * 1.7], s: [k, k * (0.7 + r() * 0.8), k], w });
-    else if (i % 3 === 1) otak.push({ p: [x, y + 0.1, z], r: [0, r() * 6, 0], s: [k, k * 0.72, k], w }); 
-  }
-  const ks = (o = {}) => kaustik(bahan({ roughness: 0.9, ...o }), 1.0);
-  const bg = new T.IcosahedronGeometry(1, 6), ba = bg.attributes.position; for (let i = 0; i < ba.count; i++) { const v = V(ba.getX(i), ba.getY(i), ba.getZ(i)), n = 1 + 0.16 * Math.sin(v.x * 4 + 1) * Math.sin(v.y * 5) + 0.09 * Math.sin(v.z * 9 + v.x * 6); ba.setXYZ(i, v.x * n, v.y * n, v.z * n); bg.attributes.normal.setXYZ(i, v.x, v.y, v.z); }
-  const cy = new T.CylinderGeometry(0.03, 0.075, 1, 5); cy.translate(0, 0.5, 0);
-  const og = new T.SphereGeometry(0.85, 24, 14), oa = og.attributes.position; for (let i = 0; i < oa.count; i++) { const v = V(oa.getX(i), oa.getY(i), oa.getZ(i)), n = 1 + 0.035 * Math.sin(v.x * 30 + 3 * Math.sin(v.z * 9)) * Math.cos(v.y * 20 + 3 * Math.sin(v.x * 8)); oa.setXYZ(i, v.x * n, v.y * n, v.z * n); } og.computeVertexNormals();
-  s.add(banyak(bg, ks({ map: kon }), batu), banyak(cy, ks(), cabang), banyak(og, ks({ map: reef }), otak));
-  const alam = await laut(s, kaustik);
+  const dg = new T.PlaneGeometry(130, 130, 90, 90), da = dg.attributes.position; for (let i = 0; i < da.count; i++) { const x = da.getX(i), y = da.getY(i), d = Math.hypot(x, y); da.setZ(i, d < 12 ? -0.35 : (Math.sin(x * 0.21) * Math.cos(y * 0.17) * 1.1 + Math.sin(x * 0.7 + y * 0.5) * 0.18 + Math.max(0, d - 15) * 0.09)); } dg.computeVertexNormals();
+  s.add(rata(jejaring(dg, kaustik(bahan({ map: ps, normalMap: psN, normalScale: new T.Vector2(0.8, 0.8), color: '#e6dcc0', roughness: 1 }), 1.5, 0.09))));
+  const alam = await laut(s, kaustik, ringan);
   // Pintu kedap bulat
   const pintu = susunGerbang(s, bilik, {}, (g, b) => {
     g.add(jejaring(new T.TorusGeometry(1.36, 0.17, 18, 72), tembaga, 0, 1.55, 0), jejaring(new T.TorusGeometry(1.18, 0.026, 8, 72), cahaya(warnaBilik(b), 3), 0, 1.55, 0.12, false), kotak(2.3, 0.3, 0.95, keluli, 0, 0.12, 0));
