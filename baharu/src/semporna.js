@@ -42,7 +42,7 @@ export async function semporna(s, bilik) {
   // Pasu dan bangku tepi; kedudukan sama digunakan untuk perlanggaran dan tempat duduk
   const halangan = [], kerusi = [];
   for (const d of [-1, 1]) {
-    for (const z of [-0.75, 5]) { const q = pokokPasu(d + 9 + z, 1.2, '#5a3522'); q.position.set(d * 7, 0, z); s.add(q); halangan.push({ x: d * 7, z, r: 0.42 }); }
+    for (const z of [-0.75, 4.3]) { const q = pokokPasu(d + 9 + z, 1.2, '#5a3522'); q.position.set(d * 7, 0, z); s.add(q); halangan.push({ x: d * 7, z, r: 0.42 }); }
     const k = new T.Group(); k.add(kotak(3, 0.09, 0.62, cg, 0, 0.375, 0), kotak(0.12, 0.33, 0.5, cgT, -1.2, 0.165, 0), kotak(0.12, 0.33, 0.5, cgT, 1.2, 0.165, 0), kotak(3, 0.07, 0.06, cgT, 0, 0.24, 0));
     k.position.set(d * 7.05, 0, 1.75); k.rotation.y = -d * PI / 2; s.add(k);
     for (let i = 0; i < 6; i++) halangan.push({ x: d * 7.05, z: 0.4 + i * 0.54, r: 0.34 });

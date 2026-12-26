@@ -29,7 +29,7 @@ function label(nama) {
 }
 const buangLabel = (p) => { if (!p) return; p.removeFromParent(); p.material.map.dispose(); p.material.dispose(); p.geometry.dispose(); };
 /** Gelembung mesej: teks dibalut kepada paling banyak tiga baris. */
-function gelembung(teks) {
+export function gelembung(teks) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), F = '600 38px "Segoe UI", Roboto, sans-serif'; x.font = F;
   const L = []; let b = ''; for (const w of teks.trim().split(/\s+/)) { const n = b ? `${b} ${w}` : w; if (x.measureText(n).width > 560 && b) { L.push(b); b = w; } else b = n; } L.push(b);
   let baris = L.slice(0, 3); if (L.length > 3) baris[2] = baris[2].replace(/.{0,2}$/, '…'); baris = baris.map((s) => { while (s.length > 2 && x.measureText(s).width > 590) s = `${s.slice(0, -2)}…`; return s; });
@@ -100,7 +100,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had =
         }
         hadap(r.nama, r.x, atas + 0.1, r.z); r.nama.visible = jauh < 14 && (!papar || papar(r)); if (r.kata) { if ((r.kataT -= dt) <= 0) { buangLabel(r.kata); r.kata = null; } else hadap(r.kata, r.x, atas + 0.2 + r.kata.userData.t / 2, r.z); }
       });
-      if (gSaya) { if ((hSaya -= dt) <= 0) { buangLabel(gSaya); gSaya = null; } else { hadap(gSaya, p.x, (p.duduk ? 1.45 : 1.85) + gSaya.userData.t / 2, p.z); gSaya.visible = !p.mata; } }
+      if (gSaya) { if ((hSaya -= dt) <= 0) { buangLabel(gSaya); gSaya = null; } else { hadap(gSaya, p.x, (p.duduk ? 1.45 : 1.85) + gSaya.userData.t / 2, p.z); } }
     },
     senarai: () => [...rakan.entries()].map(([id, r]) => ({ id, nama: r.d.nama, kod: r.kod, x: +r.x.toFixed(2), z: +r.z.toFixed(2), sedia: !!r.av, dekat: !!r.dekat, aksi: r.av?.R.aksi || r.av?.R.tari || null, laju: +r.laju.toFixed(2), kata: !!r.kata })), bersambung: () => !!net, reaksi(jenis, kepada) { net?.emit('reaksi', kepada ? { jenis, kepada } : { jenis }); },
   };

@@ -1,12 +1,35 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
-## Virtual School 3.9.0 (hutan Atrium dibina semula)
+## Virtual School 3.10.0 (hutan Atrium dibina semula)
 
 - `baharu/src/flora.js`: penjana pokok, buluh, palma, pisang, paku pakis, renek dan rumput. Daun dari atlas `h-daun.webp` + `h-daun-a.webp` (alfa berasingan).
 - `alam-hutan.js`: pokok dekat 3D, pokok jauh difoto ke satu atlas semasa memuat (`fotoPokok`), peta teduhan (`petaTeduh`), sungai, langit `h-langit.webp`. Haiwan kekal daripada pek 0 A.D.
 - `persekitaran()` menggantikan HDRI `park`, punca sebenar cahaya ungu pada air, kaca dan rambut.
 - `ringan` (telefon atau tahap < 2): daun, rumput dan tekstur dikurangkan. Renek dan rumput pada lapisan 1 tidak dilukis dalam pantulan lantai.
 - Tahap kualiti yang diingati sebelum versi ini diabaikan (`v: 2`). Versi hutan lama: commit `34131cf`.
+
+## Virtual School 3.9.3 (avatar tersangkut, buang paparan "Mata")
+
+- Kedudukan tersimpan kini mengingati tema. Selepas tukar tema, avatar bermula di pintu masuk; kedudukan dalam halangan atau di luar lantai turut diabaikan.
+- `semporna.js`: pasu depan dialihkan dari z 5 ke 4.3 (poket sempit di sudut hadapan).
+- Paparan orang pertama (butang "Mata", kekunci V) dibuang dari lobi baharu. `lama/` tidak diubah.
+
+## Virtual School 3.9.2 (payung biasa)
+
+- Payung hologram diganti dengan payung kain biasa untuk pengguna, rakan dan pelajar. Warna bertukar setiap kali dibuka (`payung.js` `warnaBaharu`); warna rakan tidak diselaraskan antara peranti.
+
+## Virtual School 3.9.1 (kayuhan, langkah, tapak kaki)
+
+- Kayuhan dan roda basikal dibalikkan. Kelajuan animasi pelajar kini diukur daripada pergerakan sebenar.
+- `baharu/src/tapak.js`: tapak kaki semasa hujan atau salji di Kampus Malam; 7 tapak terakhir setiap pejalan, semakin pudar.
+- Semasa hujan pelajar tidak duduk atau berhenti berborak; yang sedang duduk bangun dan berjalan.
+
+## Virtual School 3.9.0 (pelajar kampus)
+
+- `baharu/src/pelajar.js`: watak latar rawak di Kampus Malam (kumpulan, pasangan, solo, basikal, duduk di 8 bench), beg, buku, payung kain dan gelembung perbualan. Hanya pada peranti pengguna; tiada data dihantar.
+- Laluan (`NOD`, `SAMBUNG`) mengikut jalan dalam `alam-bandar.js`: kemas kini jika jalan diubah.
+- `avatar.js`: `R.basikal` (mengayuh), `R.payungWarna` (payung kain). `payung.js`: `buatPayung(warna)`.
+- Bilangan pelajar mengikut tahap kualiti (4, 7, 10, 16). Belum diuji pada telefon sebenar.
 
 ## Virtual School 3.8.0 (payung hologram)
 

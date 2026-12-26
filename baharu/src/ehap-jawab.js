@@ -5,8 +5,7 @@ const senarai = (a) => a.map((s) => '• ' + s).join('\n'), GURU = ['guru', 'gur
 const GANTI = {
   gerak: () => 'Cara bergerak:\n' + senarai([
     'Telefon: joystick di kiri bawah untuk berjalan, seret skrin untuk memusing pandangan, cubit untuk zum.',
-    'Komputer: W A S D atau anak panah untuk berjalan, Shift untuk lari, Space untuk lompat, C untuk duduk, V untuk menukar paparan.',
-    'Butang "Mata" menukar antara paparan belakang watak dan paparan mata watak.',
+    'Komputer: W A S D atau anak panah untuk berjalan, Shift untuk lari, Space untuk lompat, C untuk duduk.',
   ]),
   'masuk-bilik': () => 'Masuk bilik melalui gerbang:\n' + senarai([
     'Enam gerbang tersusun di hadapan anda. Nama bilik tertera di atas setiap gerbang.',
@@ -14,7 +13,7 @@ const GANTI = {
   ]) + '\nGerbang berwarna kelabu masih akan datang.',
   matematik: () => 'Modul Matematik ialah modul ulang kaji KSSM untuk Tingkatan 4 dan Tingkatan 5, dibuka untuk semua peranan. Masuk melalui gerbang ungu, kemudian pilih tingkatan. Modul boleh digunakan luar talian selepas dibuka sekali.',
   'akan-datang': () => 'Ruang Masa Nyata dan Portal Pentadbir masih dalam pembinaan, jadi gerbangnya berwarna kelabu.',
-  aksi: () => 'Butang di kanan bawah: Mata, Duduk, Lari, Lompat dan Tarian.\nTarian: Twist, Sumazau, Mengalai, Zapin, Silat dan Tarian rawak. Di komputer, tekan 1 hingga 6. Berjalan atau tekan "Berhenti" untuk berhenti menari.',
+  aksi: () => 'Butang di kanan bawah: Duduk, Lari, Lompat dan Tarian.\nTarian: Twist, Sumazau, Mengalai, Zapin, Silat dan Tarian rawak. Di komputer, tekan 1 hingga 6. Berjalan atau tekan "Berhenti" untuk berhenti menari.',
   watak: (c) => 'Tekan butang "Watak" di atas untuk menukar gaya kepala, pakaian, warna kulit dan nama paparan. '
     + (GURU.includes(c.peranan) ? 'Pilihan disimpan dalam peranti ini.' : 'Murid dan pengawas memakai uniform sekolah. Pilihan disimpan dalam peranti ini.') + ' Buat masa ini, bilik masih menggunakan gaya grafik lama, tetapi jantina, gaya kepala, warna kulit dan nama anda dibawa bersama.',
   kualiti: () => 'Kualiti grafik diselaraskan secara automatik mengikut kemampuan peranti. Jika masih tersekat, tekan butang "Tema Lobi" dan pilih Stesen Orbit, kemudian tutup tab lain.',
