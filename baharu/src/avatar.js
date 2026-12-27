@@ -147,6 +147,7 @@ export async function avatarModular(k) {
     h.ringan(jauh); return true;
   };
   /** Butiran ringan untuk avatar rakan yang jauh. */
+  h.jejaring = () => g.children.filter((j) => j.isSkinnedMesh);
   h.ringan = (ya) => { jauh = ya; g.children.forEach((j) => { if (j.isSkinnedMesh) tahapButiran(j, ya); }); };
   h.buang = () => { versi++; g.removeFromParent(); g.children.forEach((j) => { if (j.isSkinnedMesh) buangJejaring(j); }); dipakai.clear(); rangka.dispose(); };
   return h;

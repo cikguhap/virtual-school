@@ -1,5 +1,10 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.14.3 (penyelam realistik, stesen lebih jauh)
+
+- `penyelam.js`: penyelam Observatori Terumbu dibina daripada badan avatar berkulit dan bertulang (sut selam, topeng, tangki, sirip). Kawanan lama `K.selam` kekal tanpa dilukis sebagai badan pelanggaran.
+- Stesen Orbit: kekuda dan modul luar dipindahkan dari z 33 ke z 82 (bersama laluan kapal ulang-alik dan angkasawan kimpal); satelit edar dari jejari 16.5 ke 36.
+
 ## Virtual School 3.14.2 (rumput di tapak tumbuhan, Kampus Malam)
 
 - `alam-bandar.js`: bekas tanaman lobi (x ±8.75) ditutup rumput dan bilah rumput; pokok yang berada di atas turapan atau lantai diberi petak rumput bulat berbebendul.
