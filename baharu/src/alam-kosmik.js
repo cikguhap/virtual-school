@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bahan, cahaya, jejaring, kotak, rawak, tekstur } from './alat.js';
 import { luarStesen } from './stesen.js';
+import { angkasawanSebenar } from './angkasawan.js';
 import { kawanan, buatAlam, laluan, modelSendiri, rnd, pilih } from './alam.js';
 
 const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), licin = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, timbul = (k, L, m = 2) => licin(0, m, k) * licin(0, m, L - k);
@@ -41,7 +42,8 @@ function kapal() {               // piring terbang bersama makhluk asing di dala
   const t = new T.Group(); t.position.set(-0.11, 0.26, 0); t.add(jejaring(new T.CapsuleGeometry(0.026, 0.22, 5, 10), bahan({ color: kulit, roughness: 0.42 }), 0, 0.13, 0, false), ...[-1, 0, 1].map((d) => { const j = jejaring(new T.CapsuleGeometry(0.01, 0.06, 4, 8), bahan({ color: kulit, roughness: 0.42 }), d * 0.026, 0.3, 0, false); j.rotation.z = -d * 0.35; return j; })); a.add(t); g.userData.tangan = t; a.position.y = 0.38; g.add(a); g.userData.makhluk = a;
   g.add(jejaring(new T.SphereGeometry(0.76, 40, 20, 0, PI * 2, 0, PI / 2).scale(1, 1.42, 1), new T.MeshPhysicalMaterial({ color: '#c6fff2', transparent: true, opacity: 0.16, roughness: 0.03, depthWrite: false }), 0, 0.37, 0, false)); return g;
 }
-function angkasawan() {
+const angkasawan = () => angkasawanSebenar(angkasawanRingkas());
+function angkasawanRingkas() {   // paparan sementara jika badan belum dimuatkan
   const p = '#e9ebee', k = '#b9bfc8', g = new T.Group(); g.add(jejaring(cantum([[S(0.21, 0, 0.62, 0), p], [new T.TorusGeometry(0.15, 0.03, 8, 24).rotateX(PI / 2).translate(0, 0.44, 0), k], [kapsul(0.2, 0.3, 0, 0.14, 0), p], [new T.BoxGeometry(0.42, 0.56, 0.2).translate(0, 0.24, -0.25), '#d3d7dd'], [new T.BoxGeometry(0.2, 0.13, 0.07).translate(0, 0.2, 0.2), '#8f98a4'], [new T.BoxGeometry(0.04, 0.03, 0.02).translate(0.05, 0.22, 0.24), '#d8402c'], [new T.BoxGeometry(0.1, 0.06, 0.005).translate(0.17, 0.32, 0.17), '#c62828'],
     [kapsul(0.082, 0.24, -0.33, 0.28, 0.06, 0.3, -0.9), p], [kapsul(0.075, 0.22, -0.5, 0.16, 0.24, 1.2, -0.3), p], [S(0.075, -0.52, 0.13, 0.42), '#6d7682'], [kapsul(0.082, 0.24, 0.35, 0.42, 0.04, 0.1, 2.2), p], [kapsul(0.075, 0.22, 0.55, 0.62, 0.08, 0.2, 2.7), p], [S(0.075, 0.62, 0.8, 0.12), '#6d7682'],
     [kapsul(0.1, 0.3, -0.12, -0.32, 0.06, -0.3), p], [kapsul(0.09, 0.3, -0.12, -0.72, 0.04, 0.35), p], [S(0.1, -0.12, -0.98, 0.0, 1, 0.8, 1.5), '#8d95a1'], [kapsul(0.1, 0.3, 0.12, -0.32, 0.02, -0.1), p], [kapsul(0.09, 0.3, 0.12, -0.72, -0.08, 0.6), p], [S(0.1, 0.12, -0.96, -0.18, 1, 0.8, 1.5), '#8d95a1']]), warnaBucu({ roughness: 0.75 }), 0, 0, 0, false));

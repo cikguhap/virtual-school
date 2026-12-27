@@ -23,7 +23,7 @@ function sut(asal, kepala) {
 }
 
 /** Halakan tulang supaya anaknya menunjuk ke arah d (ruang kumpulan). */
-function halakan(g, tulang, anak, d) {
+export function halakan(g, tulang, anak, d) {
   g.updateMatrixWorld(true); const a = tulang.getWorldPosition(V()), kini = anak.getWorldPosition(V()).sub(a).normalize(), mahu = d.clone().normalize().applyQuaternion(g.getWorldQuaternion(new T.Quaternion()));
   const q = new T.Quaternion().setFromUnitVectors(kini, mahu).multiply(tulang.getWorldQuaternion(new T.Quaternion()));
   tulang.quaternion.copy(tulang.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));

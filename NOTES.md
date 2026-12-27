@@ -1,5 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.14.4 (angkasawan realistik)
+
+- `angkasawan.js`: angkasawan Stesen Orbit dibina daripada badan avatar bertulang (sut tekanan, topi keledar bervisor emas, beg sokongan hayat). Model lama hanya paparan sementara semasa memuat.
+
 ## Virtual School 3.14.3 (penyelam realistik, stesen lebih jauh)
 
 - `penyelam.js`: penyelam Observatori Terumbu dibina daripada badan avatar berkulit dan bertulang (sut selam, topeng, tangki, sirip). Kawanan lama `K.selam` kekal tanpa dilukis sebagai badan pelanggaran.
