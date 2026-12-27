@@ -1,5 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.14.2 (rumput di tapak tumbuhan, Kampus Malam)
+
+- `alam-bandar.js`: bekas tanaman lobi (x ±8.75) ditutup rumput dan bilah rumput; pokok yang berada di atas turapan atau lantai diberi petak rumput bulat berbebendul.
+
 ## Virtual School 3.14.1
 
 - Ekor panjang merak jantan dilipat semasa kipas kembang (`kawanan({ ekor: true })`).
