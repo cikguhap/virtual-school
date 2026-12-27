@@ -1,7 +1,7 @@
 // Hutan hujan di luar Atrium Cahaya Siang: flora prosedural (flora.js), anak sungai, langit, dan haiwan yang keluar masuk secara rawak.
 import * as T from 'three';
 import { tekstur, bahan, rawak } from './alat.js';
-import { pek, kawanan, hujungBelalai, semai, buatAlam, laluan, berjalan, meluncur, serentak, modelSendiri, rnd, pilih, tampal, kubah } from './alam.js';
+import { pek, kawanan, hujungBelalai, bucuEkor, semai, buatAlam, laluan, berjalan, meluncur, serentak, modelSendiri, rnd, pilih, tampal, kubah } from './alam.js';
 import { kipasMerak, bangau, PATUK, ikan, kawanWarna, riakAir, lompatan } from './fauna.js';
 import { pokokHutan, pokokAra, rumpunBuluh, pokokPalma, pokokPisang, roset, renek, rumput, bahanDaun, bahanKulit, pasangTeduh, teduh, modRingan } from './flora.js';
 
@@ -63,6 +63,25 @@ function satuMuka(model) {
     if (!simpan.has(k) || nilai > simpan.get(k).nilai) simpan.set(k, { tiga, nilai });
   }
   model.geo.setIndex(new T.BufferAttribute(new Uint16Array([...simpan.values()].flatMap((x) => x.tiga)), 1));
+}
+
+/** Merak betina: model yang sama tanpa ekor panjang, berbulu perang dengan leher hijau dan perut krim. */
+function modelBetina(jantan) {
+  const tanpa = bucuEkor(jantan), I = jantan.geo.index.array, id = [], g = new T.BufferGeometry();
+  for (let t = 0; t < I.length; t += 3) if (!tanpa[I[t]]) id.push(I[t], I[t + 1], I[t + 2]);
+  for (const k in jantan.geo.attributes) g.setAttribute(k, jantan.geo.attributes[k]); g.setIndex(id);
+  return { ...jantan, geo: g, tanpa };
+}
+function bulubetina(m) {
+  tampal(m, 'betina', (x) => {
+    x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAsal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAsal=position;');
+    x.fragmentShader = x.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAsal;').replace('#include <map_fragment>', `#include <map_fragment>
+      if(vAsal.y>.3){float lm=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 w=vec3(.2,.125,.062)*(.5+lm*1.7);
+        w=mix(w,vec3(.55,.48,.36)*(.6+lm),(1.-smoothstep(.5,.62,vAsal.y))*smoothstep(-.2,.05,vAsal.z));
+        w=mix(w,vec3(.035,.17,.09)*(.6+lm*3.),smoothstep(.6,.7,vAsal.y)*smoothstep(.2,.32,vAsal.z)*(1.-smoothstep(.86,.93,vAsal.y)));
+        w=mix(w,vec3(.6,.55,.45),smoothstep(.86,.93,vAsal.y)*smoothstep(.45,.75,lm));
+        diffuseColor.rgb=w;}`);
+  });
 }
 
 export async function hutan(s, R, ringan = false) {
@@ -169,7 +188,8 @@ export async function hutan(s, R, ringan = false) {
   // ---------- Haiwan ----------
   const K = {}; const buat = (nama, n, o) => A.tambah(K[nama] = kawanan(M.get(nama), n, o));
   if (M.get('merak')) satuMuka(M.get('merak'));
-  buat('gajah', 4, { pudar: true, belalai: true }); buat('rusa', 9, { rebah: 0.78, pudar: true }); buat('harimau', 2, { tapis: 0.4, dua: true, rebah: 0.5, pudar: true }); buat('arnab', 9, { rebah: 0.08, pudar: true }); buat('merak', 4, { tapis: 0.4, pudar: true }); buat('helang', 2, { tapis: 0.3, dua: true, warna: '#d8b48c' });
+  buat('gajah', 4, { pudar: true, belalai: true }); buat('rusa', 9, { rebah: 0.78, pudar: true }); buat('harimau', 2, { tapis: 0.4, dua: true, rebah: 0.5, pudar: true }); buat('arnab', 9, { rebah: 0.08, pudar: true }); buat('merak', 4, { tapis: 0.4, pudar: true, ekor: true });
+  if (M.get('merak')) { M.set('merak-betina', modelBetina(M.get('merak'))); buat('merak-betina', 2, { tapis: 0.4, pudar: true }); K.betina = K['merak-betina']; delete K['merak-betina']; bulubetina(K.betina.material); } buat('helang', 2, { tapis: 0.3, dua: true, warna: '#d8b48c' });
   A.tambah(K.bangau = kawanan(M.get('helang'), 9, { mat: bahan({ map: M.get('helang').tex, color: new T.Color(1.5, 2.8, 5.6), roughness: 0.9, side: T.DoubleSide, alphaTest: 0.3 }) }), K.bayan = kawanan(M.get('helang'), 7, { mat: bahan({ map: M.get('helang').tex, color: new T.Color(0.2, 1.9, 0.9), roughness: 0.8, side: T.DoubleSide, alphaTest: 0.3 }) }), K.tiung = kawanan(M.get('helang'), 6, { mat: bahan({ map: M.get('helang').tex, color: new T.Color(0.05, 0.14, 0.5), roughness: 0.6, side: T.DoubleSide, alphaTest: 0.3 }) }));
   A.tambah(K.ular = kawanan(ular(), 2, { kasar: 0.45, glsl: 'float uq=transformed.z*4.6-fasa;transformed.x+=sin(uq)*.15*smoothstep(1.35,.7,transformed.z+.0)+sin(uq)*.03;' }));
   A.tambah(K.rama = kawanan(rama(), 14, { dua: true, tapis: 0.4, mat: bahan({ map: rama().tex, side: T.DoubleSide, alphaTest: 0.4, roughness: 0.8 }), glsl: 'float rk=.25+1.05*abs(sin(fasa));transformed.y+=abs(transformed.x)*sin(rk);transformed.x*=cos(rk);' }));
@@ -197,7 +217,7 @@ export async function hutan(s, R, ringan = false) {
   A.pelawat('rusa-lari', [26, 60], () => { if (A.senarai().some(([n, ada]) => ada && /^gajah$/.test(n))) return null; const L = lintas(rnd(3, 4.4)); return serentak([3, 4].map((i, n) => berjalan(K.rusa, i, L, { laju: 6.2, langkah: 3.4, jalan: 2, ofset: n * 3, sisi: n * 0.9 }))); });
   A.pelawat('harimau', [30, 75], () => berjalan(K.harimau, 0, lintas(rnd(2.6, 4)), { laju: 1.05, langkah: 1.35, henti: [[rnd(0.4, 0.55), 15, true]], kitarDiam: 4 }), { awal: 26 });
   A.pelawat('arnab', [6, 18], () => { const L = lintas(rnd(1.1, 1.8)); return serentak([0, 1, 2].map((i) => berjalan(K.arnab, i, L, { lompat: 0.13, laju: 2.1, skala: 0.9 + i * 0.12, langkah: 1.0, henti: [[0.36 + i * 0.03, 4], [0.5, 3 + i], [0.62, 3]], ofset: i * 1.3, sisi: (i - 1) * 0.7, kitarDiam: 1.6 }))); }, { awal: 2 });
-  A.pelawat('merak', [20, 44], () => { const L = lintas(rnd(1.4, 2.2)); return serentak([0, 1].map((i) => berjalan(K.merak, i, L, { laju: 0.8, langkah: 0.6, henti: [[0.42, 7], [0.55, 4]], ofset: i * 2.2, sisi: i * 0.7, kitarDiam: 2 }))); }, { awal: 10 });
+  A.pelawat('merak', [20, 44], () => { const L = lintas(rnd(1.4, 2.2)); return serentak([[K.merak, 0], [K.betina, 1]].map(([k, i]) => berjalan(k, i, L, { laju: 0.8, langkah: 0.6, henti: [[0.42, 7], [0.55, 4]], ofset: i * 2.2, sisi: i * 0.7, kitarDiam: 2 }))); }, { awal: 10 });
   A.pelawat('ular', [24, 60], () => { const L = lintas(rnd(0.9, 1.5), pilih(['barat', 'timur'])), o = {}; return { lama: L.L / 0.8, tamat: () => K.ular.sorok(0), kemas(u, k) { const m = k * 0.8; L.di(m, o); K.ular.taruh(0, o.x, o.y + 0.01, o.z, o.ry, 1, m * 0.73); } }; }, { awal: 14 });
   // ---------- Tingkah laku: berehat, meragut, mengawan dan mandi (bukan sekadar melintas) ----------
   const riak = riakAir(s, 8, -0.42); A.terus((t, dt) => riak.kemas(dt));
@@ -211,8 +231,8 @@ export async function hutan(s, R, ringan = false) {
   // Merak jantan mengembangkan ekor, berpusing perlahan sambil menggetarkan bulu; betina memerhati
   const kipas = kipasMerak(); s.add(kipas.j);
   A.pelawat('merak-kembang', [14, 36], () => { const pt = A.jasad.lapang([[-2.8, 12.4], [3.4, 12.2], [-12.2, 1.4], [-12, -5]], 3); if (!pt) return null; const [x, z] = pt, a0 = Math.atan2(-x, -2 - z), y = tanah(x, z), x2 = x + Math.cos(a0) * 1.9, z2 = z - Math.sin(a0) * 1.9, L = 36, o = {}, M1 = laluan([[x + Math.cos(a0) * -9 - Math.sin(a0) * 9, z + Math.sin(a0) * 9 - Math.cos(a0) * 9], [x - Math.cos(a0) * 2.5 - Math.sin(a0) * 1.5, z + Math.sin(a0) * 2.5 - Math.cos(a0) * 1.5], [x, z]], tanah), T1 = M1.L / 1.3;
-    return { lama: T1 + L + 24, tamat() { K.merak.jasad.B[2].lebar = 0; K.merak.sorok(2); K.merak.sorok(3); kipas.set(0, 0); }, kemas(u, k) { const t = k - T1, buka = licin(1.6, 4.4, t) * (1 - licin(L - 5, L - 2, t)); let ry, px = x, pz = z, py = y, f, kl = 1; if (t < 0) { M1.di(k * 1.3, o); px = o.x; pz = o.z; py = o.y; ry = o.ry; f = k * 1.3 / 0.6; kl = 0; } else if (t < L) { M1.di(M1.L - 0.02, o); const putar = licin(0, 1.6, t); ry = o.ry + Math.atan2(Math.sin(a0 - o.ry), Math.cos(a0 - o.ry)) * putar + Math.sin(Math.max(0, t - 3) * 0.28) * 0.75 * buka; f = t / 2.4; } else { const q = t - L; ry = a0 + PI * 0.75 * licin(0, 1.4, q); px = x + Math.sin(a0 + PI * 0.75) * 1.3 * Math.max(0, q - 0.8); pz = z + Math.cos(a0 + PI * 0.75) * 1.3 * Math.max(0, q - 0.8); py = tanah(px, pz); f = q * 1.3 / 0.6; kl = 0; }
-      const hujung = Math.max(0, Math.min(1, k / 4, (T1 + L + 24 - k) / 6)), sk = 1; K.merak.pudar(2, hujung); K.merak.pudar(3, Math.max(0, Math.min(1, (t + 4) / 3, (L + 2 - t) / 3))); K.merak.taruh(2, px, py, pz, ry, 1.05 * Math.max(0.01, sk), f, kl); K.merak.jasad.B[2].lebar = buka > 0.02 ? Math.max(0.3, 1.15 * buka) : 0; kipas.set(buka, k); kipas.j.position.set(px - Math.sin(ry) * 0.16, py + 0.52, pz - Math.cos(ry) * 0.16); kipas.j.rotation.y = ry; if (t > -4 && t < L + 2) K.merak.taruh(3, x2 - Math.sin(a0) * -0.6, tanah(x2, z2), z2 - Math.cos(a0) * -0.6, Math.atan2(x - x2, z - z2) + Math.sin(k * 0.3) * 0.5, 0.78, k / 2.1, 1); else K.merak.sorok(3); } }; }, { awal: 4 });
+    return { lama: T1 + L + 24, tamat() { K.merak.jasad.B[2].lebar = 0; K.merak.ekor(2, 0); K.merak.sorok(2); K.betina.sorok(0); kipas.set(0, 0); }, kemas(u, k) { const t = k - T1, buka = licin(1.6, 4.4, t) * (1 - licin(L - 5, L - 2, t)); let ry, px = x, pz = z, py = y, f, kl = 1; if (t < 0) { M1.di(k * 1.3, o); px = o.x; pz = o.z; py = o.y; ry = o.ry; f = k * 1.3 / 0.6; kl = 0; } else if (t < L) { M1.di(M1.L - 0.02, o); const putar = licin(0, 1.6, t); ry = o.ry + Math.atan2(Math.sin(a0 - o.ry), Math.cos(a0 - o.ry)) * putar + Math.sin(Math.max(0, t - 3) * 0.28) * 0.75 * buka; f = t / 2.4; } else { const q = t - L; ry = a0 + PI * 0.75 * licin(0, 1.4, q); px = x + Math.sin(a0 + PI * 0.75) * 1.3 * Math.max(0, q - 0.8); pz = z + Math.cos(a0 + PI * 0.75) * 1.3 * Math.max(0, q - 0.8); py = tanah(px, pz); f = q * 1.3 / 0.6; kl = 0; }
+      const hujung = Math.max(0, Math.min(1, k / 4, (T1 + L + 24 - k) / 6)), sk = 1; K.merak.pudar(2, hujung); K.betina.pudar(0, Math.max(0, Math.min(1, (t + 4) / 3, (L + 2 - t) / 3))); K.merak.taruh(2, px, py, pz, ry, 1.05 * Math.max(0.01, sk), f, kl); K.merak.jasad.B[2].lebar = buka > 0.02 ? Math.max(0.3, 1.15 * buka) : 0; kipas.set(buka, k); kipas.j.position.set(px - Math.sin(ry) * 0.16, py + 0.52, pz - Math.cos(ry) * 0.16); kipas.j.rotation.y = ry; K.merak.ekor(2, licin(0, 0.3, buka)); if (t > -4 && t < L + 2) K.betina.taruh(0, x2 - Math.sin(a0) * -0.6, tanah(x2, z2), z2 - Math.cos(a0) * -0.6, Math.atan2(x - x2, z - z2) + Math.sin(k * 0.3) * 0.5, 0.88, k / 2.1, 1); else K.betina.sorok(0); } }; }, { awal: 4 });
   // Bangau di air cetek: melangkah perlahan dan mematuk ikan
   A.tambah(K.bangauAir = kawanWarna(bangau(), 3, PATUK, { roughness: 0.8 })); tampal(K.bangauAir.material, 'teduh', (x) => pasangTeduh(x));
   for (let i = 0; i < 3; i++) { const b = [62, 74, 88][i], f = i * 2.3; let lepas = 0; A.terus((t) => { const u = (b + Math.sin(t * 0.05 + f) * 3.5) / 150, q = lengkung.getPointAt(Math.min(1, Math.max(0, u))), n = lengkung.getTangentAt(u), sis = [1.25, -1.2, 1.3][i], x = q.x - n.z * sis, z = q.z + n.x * sis, fs = t * 0.55 + f; K.bangauAir.taruh(i, x, tanah(x, z), z, Math.atan2(n.x, n.z) + (i % 2 ? 0.6 : -0.7) + Math.sin(t * 0.13 + f) * 0.5, 1.15, fs / (PI * 2)); const pt = Math.sin(fs) > 0.985; if (pt && !lepas) riak.kocak(x + 0.3 * Math.sin(f), z + 0.3, 0.5, 4, 0.9); lepas = pt; }); }
@@ -226,8 +246,8 @@ export async function hutan(s, R, ringan = false) {
   A.pelawat('helang', [14, 40], () => { const c = [rnd(-16, 16), rnd(-22, -4)], R = rnd(12, 17), y = rnd(12, 16), f = rnd(0, 6); return { lama: 34, tamat: () => K.helang.sorok(0), kemas(u, k) { const a = f + k * 0.42; K.helang.taruh(0, c[0] + Math.sin(a) * R, y + Math.sin(k * 0.3), c[1] + Math.cos(a) * R, a + PI / 2, 1.5 * Math.min(1, k, 34 - k), k % 9 < 2.4 ? k * 0.9 : 0.02, 0, 0, -0.35); } }; }, { awal: 1 });
   for (let i = 0; i < 14; i++) { const q = i % 3 === 2 ? [rnd(-7, 7), rnd(10, 12.5)] : [(i % 2 ? 1 : -1) * rnd(9.4, 11.4), rnd(-9, 7)], f = rnd(0, 9), v = rnd(0.25, 0.5); A.terus((t) => { const a = t * v + f, x = q[0] + Math.sin(a) * 1.1 + Math.sin(a * 2.7) * 0.4, z = q[1] + Math.cos(a * 0.8) * 1.6; K.rama.taruh(i, x, 0.9 + Math.sin(a * 1.9 + f) * 0.55 + Math.sin(t * 7 + f) * 0.04, z, Math.atan2(Math.cos(a), -Math.sin(a * 0.8)), 1.1, t * 1.3 + f); }); }
   // Haiwan darat turut berada dalam teduhan pokok
-  for (const k of ['gajah', 'rusa', 'harimau', 'arnab', 'merak', 'ular']) tampal(K[k].material, 'teduh', (x) => pasangTeduh(x));
-  A.badan(K, { gajah: { darat: 1 }, rusa: { darat: 1 }, harimau: { darat: 1 }, arnab: { darat: 1 }, merak: { darat: 1 }, ular: { darat: 1 }, bangauAir: { darat: 1, rata: 1 }, bangau: { r: 0.7 }, bayan: { r: 0.7 }, tiung: { r: 0.7 }, helang: { r: 0.7 }, ikan: {} }); A.jasad.ikut(kipas.j, K.merak, 2);
+  for (const k of ['gajah', 'rusa', 'harimau', 'arnab', 'merak', 'betina', 'ular']) tampal(K[k].material, 'teduh', (x) => pasangTeduh(x));
+  A.badan(K, { gajah: { darat: 1 }, rusa: { darat: 1 }, harimau: { darat: 1 }, arnab: { darat: 1 }, merak: { darat: 1 }, betina: { darat: 1 }, ular: { darat: 1 }, bangauAir: { darat: 1, rata: 1 }, bangau: { r: 0.7 }, bayan: { r: 0.7 }, tiung: { r: 0.7 }, helang: { r: 0.7 }, ikan: {} }); A.jasad.ikut(kipas.j, K.merak, 2);
   A.K = K; A.M = M; A.panas(24); return A;
 }
 export { tanah };

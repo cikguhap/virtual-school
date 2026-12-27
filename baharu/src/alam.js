@@ -53,8 +53,11 @@ function beratBelalai(model) {
   return w;
 }
 
+/** Bucu ekor panjang merak: dua jalur di tepi atlas corak (u < 0.125 atau u > 0.875). */
+export function bucuEkor(model) { const uv = model.geo.attributes.uv; return Float32Array.from({ length: uv.count }, (_, i) => (uv.getX(i) < 0.125 || uv.getX(i) > 0.875 ? 1 : 0)); }
+
 /** Sekawan haiwan satu jenis (satu lukisan). glsl: gerakan tambahan bagi `transformed`, dengan `fasa` (radian). */
-export function kawanan(model, n, { mat = null, glsl = '', warna = '#ffffff', kasar = 0.85, dua = false, tapis = 0, rebah = 0, pudar = false, belalai = false } = {}) {
+export function kawanan(model, n, { mat = null, glsl = '', warna = '#ffffff', kasar = 0.85, dua = false, tapis = 0, rebah = 0, pudar = false, belalai = false, ekor = false } = {}) {
   const g = new T.BufferGeometry(); for (const k in model.geo.attributes) g.setAttribute(k, model.geo.attributes[k]); g.setIndex(model.geo.index);
   const aB = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); aB.setUsage(T.DynamicDrawUsage); g.setAttribute('aB', aB);
   // rebah: tinggi perut; aR 0..1 melipat kaki sehingga haiwan berbaring
@@ -63,19 +66,22 @@ export function kawanan(model, n, { mat = null, glsl = '', warna = '#ffffff', ka
   const aP = pudar ? new T.InstancedBufferAttribute(new Float32Array(n).fill(1), 1) : null; if (aP) g.setAttribute('aP', aP);
   // belalai: aA 0..1 mengangkat belalai
   const aA = belalai ? new T.InstancedBufferAttribute(new Float32Array(n), 1) : null; if (aA) { g.setAttribute('aA', aA); g.setAttribute('aT', new T.BufferAttribute(beratBelalai(model), 3)); }
+  // ekor: aE 0..1 melipat ekor panjang merak ke pangkalnya (digantikan oleh kipas)
+  const aE = ekor ? new T.InstancedBufferAttribute(new Float32Array(n), 1) : null; if (aE) { g.setAttribute('aE', aE); g.setAttribute('aEk', new T.BufferAttribute(bucuEkor(model), 1)); }
   const lentur = (v, titik) => SENDI.map(([py, pz, s], k) => [py, pz, s, 'xyz'[k]]).reverse().map(([py, pz, s, p]) => `{float sa=${s.toFixed(3)}*aA*aT.${p},ca=cos(sa),qa=sin(sa);vec2 r=${v}.yz-${titik ? `vec2(${py.toFixed(3)},${pz.toFixed(3)})` : 'vec2(0.)'};${v}.yz=vec2(r.x*ca+r.y*qa,r.y*ca-r.x*qa)${titik ? `+vec2(${py.toFixed(3)},${pz.toFixed(3)})` : ''};}`).join('');
   const m = mat || bahan({ map: model.tex, color: warna, roughness: kasar, side: dua ? T.DoubleSide : T.FrontSide, alphaTest: tapis });
-  tampal(m, `kawan${model.vat ? model.n : 0}${glsl}${rebah}${pudar}${belalai}`, (x) => {
-    kepala(x, 'attribute vec3 aB;' + (rebah ? 'attribute float aR;' : '') + (pudar ? 'attribute float aP;varying float vP;' : '') + (belalai ? 'attribute float aA;attribute vec3 aT;' : '') + (model.vat ? 'uniform highp sampler2D vat;vec4 ambilB(float f){int i=int(f+.5)*' + model.n + '+gl_VertexID;return texelFetch(vat,ivec2(i%1024,i/1024),0);}vec3 bukaN(float p){float a=floor(p/256.);vec2 e=vec2(a,p-a*256.)/255.*2.-1.;vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);return normalize(n);}' : ''));
+  tampal(m, `kawan${model.vat ? model.n : 0}${glsl}${rebah}${pudar}${belalai}${ekor}`, (x) => {
+    kepala(x, 'attribute vec3 aB;' + (rebah ? 'attribute float aR;' : '') + (pudar ? 'attribute float aP;varying float vP;' : '') + (belalai ? 'attribute float aA;attribute vec3 aT;' : '') + (ekor ? 'attribute float aE,aEk;' : '') + (model.vat ? 'uniform highp sampler2D vat;vec4 ambilB(float f){int i=int(f+.5)*' + model.n + '+gl_VertexID;return texelFetch(vat,ivec2(i%1024,i/1024),0);}vec3 bukaN(float p){float a=floor(p/256.);vec2 e=vec2(a,p-a*256.)/255.*2.-1.;vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);return normalize(n);}' : ''));
     if (model.vat) { x.uniforms.vat = { value: model.vat }; x.vertexShader = x.vertexShader.replace('#include <beginnormal_vertex>', 'vec4 bA=ambilB(aB.x),bB=ambilB(aB.y);vec3 objectNormal=normalize(mix(bukaN(bA.w),bukaN(bB.w),aB.z)+1e-5);' + (belalai ? lentur('objectNormal', false) : '')); }
     if (pudar) x.fragmentShader = x.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vP;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vP<fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;');
-    badan(x, (model.vat ? 'transformed=mix(bA.xyz,bB.xyz,aB.z);' : '') + (pudar ? 'vP=aP;' : '') + (belalai ? lentur('transformed', true) : '') + (rebah ? `if(aR>0.){float hr=${rebah.toFixed(3)},yr=transformed.y;if(yr<hr){float qr=max(0.,yr)/hr;transformed.y=mix(yr,yr*.17,aR);transformed.z*=mix(1.,.62,aR*(1.-qr));transformed.x*=1.+aR*(1.-qr)*.9;}else transformed.y=yr-hr*.83*aR;}` : '') + (glsl ? `{float fasa=${model.vat ? 'aB.x' : 'aB.x'};${glsl}}` : ''));
+    badan(x, (model.vat ? 'transformed=mix(bA.xyz,bB.xyz,aB.z);' : '') + (pudar ? 'vP=aP;' : '') + (belalai ? lentur('transformed', true) : '') + (ekor ? 'transformed=mix(transformed,vec3(0.,.62,-.18),aE*aEk);' : '') + (rebah ? `if(aR>0.){float hr=${rebah.toFixed(3)},yr=transformed.y;if(yr<hr){float qr=max(0.,yr)/hr;transformed.y=mix(yr,yr*.17,aR);transformed.z*=mix(1.,.62,aR*(1.-qr));transformed.x*=1.+aR*(1.-qr)*.9;}else transformed.y=yr-hr*.83*aR;}` : '') + (glsl ? `{float fasa=${model.vat ? 'aB.x' : 'aB.x'};${glsl}}` : ''));
   });
   const j = new T.InstancedMesh(g, m, n); j.frustumCulled = false; j.castShadow = j.receiveShadow = false; for (let i = 0; i < n; i++) j.setMatrixAt(i, NOL); j.instanceMatrix.setUsage(T.DynamicDrawUsage);
   if (warna.isColor || glsl === null) j.setColorAt(0, new T.Color());
   const F = model.F; let ada = 0, tampak = new Uint8Array(n);
   Object.assign(j, {
     model, pudar(i, v) { if (aP && aP.getX(i) !== v) { aP.setX(i, v); aP.needsUpdate = true; } },
+    ekor(i, v) { if (aE && aE.getX(i) !== v) { aE.setX(i, v); aE.needsUpdate = true; } },
     angkat(i, v) { if (aA && aA.getX(i) !== v) { aA.setX(i, v); aA.needsUpdate = true; } },
     rebahkan(i, v) { if (aR && aR.getX(i) !== v) { aR.setX(i, v); aR.needsUpdate = true; } },
     /** fasa: kitaran animasi (1 = satu kitaran penuh), klip: nombor klip, campur: 0..1 ke klip kedua */

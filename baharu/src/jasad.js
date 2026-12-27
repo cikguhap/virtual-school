@@ -3,7 +3,7 @@ const PAKSI = ['x', 'y', 'z'], had = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Kotak badan sebenar merangkumi semua bingkai animasi (diambil setiap beberapa bingkai). */
 function kotak(model) {
   const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], d = model.vat ? model.vat.image.data : model.geo.attributes.position.array, l = model.vat ? 4 : 3, n = model.n, F = model.vat ? Math.min(d.length / 4 / n | 0, model.F * Math.max(1, model.klip?.length || 1)) : 1;
-  for (let f = 0; f < F; f += 5) for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const v = d[(f * n + i) * l + k]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; }
+  for (let f = 0; f < F; f += 5) for (let i = 0; i < n; i++) for (let k = 0; k < 3 && !model.tanpa?.[i]; k++) { const v = d[(f * n + i) * l + k]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; }
   return [a, b];
 }
 /** Titik terdekat antara dua tembereng (pusat c, arah u, separuh panjang h). Hasil: vektor dari B ke A. */

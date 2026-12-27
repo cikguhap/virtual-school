@@ -1,5 +1,10 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.14.1
+
+- Ekor panjang merak jantan dilipat semasa kipas kembang (`kawanan({ ekor: true })`).
+- Merak betina (`modelBetina`, `bulubetina` dalam `alam-hutan.js`): tanpa ekor panjang, perang; memerhati adegan kembang dan berjalan bersama seekor jantan.
+
 ## Virtual School 3.14.0 (haiwan Atrium)
 
 - Belalai gajah diangkat semasa memancut air (`alam.js`: `SENDI`, `hujungBelalai`, `kawanan({ belalai: true })`); air keluar dari hujung belalai.
