@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sekolah Maya Hologram</title>
-<meta name="versi" content="2.11.1">
+<meta name="versi" content="2.12.0">
 <meta name="claude:search" content="Prototaip lobi sekolah maya dengan skrin hologram 3D sebenar yang terapung di atas paparan kamera. Leret atau pusingkan telefon untuk memilih bilik, ketik untuk membukanya. Panel kaca biru siber dengan model 3D berputar, gaya AR fiksyen sains.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
@@ -32,6 +32,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #undur button{width:auto;min-height:56px;padding:0 20px;border-radius:28px;background:rgba(4,30,48,.82);color:#e9fdff;box-shadow:0 0 16px rgba(56,242,255,.45)}
 #undurBtn[aria-expanded="true"]{background:#38f2ff;color:#03202c}
 #toast{bottom:calc(118px + env(safe-area-inset-bottom))}
+#laporan{position:fixed;inset:0;z-index:8;display:flex;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(1,8,15,.6)}
+.l-panel{width:100%;max-width:640px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 16px 20px;border:2px solid #8ff8ff;border-radius:22px;background:rgba(4,30,48,.95);box-shadow:0 0 24px rgba(56,242,255,.5)}
+.l-panel header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -16px;padding:14px 16px 10px;background:#04202f}
+.l-panel h2{font-size:21px;line-height:1.2}
+.l-panel button{width:auto;min-height:48px;padding:0 18px;background:#38f2ff;color:#03202c}
+.l-nota{margin:8px 0;font-size:14px;color:#b5eef6}
+.l-ubin{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.l-ubin div,.l-kad{border:1px solid rgba(143,248,255,.4);border-radius:12px;background:rgba(8,60,90,.5);padding:12px}
+.l-ubin b{display:block;font-size:30px;line-height:1.1;color:#fff}.l-ubin span{font-size:14px}
+.l-kad{margin-top:12px}.l-kad h3{font-size:16px;margin-bottom:8px}
+.l-baris{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:10px 0;font-size:14px;overflow-wrap:anywhere}
+.l-bar{grid-column:1/-1;height:9px;border-radius:9px;background:rgba(236,254,255,.14);overflow:hidden}.l-bar i{display:block;height:100%;border-radius:9px;background:#38f2ff}
+.l-alat{display:flex;flex-wrap:wrap;gap:8px}
+.l-alat input,.l-alat select{font:16px system-ui,sans-serif;min-height:48px;padding:0 12px;border:1.5px solid #67e8f9;border-radius:12px;background:#08293f;color:#ecfeff;user-select:text;-webkit-user-select:text}
+.l-alat input{flex:1 1 180px;min-width:0}
+.l-murid{list-style:none;padding:0}.l-murid li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:11px 0;border-top:1px solid rgba(143,248,255,.25)}
+.l-murid strong,.l-murid div span{display:block;overflow-wrap:anywhere}.l-murid strong{font-size:15px}.l-murid div span{font-size:13px;color:#b5eef6}
+.l-murid b{white-space:nowrap;color:#fff2a8;font-size:15px}.l-bil{min-width:1.8em;font-size:14px;color:#b5eef6}
 @media(orientation:landscape) and (max-height:520px){#start{padding-bottom:12px;gap:6px}button{min-height:46px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
@@ -61,11 +79,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <button id="go">Mula dengan kamera</button>
   <button id="nocam">Tanpa kamera</button>
   <p class="n">Imej kamera hanya dipaparkan pada peranti ini. Ia tidak dirakam atau dihantar.</p>
-  <p class="n">Versi 2.11.1</p>
+  <p class="n">Versi 2.12.0</p>
 </div>
 
 <script type="module">
 import * as T from 'three';
+import {sediaLaporan} from './laporan.js?v=2.12.0';
 const $=id=>document.getElementById(id);
 
 /* ===== Menu hologram. TIADA pautan ditulis di sini: pautan PBS dihantar oleh pelayan bilik mengikut peranan. ===== */
@@ -140,7 +159,7 @@ const UTAMA=()=>[
  {n:'Bilik e-RPH',d:'Rancangan pengajaran harian',m:'erph',go:()=>bukaBilik('erph',bidang)},
  {n:'Bilik Disiplin',d:'Disiplin dan pengawas',m:'disiplin',go:()=>bukaBilik('disiplin',ruang)},
  {n:'Matematik',d:'Modul Tingkatan 4 dan 5',m:'matematik',go:()=>masuk([...[['4','t4'],['5','t5']].map(([n,m])=>
-   ({n:'Tingkatan '+n,d:'Modul Matematik',m,pautan:true,go:()=>{SFX.pautan();bukaPautan(PAUTAN_BILIK['matematik-t'+n])}}))])},
+   ({n:'Tingkatan '+n,d:'Modul Matematik',m,pautan:true,go:()=>{SFX.pautan();bukaPautan(PAUTAN_MODUL['matematik-t'+n])}}))])},
  {n:'Bilik Masa Nyata',d:'Akan datang',m:'masa',go:()=>toast('Bilik Masa Nyata akan datang.')},
  {n:'Menu',d:'Tukar paparan atau log keluar',m:'menu',go:()=>masuk([
    {n:'Virtual School',d:'Tukar ke paparan lobi 3D',m:'sekolah',go:()=>location.href='../?paparan=3d'},
@@ -150,7 +169,7 @@ const UTAMA=()=>[
 const tiada=()=>(SFX.kunci(),toast('MAAF, TIADA AKSES. Peranan anda tidak dibenarkan membuka skrin ini.',6000,true));
 const kunci=o=>sesi.pbs&&sesi.pbs.akses===false?{...o,m:'kunci',go:tiada}:o;
 const halaman=rk=>rk.h.map((t,i)=>{
-  const url=sesi.pbs?.pautan?.[rk.k]?.[i], ok=/^https:\/\//.test(url||'');
+  const url=sesi.pbs?.pautan?.[rk.k]?.[i], ok=pautanSah(url);
   return kunci({n:t,d:ok?rk.n:rk.n+' · belum ada pautan',m:IKON_SKRIN[t],pautan:true,
     go:()=>{if(ok){SFX.pautan();bukaPautan(url)}else toast('Pautan untuk skrin ini belum diisi.')}})});
 const senaraiRak=b=>[...b.rak.map(rk=>kunci({n:rk.n,d:rk.d,m:IKON_RAK[rk.k],go:()=>masuk([...halaman(rk)])}))];
@@ -158,7 +177,9 @@ const bahagian=()=>[...PBS.map(b=>kunci({n:b.n,d:b.d,m:IKON_BAHAGIAN[b.n],
   go:()=>masuk(b.rak.length>1?senaraiRak(b):[...halaman(b.rak[0])])}))];
 
 /* ---------- pelayan bilik: sesi dan pautan ---------- */
-const PAUTAN_BILIK={disiplin:'https://cikguhap.github.io/bilik-disiplin/','matematik-t4':'https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-4/','matematik-t5':'https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-5/'};
+const PAUTAN_MODUL={'matematik-t4':'https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-4/','matematik-t5':'https://cikguhap.github.io/Modul-Offline-Math-Tingkatan-5/'};
+// Hologram hanya membuka laporan atau dokumen secara terus. Pautan ke bilik 3D dianggap belum diisi.
+const pautanSah=u=>{try{const a=new URL(u);return a.protocol==='https:'&&!(/^(cikguhap|hapsmkbii)\.github\.io$/i.test(a.hostname)&&/^\/(virtual-school|portal-pbs-smkb2|bilik-erph|bilik-disiplin)(\/|$)/i.test(a.pathname))}catch{return false}};
 const sesi={},janji={};
 function tamat(){try{localStorage.removeItem('sekolah-maya-identiti');localStorage.removeItem('sekolah-maya-profil')}catch{}location.replace('../?sebab=tamat')}
 function muat(b){
@@ -193,7 +214,7 @@ const bolehSubjek=s=>sesi.erph.akses!==false&&(!Array.isArray(sesi.erph.subjek)|
 const kunciJika=(boleh,o)=>boleh?o:{...o,m:'kunci',pautan:false,go:tiada};
 const skrinSubjek=s=>[
   {n:'Auto eRPH',d:s,m:'auto',pautan:true,go:()=>{SFX.pautan();bukaPautan(AUTO_ERPH)}},
-  {n:'Folder eRPH Saya',d:s,m:'folder',pautan:true,go:()=>{const u=sesi.erph.folder;if(/^https:\/\//.test(u||'')){SFX.pautan();bukaPautan(u)}else toast('Pautan folder anda belum direkodkan. Sila hubungi pentadbir.')}}];
+  {n:'Folder eRPH Saya',d:s,m:'folder',pautan:true,go:()=>{const u=sesi.erph.folder;if(pautanSah(u)){SFX.pautan();bukaPautan(u)}else toast('Pautan folder anda belum direkodkan. Sila hubungi pentadbir.')}}];
 const bidang=()=>[...BIDANG.map(([n,m,subjek])=>kunciJika(subjek.some(([s])=>bolehSubjek(s)),{n,d:subjek.length+' subjek',m,
   go:()=>masuk([...subjek.map(([s,ms])=>kunciJika(bolehSubjek(s),{n:s,d:n,m:ms,go:()=>masuk(skrinSubjek(s))}))])}))];
 
@@ -202,10 +223,28 @@ const UNIT={ 'Unit Rokok':['uRokok','rokok'],'Unit Ponteng':['uPonteng','ponteng
   'Unit Pengawas':['uPengawas','pengawas'],'Laporan Harian':['lHarian','harian'],'Laporan Mingguan':['lMingguan','mingguan']};
 const UNIT_GURU=['Unit Rokok','Unit Ponteng','Unit Gaduh','Unit Sahsiah'];
 const bolehUnit=u=>{const a=sesi.disiplin.akses;if(a==null)return true;if(typeof a==='boolean')return a;return UNIT_GURU.includes(u)?!!a.guruDisiplin:!!a.pengawas};
-const skrinData=(u,k)=>[['Statistik kes '+k,'stat-'+k],['Senarai murid '+k,'murid-'+k]].map(([n,m])=>
-  ({n,d:'Dibuka di Bilik Disiplin 3D',m,pautan:true,go:()=>{SFX.pautan();bukaPautan(PAUTAN_BILIK.disiplin)}}));
+// Statistik dan senarai murid dibaca terus daripada pelayan; sesi bilik yang tamat dibuka semula sekali.
+async function dataDisiplin(fn,kod){
+  for(let cuba=0;;cuba++){
+    let x;try{const s=await muat('disiplin');
+      x=await(await fetch(window.API_BILIK.disiplin,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:[s.token,kod]})})).json()}
+    catch{throw new Error('Tidak dapat menghubungi pelayan. Semak Internet, kemudian cuba lagi.')}
+    if(x.ok)return x.data;
+    if(x.ralat==='SESI_TAMAT'&&!cuba){delete sesi.disiplin;continue}
+    throw new Error(x.ralat==='SESI_TAMAT'?'Sesi tamat. Sila log masuk semula.':x.ralat||'Ralat pelayan.');
+  }
+}
+const laporan=sediaLaporan({panggil:dataDisiplin,tutup:()=>history.back()});
+// Butang kembali telefon menutup laporan dahulu, bukan keluar dari unit.
+addEventListener('popstate',()=>{if(laporan.terbuka()){SFX.balik();laporan.sorok();$('holo').focus({preventScroll:true})}});
+function bukaLaporan(jenis,k,u){setTimeout(()=>{if(laporan.terbuka())return;history.pushState({aras},'');laporan.buka(jenis,k,u)},calm?0:420)}
+const skrinData=(u,k)=>[['Statistik kes '+k,'stat-'+k,'statistik'],['Senarai murid '+k,'murid-'+k,'murid']].map(([n,m,jenis])=>
+  ({n,d:u,m,pautan:true,go:()=>{SFX.pautan();bukaLaporan(jenis,k,u)}}));
+const HALA_PENGAWAS={'pengawas-harian':'harian','pengawas-mingguan':'mingguan','pengawas-laporan':'rekod','pengawas-petugas':'pasukan'};
 const skrinPautan=(u,senarai)=>senarai.map(([kod,n,m])=>{
-  let url=sesi.disiplin.pautan?.[kod]||'';const ok=/^https:\/\//.test(url);
+  let url=sesi.disiplin.pautan?.[kod]||'';const ok=pautanSah(url);
+  // buka terus bahagian yang betul dalam sistem Laporan Pengawas
+  if(ok&&HALA_PENGAWAS[kod]&&/\/laporan-pengawas(\/|$)/.test(new URL(url).pathname)&&!url.includes('#'))url+='#'+HALA_PENGAWAS[kod];
   // borang pengawas menerima token sesi bilik dalam serpihan URL, sama seperti versi 3D
   if(ok&&kod.startsWith('pengawas-')&&sesi.disiplin.token)url+=(url.includes('#')?'&':'#')+'t='+encodeURIComponent(sesi.disiplin.token);
   return{n,d:ok?u:u+' · belum ada pautan',m,pautan:true,go:()=>{if(ok){SFX.pautan();bukaPautan(url)}else toast('Pautan untuk skrin ini belum diisi.')}}});
@@ -617,7 +656,7 @@ cv.addEventListener('pointerup',e=>{
   if(!h)return;const i=h.object.userData.i;
   if(i===cur())open(i);else step(mod(i-cur()+N/2,N)-N/2>0?1:-1)});
 cv.addEventListener('pointercancel',()=>{sx=null;target=Math.round(target);base=null});
-addEventListener('keydown',e=>{if(!$('start').hidden||e.target.closest?.('button'))return;SFX.hidup();if(e.key==='Backspace'&&aras)history.back();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Enter')open(cur());if(e.key==='Escape'){close();pilihanUndur(false)}});
+addEventListener('keydown',e=>{if(!$('start').hidden||laporan.terbuka()||e.target.closest?.('button'))return;SFX.hidup();if(e.key==='Backspace'&&aras)history.back();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Enter')open(cur());if(e.key==='Escape'){close();pilihanUndur(false)}});
 
 /* arah kamera belakang sebenar, supaya stabil walaupun telefon ditegakkan */
 addEventListener('deviceorientation',e=>{

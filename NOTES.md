@@ -1,5 +1,10 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.14.5, Hologram 2.12.0 (laporan terus)
+
+- `hologram/laporan.js`: Statistik kes dan Senarai murid (rokok, ponteng, gaduh, sahsiah) dibaca terus daripada pelayan Bilik Disiplin (`statistikUnit`, `senaraiUnit`) dan dipaparkan dalam hologram.
+- Tiada lagi pautan ke bilik 3D. `pautanSah()` juga menolak pautan ke bilik yang dihantar oleh pelayan; skrin itu memaparkan "belum ada pautan". Pertukaran ke lobi 3D melalui Menu dikekalkan.
+
 ## Virtual School 3.14.4 (angkasawan realistik)
 
 - `angkasawan.js`: angkasawan Stesen Orbit dibina daripada badan avatar bertulang (sut tekanan, topi keledar bervisor emas, beg sokongan hayat). Model lama hanya paparan sementara semasa memuat.
