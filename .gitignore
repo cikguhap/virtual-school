@@ -1,0 +1,7 @@
+# Elak fail rahsia dan data murid daripada di-commit
+.env
+.env.*
+!.env.example
+*.csv
+*.xlsx
+*.xls
