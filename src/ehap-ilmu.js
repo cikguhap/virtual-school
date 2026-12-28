@@ -151,7 +151,7 @@ export const TOPIK = [
       'Ketik skrin sekali: pelayar hanya membenarkan bunyi selepas sentuhan pertama.',
       'Semak volum media dan suis senyap telefon (iPhone: suis di sisi).',
       'Tetapan bunyi dikongsi oleh semua bilik.',
-    ]) + '\nMuzik latar lobi ialah gubahan asal Sekolah Maya dan menurun perlahan apabila anda masuk bilik.',
+    ]) + '\nSetiap tema lobi mempunyai bunyi persekitarannya sendiri (haiwan, air, cuaca atau stesen angkasa), 20% lebih perlahan daripada muzik latar.\nMuzik latar lobi ialah gubahan asal Sekolah Maya dan menurun perlahan apabila anda masuk bilik.',
   },
   {
     id: 'versi', label: 'Versi lama',

@@ -1,5 +1,6 @@
 // Haiwan prosedural tambahan dan kesan air: kipas ekor merak, bangau, ikan, lumba-lumba, kucing dan riak.
 import * as T from 'three';
+import { isyarat } from './isyarat.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bahan, rawak } from './alat.js';
 import { modelSendiri, kawanan, rnd, tampal } from './alam.js';
@@ -84,8 +85,8 @@ export function riakAir(s, n = 8, y = 0, warna = '#e8f4f2') {
   // Titisan air yang terpercik
   const P = 240, pp = new Float32Array(P * 3).fill(-99), pv = Array.from({ length: P }, () => [0, 0, 0, 9]), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); const pt = new T.Points(pg, new T.PointsMaterial({ color: warna, size: 0.07, transparent: true, opacity: 0.8, depthWrite: false })); pt.frustumCulled = false; s.add(pt); let kp = 0;
   return {
-    kocak(x, z, R = 0.8, percik = 10, naik = 1.6) { const i = kini++ % n; O.position.set(x, y + 0.02, z); O.scale.setScalar(R); O.updateMatrix(); j.setMatrixAt(i, O.matrix); j.instanceMatrix.needsUpdate = true; D[i] = { t: 0, L: 1.6 + R * 0.6 }; for (let q = 0; q < percik; q++) { const e = kp++ % P, a = Math.random() * 6.28, v = Math.random() * R * 1.1; pp.set([x, y + 0.03, z], e * 3); pv[e] = [Math.cos(a) * v, naik * (0.5 + Math.random() * 0.7), Math.sin(a) * v, 0]; } },
-    semprot(x, h, z, vx, vy, vz) { const e = kp++ % P; pp.set([x, h, z], e * 3); pv[e] = [vx + rnd(-0.35, 0.35), vy + rnd(-0.4, 0.4), vz + rnd(-0.35, 0.35), 0]; },
+    kocak(x, z, R = 0.8, percik = 10, naik = 1.6) { isyarat.hantar('kocak', x, z, Math.min(1, 0.55 + percik / 24)); const i = kini++ % n; O.position.set(x, y + 0.02, z); O.scale.setScalar(R); O.updateMatrix(); j.setMatrixAt(i, O.matrix); j.instanceMatrix.needsUpdate = true; D[i] = { t: 0, L: 1.6 + R * 0.6 }; for (let q = 0; q < percik; q++) { const e = kp++ % P, a = Math.random() * 6.28, v = Math.random() * R * 1.1; pp.set([x, y + 0.03, z], e * 3); pv[e] = [Math.cos(a) * v, naik * (0.5 + Math.random() * 0.7), Math.sin(a) * v, 0]; } },
+    semprot(x, h, z, vx, vy, vz) { isyarat.hantar('sembur', x, z); const e = kp++ % P; pp.set([x, h, z], e * 3); pv[e] = [vx + rnd(-0.35, 0.35), vy + rnd(-0.4, 0.4), vz + rnd(-0.35, 0.35), 0]; },
     kemas(dt) { D.forEach((d, i) => { d.t += dt; const k = d.t / d.L; aK.setXY(i, Math.min(1.4, k * 1.2), Math.max(0, 1 - k)); }); aK.needsUpdate = true; for (let e = 0; e < P; e++) { const v = pv[e]; if (v[3] > 3) continue; v[3] += dt; v[1] -= 6.5 * dt; pp[e * 3] += v[0] * dt; pp[e * 3 + 1] += v[1] * dt; pp[e * 3 + 2] += v[2] * dt; if (pp[e * 3 + 1] < y - 0.05) { v[3] = 9; pp[e * 3 + 1] = -99; } } pg.attributes.position.needsUpdate = true; },
   };
 }

@@ -1,5 +1,13 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.15.0 (kesan bunyi setiap tema lobi)
+
+- `baharu/src/kesan.js`: 112 klip dalam `baharu/audio/kesan/`, peraturan setiap tema dalam `TEMA`. Bunyi melekat pada benda yang sedang kelihatan (jarak dan arah), tapak kaki mengikut pergerakan sebenar, acara mengikut `alam.senarai()`.
+- Kelantangan: `NISBAH = 0.8` (20% kurang daripada muzik latar). `LUFS_LAGU` mesti diukur semula jika MP3 lagu ditukar (`ffmpeg -i fail.mp3 -af ebur128 -f null -`). `imbang()` merendahkan semua bunyi apabila banyak berbunyi serentak.
+- `isyarat.js`: percikan air, semburan gajah, bunga api dan guruh. `suasana.js` (sintesis lama) kini hanya sandaran apabila klip tidak dapat dimuat turun.
+- Lesen dan perakam: `baharu/audio/LESEN-BUNYI.md`. Jangan buang fail ini.
+- Diuji dalam Chrome tanpa GPU: kelima-lima tema, 60 saat setiap satu; campuran kesan paling kuat sekitar 80% daripada purata muzik (76% Atrium, 85% Orbit pada bahagian lagu yang perlahan). Belum diuji pada telefon sebenar.
+
 ## Virtual School 3.14.5, Hologram 2.12.0 (laporan terus)
 
 - `hologram/laporan.js`: Statistik kes dan Senarai murid (rokok, ponteng, gaduh, sahsiah) dibaca terus daripada pelayan Bilik Disiplin (`statistikUnit`, `senaraiUnit`) dan dipaparkan dalam hologram.
@@ -100,7 +108,7 @@
 ## Virtual School 3.7.0 (muzik latar tema)
 
 - `baharu/src/lagu.js` memainkan `baharu/audio/<id tema>.mp3` (ganti fail dengan nama sama untuk tukar lagu, dan naikkan `VERSI`). `src/muzik.js` (muzik sintesis) tidak lagi digunakan oleh lobi baharu.
-- Bunyi suasana (`suasana.js`) diperlahankan kepada 0.4. MP3 tidak disimpan oleh service worker.
+- Bunyi suasana (`suasana.js`, diganti oleh `kesan.js` sejak 3.15.0) diperlahankan kepada 0.4. MP3 tidak disimpan oleh service worker.
 
 ## Virtual School 3.6.0 (maklum balas lobi)
 

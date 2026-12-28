@@ -2,7 +2,7 @@
 // Disalurkan melalui bas induk bunyi.js, jadi butang bunyi tiga keadaan mengawalnya (termasuk pada iPhone).
 import { bilaAudioSedia, bunyi } from '../../src/bunyi.js';
 
-const KUAT = 1.6;
+export const KUAT = 1.6;
 
 export function lagu(gaya) {
   const a = new Audio(new URL(`../audio/${gaya}.mp3`, import.meta.url));
@@ -11,6 +11,7 @@ export function lagu(gaya) {
   const kuat = (v, s) => bas && bas.gain.setTargetAtTime(v, ctx.currentTime, s);
   const main = () => { if (bas && !pudarkan && !document.hidden && a.paused) a.play().catch(() => { /* dicuba lagi pada sentuhan seterusnya */ }); };
   return {
+    nod: () => bas,      // untuk ujian
     mula() {
       bilaAudioSedia((c, induk) => { ctx = c; bas = ctx.createGain(); bas.gain.value = 0.0001; ctx.createMediaElementSource(a).connect(bas).connect(induk); main(); kuat(KUAT, 1); });
       bunyi.cuba?.();   // main terus jika pelayar sudah membenarkan bunyi (selepas log masuk atau tukar tema)

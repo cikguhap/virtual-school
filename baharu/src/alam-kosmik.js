@@ -88,5 +88,5 @@ export function kosmik(s, bumi, jejariBumi = 27, ringan = false) {
   const tirai = new T.Group(); for (const [R, y, H] of [[12.5, 24.6, 4.6], [10.2, 25.6, 3.6], [14.8, 23.2, 3.4]]) { const c = new T.CylinderGeometry(R * 1.12, R, H, 160, 1, true).translate(0, y + H / 2 - 0.4, 0); tirai.add(jejaring(c, am, 0, 0, 0, false)); } tirai.rotation.set(0.42, 0, 0.2); tirai.scale.setScalar(jejariBumi / 27); tirai.visible = false; bumi.add(tirai);
   A.pelawat('aurora', [10, 26], () => ({ lama: 40, tamat: () => { tirai.visible = false; }, kemas(u, k) { tirai.visible = true; aur.t.value = k; aur.k.value = timbul(k, 40, 5); } }), { awal: 1 });
   luarStesen(s, A, { ak: angkasawan });
-  A.obj = { st, ak, pt, kepala, nova }; A.panas(12); return A;
+  A.obj = { ...A.obj, st, ak, pt, kepala, nova }; A.panas(12); return A;
 }

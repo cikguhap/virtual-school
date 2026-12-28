@@ -248,6 +248,6 @@ export async function hutan(s, R, ringan = false) {
   // Haiwan darat turut berada dalam teduhan pokok
   for (const k of ['gajah', 'rusa', 'harimau', 'arnab', 'merak', 'betina', 'ular']) tampal(K[k].material, 'teduh', (x) => pasangTeduh(x));
   A.badan(K, { gajah: { darat: 1 }, rusa: { darat: 1 }, harimau: { darat: 1 }, arnab: { darat: 1 }, merak: { darat: 1 }, betina: { darat: 1 }, ular: { darat: 1 }, bangauAir: { darat: 1, rata: 1 }, bangau: { r: 0.7 }, bayan: { r: 0.7 }, tiung: { r: 0.7 }, helang: { r: 0.7 }, ikan: {} }); A.jasad.ikut(kipas.j, K.merak, 2);
-  A.K = K; A.M = M; A.panas(24); return A;
+  A.K = K; A.M = M; A.sungai = TITIK; A.panas(24); return A;
 }
 export { tanah };
