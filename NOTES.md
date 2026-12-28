@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.15.1 (pelarasan bunyi)
+
+- `NISBAH = 0.4`: kesan bunyi 40% daripada muzik latar (menggantikan 80% dalam 3.15.0).
+- Dibuang atas permintaan pengguna: laut dalam, ikan mematuk karang, ketam, dron, dron mengimbas, lengan robotik, wau bulan, nafas lumba-lumba.
+- Siulan bunga api kini rakaman sebenar (`siul1`, `siul2`), bermula kira-kira 1.4 saat sebelum letupan.
+
 ## Virtual School 3.15.0 (kesan bunyi setiap tema lobi)
 
 - `baharu/src/kesan.js`: 112 klip dalam `baharu/audio/kesan/`, peraturan setiap tema dalam `TEMA`. Bunyi melekat pada benda yang sedang kelihatan (jarak dan arah), tapak kaki mengikut pergerakan sebenar, acara mengikut `alam.senarai()`.

@@ -1,17 +1,17 @@
 // Kesan bunyi setiap tema lobi: rakaman dan sintesis dalam baharu/audio/kesan (sumber: LESEN-BUNYI.md).
 // Bunyi mengikut benda yang benar-benar ada di sekeliling pengguna: jarak menentukan kelantangan, arah kamera menentukan kiri atau kanan.
-// Kelantangan: bunyi paling kuat = 80% kelantangan muzik latar tema itu (20% lebih rendah). Butang bunyi tiga keadaan mengawal kedua-duanya.
+// Kelantangan: bunyi paling kuat = 40% kelantangan muzik latar tema itu. Butang bunyi tiga keadaan mengawal kedua-duanya.
 import { bilaAudioSedia } from '../../src/bunyi.js';
 import { KUAT as KUAT_LAGU } from './lagu.js';
 import { isyarat } from './isyarat.js';
 import { suasana } from './suasana.js';
 
-export const NISBAH = 0.8;                 // 1 = sama kuat dengan muzik latar
+export const NISBAH = 0.4;                 // 1 = sama kuat dengan muzik latar
 const LUFS_KLIP = -16;                     // semua klip disamakan pada paras ini
 const LUFS_LAGU = { atrium: -15.4, malam: -15.1, orbit: -14.5, semporna: -14.5, terumbu: -14.7 };      // diukur daripada MP3; ukur semula jika lagu ditukar
 const HAD_SUARA = 9;                       // bunyi serentak paling banyak (tidak termasuk gelung)
 /** Tempoh gelung (saat). Fail mempunyai sambungan 0.12 s di kedua-dua hujung supaya gelung tidak terputus. */
-const GELUNG = { sungai: 23.5, rimba: 30.3, daun: 14, ombak: 24.6, kecipak: 13.1, anginLaut: 13, perahu: 9.9, wau: 11.5, cengkerik: 11.5, hujan: 14.3, payung: 11.1, anginMalam: 13.4, ribut: 13.4, salji: 13.4, bandar: 13.5, kelkatu: 8.5, basikal: 3.7, bawahLaut: 16, stesen: 16, dron: 4, ufo: 8.5, roket: 8.5 };
+const GELUNG = { sungai: 23.5, rimba: 30.3, daun: 14, ombak: 24.6, kecipak: 13.1, anginLaut: 13, perahu: 9.9, cengkerik: 11.5, hujan: 14.3, payung: 11.1, anginMalam: 13.4, ribut: 13.4, salji: 13.4, bandar: 13.5, kelkatu: 8.5, basikal: 3.7, stesen: 16, ufo: 8.5, roket: 8.5 };
 const TEPI = 0.06, rnd = (a, b) => a + Math.random() * (b - a), pilih = (a) => a[(Math.random() * a.length) | 0], had = (x) => Math.max(0, Math.min(1, x));
 
 // ---------- Punca bunyi dalam dunia ----------
@@ -19,7 +19,7 @@ const TEPI = 0.06, rnd = (a, b) => a + Math.random() * (b - a), pilih = (a) => a
 const kawan = (...K) => () => { const o = []; K.forEach((k, q) => { if (!k?.visible) return; const m = k.instanceMatrix.array; for (let i = 0; i < k.count; i++) { const e = i * 16; if (Math.abs(m[e]) + Math.abs(m[e + 1]) + Math.abs(m[e + 2]) > 0.02) o.push({ id: `${q}-${i}`, x: m[e + 12], z: m[e + 14] }); } }); return o; };
 const benda = (...G) => () => G.flat().filter((g) => g?.visible).map((g) => ({ id: g.uuid, x: g.position.x, z: g.position.z }));
 
-/** Peraturan setiap tema. v: kuat (1 = 80% muzik), d: jarak bunyi penuh (m), maks: jarak bunyi hilang (m), tunggu: selang rawak (s).
+/** Peraturan setiap tema. v: kuat (1 = NISBAH x muzik), d: jarak bunyi penuh (m), maks: jarak bunyi hilang (m), tunggu: selang rawak (s).
     alas: sentiasa berbunyi; gelung: melekat pada benda terdekat; acak: suara sekali-sekala; jalan: tapak kaki; acara: apabila acara bermula; isyarat: kejadian tepat. */
 const TEMA = {
   atrium({ K, sungai }, saya) {
@@ -48,12 +48,11 @@ const TEMA = {
     const L = [obj.lepa0, obj.lepa1, obj.lepa2], P = [obj.perahu0, obj.perahu1], S = [obj.sampan0, obj.sampan1, obj.sampan2];
     return {
       alas: { ombak: 0.36, kecipak: 0.2, anginLaut: 0.1 },
-      gelung: [{ klip: 'perahu', dari: benda(L, P), v: 0.35, d: 15, maks: 48 }, { klip: 'wau', dari: benda(obj.wau), v: 0.16, d: 45, maks: 90 }],
+      gelung: [{ klip: 'perahu', dari: benda(L, P), v: 0.35, d: 15, maks: 48 }],
       acak: [
         { dari: kawan(K.camar, K.datang), klip: ['camar1', 'camar2', 'camar3'], tunggu: [2.5, 6], awal: [0.3, 2], v: 0.75, d: 14, maks: 50 },
         { dari: kawan(K.hinggap), klip: ['camar2', 'camar3'], tunggu: [8, 18], v: 0.6, d: 8, maks: 22 },
         { dari: kawan(K.lumba), klip: ['lumba'], tunggu: [3, 6], awal: [0.1, 0.8], v: 0.7, d: 20, maks: 50 },
-        { dari: kawan(K.lumba), klip: ['nafasLumba'], tunggu: [0.9, 2], v: 0.45, d: 18, maks: 45 },
         { dari: kawan(K.bangau), klip: ['paruh'], tunggu: [9, 20], v: 0.35, d: 40, maks: 80 },
         { dari: benda(L, P), klip: ['layar'], tunggu: [3, 7], v: 0.5, d: 16, maks: 48 },
         { dari: benda(L, P, S), klip: ['keriut1', 'keriut2', 'keriut3'], tunggu: [5, 12], v: 0.45, d: 14, maks: 40 },
@@ -78,12 +77,11 @@ const TEMA = {
       ],
       jalan: [{ dari: kaki, klip: () => (putih() ? ['tapakSalji1', 'tapakSalji2', 'tapakSalji3'] : ['tapak1', 'tapak2', 'tapak3']), langkah: 0.72, v: 0.24, d: 3.5, maks: 13 }, { dari: () => (putih() ? diri() : []), klip: ['tapakSalji1', 'tapakSalji2', 'tapakSalji3'], langkah: 0.7, v: 0.4, d: 5, maks: 9 }],
       acara: { 'kapal-terbang': { klip: ['kapal'], lewat: 8.5, v: 0.5 } },
-      isyarat: { api: { klip: ['bungaApi1', 'bungaApi2', 'bungaApi3'], v: 0.65, d: 80, maks: 200, lewat: 0.22 }, siul: { klip: ['siul'], v: 0.22, d: 80, maks: 200 }, guruh: { klip: ['guruh1', 'guruh2', 'guruh3'], v: 1, lewat: 0.9 } },
+      isyarat: { api: { klip: ['bungaApi1', 'bungaApi2', 'bungaApi3'], v: 0.65, d: 80, maks: 200, lewat: 0.22 }, siul: { klip: ['siul1', 'siul2'], v: 0.4, d: 80, maks: 200 }, guruh: { klip: ['guruh1', 'guruh2', 'guruh3'], v: 1, lewat: 0.9 } },
     };
   },
   terumbu({ K }) {
     return {
-      alas: { bawahLaut: 0.36 },
       acak: [
         { dari: kawan(K.paus), klip: ['paus1', 'paus2', 'paus3'], tunggu: [9, 16], awal: [0.5, 3], v: 0.95, d: 26, maks: 75 },
         { dari: kawan(K.sirip), klip: ['pausSirip'], tunggu: [10, 16], awal: [0.5, 3], v: 0.95, d: 28, maks: 75 },
@@ -93,8 +91,6 @@ const TEMA = {
         { dari: kawan(K.kakap, K.tongkol), klip: ['kawanIkan'], tunggu: [4, 8], v: 0.3, d: 12, maks: 26 },
         { dari: kawan(K.sotong), klip: ['jet'], tunggu: [1.6, 4], v: 0.4, d: 11, maks: 24 },
         { dari: kawan(K.kurita), klip: ['jet', 'gelembung2'], tunggu: [6, 13], v: 0.35, d: 9, maks: 20 },
-        { dari: kawan(K.kecil, K.karangI, K.badut), klip: ['gigit'], tunggu: [5, 11], v: 0.3, d: 8, maks: 18 },
-        { dari: kawan(K.ketam), klip: ['ketam'], tunggu: [5, 11], v: 0.35, d: 5, maks: 14 },
         { dari: kawan(K.obor), klip: ['obor'], tunggu: [10, 22], v: 0.25, d: 11, maks: 24 },
         { dari: kawan(K.selam), klip: ['selam'], tunggu: [5, 6.2], awal: [0.2, 1], v: 0.75, d: 11, maks: 28 },
         { klip: ['gelembung', 'gelembung2'], tunggu: [3, 8], v: 0.35 },
@@ -104,11 +100,9 @@ const TEMA = {
   orbit({ K, obj }) {
     return {
       alas: { stesen: 0.34 },
-      gelung: [{ klip: 'dron', dari: benda(obj.dron || []), v: 0.26, d: 2.6, maks: 12 }, { klip: 'ufo', dari: benda(obj.pt), v: 0.6, d: 16, maks: 90 }, { klip: 'roket', dari: benda(obj.ua), v: 0.6, d: 74, maks: 170, gerak: 2.5 }],
+      gelung: [{ klip: 'ufo', dari: benda(obj.pt), v: 0.6, d: 16, maks: 90 }, { klip: 'roket', dari: benda(obj.ua), v: 0.6, d: 74, maks: 170, gerak: 2.5 }],
       acak: [
         { klip: ['konsol1', 'konsol2', 'konsol3'], tunggu: [5, 13], v: 0.24 },
-        { dari: benda(obj.dron || []), klip: ['imbas'], tunggu: [7, 15], v: 0.3, d: 4, maks: 13 },
-        { dari: benda(obj.lengan), klip: ['servo'], tunggu: [5, 11], v: 0.45, d: 9, maks: 27 },
         { dari: benda(obj.ak), klip: ['radio'], tunggu: [7, 13], awal: [0.5, 2], v: 0.5, d: 17, maks: 60 },
         { dari: benda(obj.w1), klip: ['kimpal'], tunggu: [3.2, 3.8], awal: [9, 10], v: 0.45, d: 80, maks: 130 },
         { dari: benda(obj.st), klip: ['satelit'], tunggu: [5, 10], awal: [0.5, 2], v: 0.4, d: 38, maks: 90 },
@@ -137,7 +131,7 @@ export function kesan(gaya, alam, saya, pandang, pilihan = {}) {
   function sumber(k, gelung) { const s = ctx.createBufferSource(), b = buf.get(k); s.buffer = b; if (gelung) { s.loop = true; s.loopStart = TEPI; s.loopEnd = Math.min(b.duration, TEPI + GELUNG[k]); } return s; }
   function rangkai(s) { const g = ctx.createGain(); g.gain.value = 0; let n = s.connect(g), p = null; if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); n = n.connect(p); } n.connect(bas); return { s, g, p }; }
   function mulaAlas(k) { const r = rangkai(sumber(k, true)); r.s.start(0, TEPI + Math.random() * GELUNG[k] * 0.9); alas.set(k, r); }
-  /** Imbangan: semua klip sama kuat, jadi jumlah kuasa bunyi serentak = jumlah v². Apabila melebihi 1, semuanya direndahkan supaya campuran kekal di bawah 80% muzik. */
+  /** Imbangan: semua klip sama kuat, jadi jumlah kuasa bunyi serentak = jumlah v². Apabila melebihi 1, semuanya direndahkan supaya campuran kekal di bawah NISBAH x muzik. */
   function imbang(s = 0.12) {
     let j = 0; for (const r of alas.values()) j += (r.v || 0) ** 2; for (const r of P.gelung || []) if (r.nod) j += (r.v2 || 0) ** 2; for (const a of aktif) j += a.v ** 2;
     bas.gain.setTargetAtTime(1 / Math.sqrt(Math.max(1, j)), ctx.currentTime, s);

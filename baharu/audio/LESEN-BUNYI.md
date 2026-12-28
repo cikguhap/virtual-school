@@ -14,6 +14,7 @@ Setiap klip dilesenkan oleh perakamnya: CC0, atau CC BY 3.0 (https://creativecom
 
 | Klip | Rakaman asal | Perakam | Lesen |
 |---|---|---|---|
+| `siul1`, `siul2` | [Fireworks 2 16.wav](http://www.freesound.org/people/ramagochi/sounds/119647/) | ramagochi | CC-BY |
 | `bungaApi1-3` | [fireworks_2009_distant.wav](http://www.freesound.org/people/matucha/sounds/115546/) | matucha | CC-BY |
 | `gelak1`, `gelak2` | [small group laugh 2.flac](http://www.freesound.org/people/Corsica_S/sounds/30039/) | Corsica_S | CC-BY |
 | `gelak1`, `gelak2` | [small group laugh 6.flac](http://www.freesound.org/people/Corsica_S/sounds/30043/) | Corsica_S | CC-BY |
@@ -51,4 +52,4 @@ Setiap klip dilesenkan oleh perakamnya: CC0, atau CC BY 3.0 (https://creativecom
 
 ## Dijana dengan kod untuk projek ini (tiada bahan pihak ketiga)
 
-Paus, jerung, penyu, ikan, sotong, obor-obor, ketam, penyelam, gelembung dan laut dalam; camar, lumba-lumba, helang, ular, kipas merak, semburan air, paruh bangau, layar, dayung, wau; dengkuran kucing, kelkatu, basikal, loceng, perbualan (gumam tanpa perkataan), siulan bunga api, bandar jauh; semua bunyi Stesen Orbit.
+Paus, jerung, penyu, ikan, sotong, obor-obor, penyelam dan gelembung; camar, lumba-lumba, helang, ular, kipas merak, semburan air, paruh bangau, layar, dayung; dengkuran kucing, kelkatu, basikal, loceng, perbualan (gumam tanpa perkataan), bandar jauh; semua bunyi Stesen Orbit.
