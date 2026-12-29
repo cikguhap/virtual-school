@@ -49,3 +49,22 @@ export function pokokPasu(b = 7, s = 1, warna = '#d9d4ca') {
   if (!mTanah) { mTanah = bahan({ color: '#8d7f6c', roughness: 1 }); tekstur('h-lantai.webp').then((t) => { mTanah.map = t; mTanah.needsUpdate = true; }); } const tn = jejaring(new T.CircleGeometry(0.28, 28).rotateX(-PI / 2), mTanah, 0, 0.45, 0); badan.add(tn); g.add(badan);
   const t = tumbuhan(k, 1 + n % 3); t.position.y = 0.44; t.rotation.y = n * 2.1; t.scale.setScalar(0.92); g.add(t); g.scale.setScalar(s); return g;
 }
+
+/** Kurung dedaun di dalam bilik: bucu daun yang melepasi dinding dilipat masuk dengan lembut.
+ *  p: pokok yang sudah ditambah ke induknya; had: { x1, x2, z1, z2 } muka dalam dinding dalam koordinat induk. */
+export function kurungDaun(p, had) {
+  const induk = p.parent; induk.updateWorldMatrix(true, false); p.updateWorldMatrix(false, true);
+  const balik = induk.matrixWorld.clone().invert(), v = V(), L = 0.22;
+  const lipat = (u, a, b) => (u < a + L ? a + L * Math.exp((u - a - L) / L) : u > b - L ? b - L * Math.exp((b - L - u) / L) : u);
+  p.traverse((o) => {
+    if (!o.isMesh || o.material !== mDaun) return;
+    const M = balik.clone().multiply(o.matrixWorld), N = M.clone().invert(), geo = o.geometry.clone(), q = geo.attributes.position;
+    let ubah = false;
+    for (let i = 0; i < q.count; i++) {
+      v.fromBufferAttribute(q, i).applyMatrix4(M); const x = lipat(v.x, had.x1, had.x2), z = lipat(v.z, had.z1, had.z2);
+      if (x === v.x && z === v.z) continue; v.x = x; v.z = z; v.applyMatrix4(N); q.setXYZ(i, v.x, v.y, v.z); ubah = true;
+    }
+    if (ubah) { geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox(); o.geometry = geo; } else geo.dispose();
+  });
+  return p;
+}
