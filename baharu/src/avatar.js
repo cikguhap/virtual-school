@@ -5,6 +5,8 @@ import { aset, rawak } from './alat.js';
 import { buatPayung } from './payung.js';
 import { binaKasut, KASUT_BAJU } from './kasut.js';
 
+/** Tudung uniform: satu fesyen sahaja bagi murid, pengawas dan NPC pengawas. */
+export const TUDUNG_SEKOLAH = [['tudung-sekolah', 'Tudung sekolah']];
 /** Kelajuan (m/s): berjalan pantas, berlari, dan had kelajuan sebelum gerakan bertukar kepada lari. */
 export const LAJU_JALAN = 2.5, LAJU_LARI = 4.4, HAD_JALAN = 3.1;
 export const KULIT = ['#f3cfae', '#e0b089', '#c68e62', '#9a6844', '#6b4630'];
@@ -21,12 +23,13 @@ export const PAKAIAN = {
 // Uniform sementara: bentuk pakaian sedia ada dengan kain dan warna sendiri (tukar di sini apabila uniform sebenar diterima).
 const KAIN = (w) => ({ w, r: 0.85, peta: 'tudung-kain.webp', ulang: [5, 5] }), KURUNG = (baju, kain) => ({ asas: 'kurung-klasik', mat: { baju: KAIN(baju), kain: KAIN(kain), lengan: KAIN(baju), kasut: { w: '#fff', r: 0.42, peta: 'kasut-hitam.webp' } } });
 const SERAGAM = {
-  'seragam-l-murid': { asas: 'l-formal', buang: ['tali'], mat: { baju: { w: '#dedfe2', peta: 'seragam-murid.webp' } } },
+  'seragam-l-murid': { asas: 'seragam-l-kemas', mat: { baju: { w: '#dedfe2', peta: 'seragam-murid-kemas.webp' }, tali: { w: '#6b1222' } } },
+  'seragam-l-murid-pendek': { asas: 'seragam-l-kemas', pendek: true, mat: { baju: { w: '#dedfe2', peta: 'seragam-murid-kemas.webp' }, tali: { w: '#6b1222' } } },
   'seragam-l-pengawas': { asas: 'seragam-l-kemas', mat: { baju: { peta: 'seragam-pengawas.webp' }, tali: { w: '#6b1222' } } },
   'seragam-p-murid': KURUNG('#dcdde0', '#4fa3b5'),
   'seragam-p-pengawas': { ...KURUNG('#86b4e4', '#17181b'), tudung: '#86b4e4' },
 };
-export const UNIFORM = { murid: { L: [['seragam-l-murid', 'Uniform murid']], P: [['seragam-p-murid', 'Uniform murid']] }, pengawas: { L: [['seragam-l-pengawas', 'Uniform pengawas']], P: [['seragam-p-pengawas', 'Uniform pengawas']] } };
+export const UNIFORM = { murid: { L: [['seragam-l-murid-pendek', 'Lengan pendek'], ['seragam-l-murid', 'Lengan panjang']], P: [['seragam-p-murid', 'Uniform murid']] }, pengawas: { L: [['seragam-l-pengawas', 'Uniform pengawas']], P: [['seragam-p-pengawas', 'Uniform pengawas']] } };
 const pemuat = new T.TextureLoader();
 // ---------- Avatar ----------
 // Badan: rakaman gerakan manusia (aset/gerak.js). Muka: kerdipan, arah pandangan, pernafasan dan pertuturan dijana secara langsung.
@@ -39,10 +42,11 @@ const ubah = (f, { mat = {}, buang = [] }) => ({ ...f, L: f.L.filter((e) => !bua
 function muatFail(id) {
   if (failBahagian.has(id)) return failBahagian.get(id);
   const u = SERAGAM[id], [asal, warna] = id.split('+'); let p;
-  if (u) p = muatFail(u.asas).then((f) => ubah(f, u)); else if (warna) p = muatFail(asal).then((f) => ({ ...f, L: f.L.map((e) => (/^(tudung|rim)/.test(e.nama) ? { ...e, mat: { ...e.mat, ...KAIN(warna) } } : e)) }));
+  if (u) p = muatFail(u.asas).then((f) => ({ ...ubah(f, u), pendek: u.pendek })); else if (warna) p = muatFail(asal).then((f) => ({ ...f, L: f.L.map((e) => (/^(tudung|rim)/.test(e.nama) ? { ...e, mat: { ...e.mat, ...KAIN(warna) } } : e)) }));
   else p = import(`../aset/b-${id}.js`).then((m) => (/^rambut-(panjang|bob)/.test(id) ? { ...m.default, L: m.default.L.map((e) => ({ ...e, labuh: 1 })) } : m.default));      // rambut labuh memang menutup telinga
   p.catch(() => failBahagian.delete(id)); failBahagian.set(id, p); return p;
 }
+const salinanPendek = new WeakMap(), lenganPendek = (e) => { if (!salinanPendek.has(e)) salinanPendek.set(e, { ...e, pendek: true }); return salinanPendek.get(e); };
 const muatPeta = (n, warna = true) => { if (!petaBahagian.has(n)) petaBahagian.set(n, pemuat.loadAsync(aset(n)).then((t) => { t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (warna) t.colorSpace = T.SRGBColorSpace; return t; })); return petaBahagian.get(n); };
 // Geometri dinyahkod sekali bagi setiap bahagian dan dikongsi oleh semua avatar. Indeks ringan: bucu dalam sel 1.4 cm (muka 0.5 cm)
 // yang sehala dan sekawasan tekstur dicantum
@@ -66,8 +70,28 @@ function tahapButiran(j, ringan) {
   }
   j.geometry = ringan ? u.ringan : u.penuh; j.visible = !(ringan && TERSOROK.has(j.name)); j.castShadow = !ringan && !u.e.mat.lut;
 }
+/** Kedudukan bucu di sepanjang lengan atas: 0 bahu, 1 siku, lebih 1 lengan bawah dan tangan; -1 bukan lengan. */
+function sepanjangLengan(G, rangka) {
+  const P = G.attributes.position, J = G.attributes.skinIndex, W = G.attributes.skinWeight, o = new Float32Array(P.count).fill(-1), v = new T.Vector3();
+  const tl = (n) => rangka.bones.findIndex((b) => b.name === n), di = (i) => new T.Vector3().setFromMatrixPosition(rangka.boneInverses[i].clone().invert());
+  for (const s of ['Left', 'Right']) {
+    const bahu = di(tl(s + 'Arm')), a = di(tl(s + 'ForeArm')).sub(bahu), L2 = a.lengthSq(), lengan = new Set(rangka.bones.map((b, i) => (b.name.startsWith(s) && /(Arm|Hand)/.test(b.name) ? i : -1)));
+    for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (lengan.has(J.getComponent(i, k))) w += W.getComponent(i, k); if (w > 0.5) o[i] = v.fromBufferAttribute(P, i).sub(bahu).dot(a) / L2; }
+  }
+  return o;
+}
+const HUJUNG_LENGAN = 0.74;      // lengan pendek berakhir sedikit di atas siku
+function pendekkanLengan(G, rangka) {
+  const t = sepanjangLengan(G, rangka), P = G.attributes.position, J = G.attributes.skinIndex, I = G.index.array, o = [], tl = (n) => rangka.bones.findIndex((b) => b.name === n), di = (n) => new T.Vector3().setFromMatrixPosition(rangka.boneInverses[tl(n)].clone().invert()), paksi = ['Left', 'Right'].map((s) => di(s + 'ForeArm').sub(di(s + 'Arm')));
+  for (let i = 0; i < I.length; i += 3) if (Math.min(t[I[i]], t[I[i + 1]], t[I[i + 2]]) <= HUJUNG_LENGAN) o.push(I[i], I[i + 1], I[i + 2]);
+  for (let i = 0; i < P.count; i++) if (t[i] > HUJUNG_LENGAN) { const a = paksi[P.getX(i) * paksi[0].x > 0 ? 0 : 1], d = t[i] - HUJUNG_LENGAN; P.setXYZ(i, P.getX(i) - a.x * d, P.getY(i) - a.y * d, P.getZ(i) - a.z * d); }      // ratakan hujung lengan
+  // hujung lengan dilonggarkan sedikit supaya kulit tidak menembusi
+  const bh = ['Left', 'Right'].map((s) => di(s + 'Arm')), v = new T.Vector3(); for (let i = 0; i < P.count; i++) if (t[i] > 0.35) { const q = P.getX(i) * paksi[0].x > 0 ? 0 : 1, a = paksi[q]; v.fromBufferAttribute(P, i).sub(bh[q]); v.addScaledVector(a, -v.dot(a) / a.lengthSq()).normalize().multiplyScalar(0.007 * T.MathUtils.smoothstep(t[i], 0.35, 0.7)); P.setXYZ(i, P.getX(i) + v.x, P.getY(i) + v.y, P.getZ(i) + v.z); }
+  const W = G.attributes.skinWeight; for (let i = 0; i < P.count; i++) if (t[i] > 0.4) { const A = tl((P.getX(i) * paksi[0].x > 0 ? 'Left' : 'Right') + 'Arm'); J.setXYZW(i, A, 0, 0, 0); W.setXYZW(i, 1, 0, 0, 0); }      // tidak ikut siku
+  G.setIndex(new T.BufferAttribute(new I.constructor(o), 1));
+}
 async function binaBahagian(e, rangka) {
-  let B = geoAsas.get(e); if (!B) { geoAsas.set(e, (B = nyahkod(e))); if (e.nama === 'baju' || e.nama === 'kain') tandaKain(B, rangka); if (!e.labuh && (e.mat.rambut || /rambut/.test(e.mat.peta || ''))) bukaTelinga(B, rangka); }
+  let B = geoAsas.get(e); if (!B) { geoAsas.set(e, (B = nyahkod(e))); if (e.pendek) pendekkanLengan(B, rangka); if (e.nama === 'baju' || e.nama === 'kain') tandaKain(B, rangka); if (!e.labuh && (e.mat.rambut || /rambut/.test(e.mat.peta || ''))) bukaTelinga(B, rangka); }
   const j = new T.SkinnedMesh(salinGeo(B, true), await binaBahan(e)), a = e.mat; j.userData.asas = B; j.userData.e = e; j.userData.penuh = j.geometry;
   j.name = e.nama; j.frustumCulled = false; j.castShadow = !a.lut; j.receiveShadow = !a.rambut && e.nama !== 'eyes'; if (a.lut) j.renderOrder = 2; j.bind(rangka, new T.Matrix4()); if (!a.lut) for (const m of [j.material].flat()) { m.userData.rangka = rangka; if (B.attributes.kainDuduk) m.defines = { ...m.defines, KAIN: 1, ...(e.nama === 'baju' ? { KAIN_LUAR: 1 } : {}) }; m.onBeforeCompile = sediaDuduk; } return j;
 }
@@ -116,7 +140,7 @@ function nyahkod(e) {
   at('position', P, 3); at('normal', ke(e.n, Int8Array), 3, true); at('uv', U, 2); at('skinIndex', ke(e.j, Uint8Array), 4); at('skinWeight', ke(e.w, Uint8Array), 4, true); if (e.c) at('color', ke(e.c, Uint8Array), 4, true);
   G.setIndex(new T.BufferAttribute(ke(e.i, e.b ? Uint32Array : Uint16Array), 1));
   if (e.nama === 'body') {      // kulit di bawah kolar ditarik ke dalam sedikit supaya tidak menembusi baju semasa leher berpaling
-    const N = G.attributes.normal; let tinggi = 0; for (let i = 1; i < P.length; i += 3) tinggi = Math.max(tinggi, P[i]); const leher = tinggi * 0.862; for (let i = 0; i < P.length / 3; i++) { const y = P[i * 3 + 1], k = T.MathUtils.smoothstep(leher - y, 0, 0.045) * (Math.abs(P[i * 3]) < 0.3 && y > tinggi * 0.6 ? 1 : 0) * 0.012; if (k) { P[i * 3] -= N.getX(i) * k; P[i * 3 + 1] -= N.getY(i) * k; P[i * 3 + 2] -= N.getZ(i) * k; } }
+    const N = G.attributes.normal; let tinggi = 0; for (let i = 1; i < P.length; i += 3) tinggi = Math.max(tinggi, P[i]); const leher = tinggi * 0.862; for (let i = 0; i < P.length / 3; i++) { const y = P[i * 3 + 1], k = T.MathUtils.smoothstep(leher - y, 0, 0.045) * (y > tinggi * 0.6 ? T.MathUtils.smoothstep(0.27 - Math.abs(P[i * 3]), 0, 0.07) : 0) * 0.012; if (k) { P[i * 3] -= N.getX(i) * k; P[i * 3 + 1] -= N.getY(i) * k; P[i * 3 + 2] -= N.getZ(i) * k; } }
   }
   if (e.m) { G.morphTargetsRelative = true; G.morphAttributes.position = e.m.map((m) => { const k = ke(m.k, Uint16Array), d = ke(m.d, Int16Array), q = new Float32Array(P.length); for (let i = 0; i < k.length; i++) for (let c = 0; c < 3; c++) q[k[i] * 3 + c] = d[i * 3 + c] * m.s; return new T.BufferAttribute(q, 3); }); }
   return G;
@@ -136,11 +160,11 @@ export async function avatarModular(k) {
   /** ids: gaya kepala dan pakaian. kasut: 'reka' atau 'reka#warna'; kosong = kasut yang sepadan dengan pakaian. */
   h.pakai = async (ids, kasut) => {
     ids = ids.filter(Boolean); kasut = kasut || ids.map((i) => KASUT_BAJU[i]).find(Boolean); if (kasut) ids = [...ids, `kasut:${kasut}`];
-    const u = ids.find((i) => SERAGAM[i]); if (u) ids = ids.map((i) => (i.startsWith('tudung-') ? `${i}+${SERAGAM[u].tudung || '#dedfe2'}` : i));
-    const v = ++versi, F = await Promise.all(ids.map((i) => (i.startsWith('kasut:') ? { L: [] } : muatFail(i)))), J = await Promise.all(F.map((f, i) => dipakai.has(ids[i]) ? dipakai.get(ids[i]) : ids[i].startsWith('kasut:') ? binaKasut(ids[i].slice(6), k, badan.userData.asas, rangka, ids.includes('p-martha') ? badan.material : null) : Promise.all(f.L.filter((e) => !(kasut && e.nama === 'kasut')).map((e) => binaBahagian(e, rangka))))); if (v !== versi) return false;
+    const u = ids.find((i) => SERAGAM[i]); if (u) ids = ids.map((i) => (i.startsWith('tudung-') ? `tudung-sekolah+${SERAGAM[u].tudung || '#dedfe2'}` : i));
+    const v = ++versi, F = await Promise.all(ids.map((i) => (i.startsWith('kasut:') ? { L: [] } : muatFail(i)))), J = await Promise.all(F.map((f, i) => dipakai.has(ids[i]) ? dipakai.get(ids[i]) : ids[i].startsWith('kasut:') ? binaKasut(ids[i].slice(6), k, badan.userData.asas, rangka, ids.includes('p-martha') ? badan.material : null) : Promise.all(f.L.filter((e) => !(kasut && e.nama === 'kasut')).map((e) => binaBahagian(f.pendek && e.nama === 'baju' ? lenganPendek(e) : e, rangka))))); if (v !== versi) return false;
     for (const [id, l] of dipakai) if (!ids.includes(id)) { l.forEach((j) => { g.remove(j); buangJejaring(j); }); dipakai.delete(id); }
     J.forEach((l, i) => { l.forEach((j) => g.add(j)); dipakai.set(ids[i], l); });
-    const T_ = F.filter((f) => f.badan).map((f) => ke(f.badan, Uint8Array)), out = []; for (let f = 0; f < penuh.length / 3; f++) if (T_.every((b) => (b[f >> 3] >> (7 - (f & 7))) & 1)) out.push(penuh[f * 3], penuh[f * 3 + 1], penuh[f * 3 + 2]);
+    const T_ = F.filter((f) => f.badan).map((f) => ke(f.badan, Uint8Array)), out = [], kulitLengan = F.some((f) => f.pendek) ? sepanjangLengan(badan.userData.asas, rangka) : null; for (let f = 0; f < penuh.length / 3; f++) if (T_.every((b) => (b[f >> 3] >> (7 - (f & 7))) & 1) || (kulitLengan && Math.min(kulitLengan[penuh[f * 3]], kulitLengan[penuh[f * 3 + 1]], kulitLengan[penuh[f * 3 + 2]]) > HUJUNG_LENGAN - 0.2)) out.push(penuh[f * 3], penuh[f * 3 + 1], penuh[f * 3 + 2]);
     const u_ = badan.userData; u_.penuh.setIndex(out); u_.penuh.userData.indeksSendiri = true; if (u_.ringan) { badan.geometry = u_.penuh; buangGeo(u_.ringan); u_.ringan = null; }
     h.R.kain = J.flat().some((j) => j.userData.asas.attributes.kainDuduk);
     h.R.larang = ids.some((i) => i.startsWith('tudung-labuh')) ? 'belakang' : null;   // tudung labuh menutup bahagian belakang
@@ -225,6 +249,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
           const a = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(); a.addScaledVector(luar, (jenis === 'lelaki' ? 0.13 : 0.26) - a.dot(luar));   // perempuan: ruang untuk baju kurung yang kembang
           // Hayunan: lengan bergerak bertentangan dengan paha sebelah yang sama, iaitu seiring dengan paha sebelah lagi
           const ayun = ayunan(h, hadapan); if (hayun > 0.001) a.addScaledVector(hadapan, hayun * (ayun * 0.72 + 0.02 - a.dot(hadapan)));
+          if (hayun < 0.999) a.addScaledVector(hadapan, (1 - hayun) * (-0.01 - a.dot(hadapan)) * 0.9);      // berdiri: lengan tergantung lurus di sisi, tidak ke belakang
           halaKe(lengan, depan, a, santai);
           const atas = di(h.s + 'ForeArm').sub(di(h.s + 'Arm')).normalize(), bawah = di(h.s + 'Hand').sub(di(h.s + 'ForeArm')).normalize(); bawah.lerp(atas, 0.68);
           // Siku: sedikit bengkok sepanjang hayunan, lebih bengkok apabila tangan ke hadapan
@@ -321,6 +346,17 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
         C.quaternion.copy(B.getWorldQuaternion(new T.Quaternion()).invert().multiply(asasTangan(F, P)).multiply(h.songsang)); kepal(n, genggam[n] + (m.j - genggam[n]) * w); bukaJari(n, (m.b || 0) * w);
       }
       if (w < 0.999) { RANTAI.forEach((n, i) => { const b = tulang[n]; b.quaternion.copy(a.copy(b.quaternion).slerp(dulu[i], 1 - w)); }); tulang.Hips.position.lerp(hd, 1 - w); g.updateWorldMatrix(false, true); }
+    }
+    // ---------- Berdiri tegak ----------
+    // Rakaman asal condong ke hadapan dengan pinggul ke belakang. Badan disusun semula pada satu garis tegak: kepala, bahu, pinggul dan buku lali.
+    const sediaBerdiri = (jarak) => {
+      const p = ikatP, L = (p.LeftUpLeg.distanceTo(p.LeftLeg) + p.LeftLeg.distanceTo(p.LeftFoot)) * 0.9965, dx = Math.abs(p.LeftUpLeg.x) - (Math.abs(p.LeftFoot.x) - lebarKaki + jarak * saiz), z = p.LeftUpLeg.z - 0.022 * saiz;
+      return { y: (Math.sqrt(L * L - dx * dx - 0.0005) - (p.LeftUpLeg.y - p.LeftFoot.y)) / saiz, kaki: [jarak, 0, (z - p.LeftFoot.z) / saiz, jenis === 'lelaki' ? 0.1 : 0.04, 0] };
+    }, BERDIRI = sediaBerdiri(jenis === 'lelaki' ? 0.012 : -0.025), BERDIRI_KAIN = sediaBerdiri(0.035);      // kain: kaki dibuka sedikit supaya kain tidak terlipat di tengah
+    function berdiriTegak(t, w) {
+      if (w < 0.003) return; g.updateWorldMatrix(true, true); const s = Math.sin(t * 0.42 + M.fasa), B = R.kain ? BERDIRI_KAIN : BERDIRI;
+      gayakan({ h: [s * 0.006, B.y - 0.0006, 0], hr: [0, 0, s * 0.006], d: [0, 0, -s * 0.008], k: [0, 0, 0], kL: B.kaki, kR: B.kaki }, w);
+      for (const h of tangan) { const b = tulang[h.s + 'Shoulder']; b.quaternion.slerp(ikatT[h.s + 'Shoulder'], w); } g.updateWorldMatrix(false, true);
     }
     // ---------- Gaya duduk ----------
     // Kedudukan dalam meter dari titik duduk avatar (x: ke luar badan bagi tangan dan kaki, y: dari lantai, z: hadapan).
@@ -478,6 +514,7 @@ function hidupkan(jenis, D, g, tulang, muka, gigi) {
       if (gigi) gigi.color.setRGB(0.27, 0.11, 0.09).lerp(PUTIH, T.MathUtils.smoothstep(X[2], 0.03, 0.2));   // gigi terlindung bayang bibir apabila mulut tertutup
       for (const q of muka) if (q.length === 2) { q[0] = M.px; q[1] = -M.py; } else for (let i = 0; i < 10; i++) q[i] = X[i];
       const wd = (klip.duduk?.w || 0) / jum; g.position.set(R.x, R.y + wd * (jenis === 'lelaki' ? 0.03 : 0.06), R.z); g.rotation.y = R.ry; if (g.userData.tempat) { g.userData.tempat.value = wd > 0.02 ? TEMPAT * wd : -9; g.userData.duduk.value = wd; }
+      if (klip.diam.w && !R.tari) berdiriTegak(t, klip.diam.w / jum * (1 - TR.w));
       if (klip.diam.w && !R.tari) { const wd_ = klip.diam.w / jum * (1 - TR.w); if (R.sopan) hadapDepan(dt, pandang, wd_); kepalaTenang(wd_, bercakap ? 0.012 * Math.sin(t * 2.7 + M.fasa) : 0); }
       langkahLuas(laju, klip.jalan.w / jum); kemasLengan((klip.diam.w + klip.jalan.w) / jum, (klip.duduk?.w || 0) / jum, klip.jalan.w / jum);
       pilihPose(dt, mahu === 'diam' && !R.tari && !R.payung && !TR.w && klip.diam.w / jum > 0.85);

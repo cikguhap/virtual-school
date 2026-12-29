@@ -1,5 +1,13 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.16.0 (uniform, tudung dan postur)
+- Uniform murid: necktie maroon, baju dalam seluar dengan tali pinggang, lengan pendek atau panjang, kasut dan stokin hitam. Pengawas: kasut dan stokin hitam.
+- Baju uniform lelaki: kolar tertutup, jalur butang, necktie rapat pada baju (`b-seragam-l-kemas.js`).
+- `tudung-sekolah`: satu-satunya tudung untuk murid, pengawas dan NPC pengawas; sisi lurus tanpa cekak di leher. `avatar.js` menukar semua tudung kepada gaya ini apabila uniform dipakai.
+- `tudung-bawal` baharu (selempang, kelabu keunguan) untuk guru dan NPC guru.
+- Berdiri tegak: `berdiriTegak` menggantikan postur rakaman yang condong. Lengan tergantung di sisi.
+- `sapaan.js`: NPC memanggil murid dan pengawas "Adik", guru "Cikgu". Digunakan oleh Bilik PBS, e-RPH dan Disiplin.
+
 ## Virtual School 3.15.1 (pelarasan bunyi)
 
 - `NISBAH = 0.4`: kesan bunyi 40% daripada muzik latar (menggantikan 80% dalam 3.15.0).

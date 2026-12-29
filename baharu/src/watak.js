@@ -1,22 +1,22 @@
 // Pilihan watak: simpanan bagi setiap ID, had mengikut peranan dan panel pemilih bergambar.
-import { KULIT, KEPALA as SEMUA_KEPALA, PAKAIAN as SEMUA_PAKAIAN, UNIFORM } from './avatar.js';
+import { KULIT, KEPALA as SEMUA_KEPALA, PAKAIAN as SEMUA_PAKAIAN, UNIFORM, TUDUNG_SEKOLAH } from './avatar.js';
 import { bunyi } from '../../src/bunyi.js';
 
 const el = (i) => document.getElementById(i);
 const JENIS = [['lelaki', 'Lelaki'], ['tudung', 'Bertudung'], ['rambut', 'Tidak bertudung']];
 // Murid dan pengawas: uniform sahaja, dengan gaya kepala yang mematuhi peraturan sekolah. Guru dan pentadbir: semua pilihan.
-const HAD = { lelaki: ['rambut-pendek', 'rambut-tepi'], tudung: ['tudung-bawal', 'tudung-labuh', 'tudung-sarung'], rambut: ['rambut-bob', 'rambut-ekor', 'rambut-tocang'] };
+const HAD = { lelaki: ['rambut-pendek', 'rambut-tepi'], rambut: ['rambut-bob', 'rambut-ekor', 'rambut-tocang'] };
 let KEPALA = SEMUA_KEPALA, PAKAIAN = SEMUA_PAKAIAN;
 function ikutPeranan(peranan) {
   const u = UNIFORM[peranan]; if (!u && ['guru', 'guru-disiplin', 'pentadbir'].includes(peranan)) { KEPALA = SEMUA_KEPALA; PAKAIAN = SEMUA_PAKAIAN; return; }
-  const v = u || UNIFORM.murid; KEPALA = Object.fromEntries(Object.entries(HAD).map(([j, l]) => [j, SEMUA_KEPALA[j].filter((k) => l.includes(k[0]))])); PAKAIAN = { lelaki: v.L, tudung: v.P, rambut: v.P };
+  const v = u || UNIFORM.murid; KEPALA = Object.fromEntries(Object.entries(HAD).map(([j, l]) => [j, SEMUA_KEPALA[j].filter((k) => l.includes(k[0]))])); KEPALA.tudung = TUDUNG_SEKOLAH; PAKAIAN = { lelaki: v.L, tudung: v.P, rambut: v.P };
 }
 const sah = (p) => p && KEPALA[p.jenis]?.some((k) => k[0] === p.kepala) && PAKAIAN[p.jenis].some((b) => b[0] === p.baju) && KULIT.includes(p.kulit);
 
 /** Watak tersimpan; jika tiada, jantina, gaya, warna kulit dan nama diisi daripada watak lobi lama. */
 export function wataktersimpan(kunci, peranan) {
   ikutPeranan(peranan);
-  try { const p = JSON.parse(localStorage.getItem(kunci)); if (sah(p)) return { pilihan: { ...p, k: p.jenis === 'lelaki' ? 'L' : 'P' }, baharu: false }; } catch { /* rosak: mula semula */ }
+  try { const p = JSON.parse(localStorage.getItem(kunci)); if (p && p.jenis === 'tudung' && KEPALA.tudung.length === 1) p.kepala = KEPALA.tudung[0][0]; if (sah(p)) return { pilihan: { ...p, k: p.jenis === 'lelaki' ? 'L' : 'P' }, baharu: false }; } catch { /* rosak: mula semula */ }
   let l = {}; try { l = JSON.parse(localStorage.getItem('sekolah-maya-watak')) || {}; } catch { /* tiada */ }
   const jenis = l.jantina === 'P' ? (l.gaya === 'tudung' ? 'tudung' : 'rambut') : 'lelaki';
   return { baharu: true, pilihan: { jenis, k: jenis === 'lelaki' ? 'L' : 'P', kepala: KEPALA[jenis][jenis === 'lelaki' ? 1 : 0][0], baju: (PAKAIAN[jenis][jenis === 'lelaki' ? 1 : 0] || PAKAIAN[jenis][0])[0], kulit: KULIT.includes(l.kulit) ? l.kulit : KULIT[1], nama: String(l.nama || '').slice(0, 20) } };
