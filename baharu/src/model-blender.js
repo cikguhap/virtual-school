@@ -1,15 +1,23 @@
-// Pemuat model headless Blender untuk lobi ujian: satu fail GLB (meshopt), tekstur kayu cengal sedia ada digunakan semula.
+// Pemuat model headless Blender untuk lobi: satu fail GLB (meshopt) bagi setiap tema; tekstur kayu sedia ada digunakan semula.
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { aset, tekstur, bahan, jejaring, banyak } from './alat.js';
 
-let janji = null;
+const simpanan = new Map();
 /** ringan: guna model -r jika ada. Pulangkan { satu(nama, bayang), banyak(nama, letak, bayang), seramik }. Fail dimuat sekali sahaja. */
-export const muatModel = (ringan) => (janji ??= muat(ringan).catch((e) => { janji = null; throw e; }));
-async function muat(ringan) {
-  const [glb, map, normalMap] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(aset('lobi-blender.glb')), tekstur('cengal.webp'), tekstur('cengal-n.webp', { warna: false })]);
-  const M = {
+export function muatModel(ringan, tema = 'semporna') {
+  if (!simpanan.has(tema)) simpanan.set(tema, muat(ringan, tema).catch((e) => { simpanan.delete(tema); throw e; })); return simpanan.get(tema);
+}
+const TEMA = {
+  semporna: { fail: 'lobi-blender.glb', kayu: 'cengal' },
+  atrium: { fail: 'lobi-atrium.glb', kayu: 'oak', bahan: (kayu) => ({ kayu: kayu({ roughness: 0.58 }), panel: kayu({ roughness: 0.6, color: '#fff4e2', emissive: '#ffffff', emissiveMap: kayu({}).map, emissiveIntensity: 0.14 }), emas: { color: '#b98a4a', metalness: 0.8, roughness: 0.38 }, seramik: { color: '#e9e3d6', roughness: 0.42 }, logam: { color: '#3a4046', metalness: 0.65, roughness: 0.42 }, kain: { color: '#5c7a6f', roughness: 0.95 } }) },
+};
+async function muat(ringan, tema) {
+  const D = TEMA[tema];
+  const [glb, map, normalMap] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(aset(D.fail)), tekstur(D.kayu + '.webp'), tekstur(D.kayu + '-n.webp', { warna: false })]);
+  const kayu = (o) => ({ map, normalMap, normalScale: new T.Vector2(0.7, 0.7), ...o });
+  const M = D.bahan ? Object.fromEntries(Object.entries(D.bahan(kayu)).map(([k, o]) => [k, bahan({ vertexColors: true, ...o })])) : {
     siling: bahan({ map, normalMap, normalScale: new T.Vector2(0.7, 0.7), roughness: 0.62, vertexColors: true, emissive: '#ff9a5c', emissiveMap: map, emissiveIntensity: 0.16 }),      // cahaya tanglung yang melantun ke siling
     kayu: bahan({ map, normalMap, normalScale: new T.Vector2(0.7, 0.7), roughness: 0.5, vertexColors: true }),
     emas: bahan({ color: '#d9a24a', metalness: 0.85, roughness: 0.34, vertexColors: true }),
@@ -24,11 +32,11 @@ async function muat(ringan) {
     let q = o; while (q.parent && q.parent !== glb.scene) q = q.parent; const n = q.name; if (!isi.has(n)) isi.set(n, []); isi.get(n).push([g, n === 'bumbung' && o.material.name === 'kayu' ? M.siling : M[o.material.name]]); o.material.dispose();
   });
   // Perincian halus berada pada lapisan 1: dilukis untuk kamera pemain sahaja, bukan dalam pantulan laut dan lantai
-  const HALUS = new Set(['ukiran', 'siku', 'mahkota', 'tanglung']);
+  const HALUS = new Set(['ukiran', 'siku', 'mahkota', 'tanglung', 'lampu', 'nama']);
   const kumpul = (n, f) => { const g = new T.Group(); if (HALUS.has(n)) f.forEach((o) => o.layers.set(1)); g.add(...f); return g; };
   const pilih = (n) => isi.get(ringan && isi.has(n + '-r') ? n + '-r' : n);      // telefon: model ringan
   return {
-    seramik: M.seramik,
+    seramik: M.seramik, bahan: M,
     satu: (n, bayang = true) => kumpul(n, pilih(n).map(([g, m]) => jejaring(g, m, 0, 0, 0, bayang))),
     banyak: (n, letak, bayang = true) => kumpul(n, pilih(n).map(([g, m]) => banyak(g, m, letak, bayang))),
   };

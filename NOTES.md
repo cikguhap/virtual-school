@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.18.0 (Atrium Blender, kemeja guru, avatar di semua bilik)
+- Atrium Cahaya Siang menggunakan `atrium-blender.js` dan `aset/lobi-atrium.glb`. `model-blender.js` kini menyokong beberapa tema (`TEMA`).
+- `l-formal` (guru) menggunakan potongan `b-seragam-l-kemas.js`: masuk dalam seluar, tali pinggang kelihatan. Gambar pemilih dikemas kini.
+- Tekstur seluar dalam `aset/blender/*.webp`: tompok putih di bawah tali pinggang dibuang.
+- Bilik PBS 1.9.0, e-RPH 2.9.0 dan Disiplin 1.10.0 menggunakan `avatar-blender.js` melalui importmap masing-masing.
+
 ## Virtual School 3.17.0 (lobi Pavilion Semporna Blender)
 - Lobi utama menggunakan `semporna-blender.js`, `model-blender.js` dan `aset/lobi-blender.glb` (dijana dengan headless Blender). Telefon mendapat model ringan (nama berakhir `-r`).
 - Avatar lobi menggunakan `avatar-blender.js` (kain kekal satu helaian semasa berjalan dan berlari) dan `aset/blender/b-*.js` (lipatan kain, bayang sentuhan, kolar licin).

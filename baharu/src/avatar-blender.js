@@ -24,9 +24,10 @@ export const PAKAIAN = {
 // Uniform sementara: bentuk pakaian sedia ada dengan kain dan warna sendiri (tukar di sini apabila uniform sebenar diterima).
 const KAIN = (w) => ({ w, r: 0.85, peta: 'tudung-kain.webp', ulang: [5, 5] }), KURUNG = (baju, kain) => ({ asas: 'kurung-klasik', mat: { baju: KAIN(baju), kain: KAIN(kain), lengan: KAIN(baju), kasut: { w: '#fff', r: 0.42, peta: 'kasut-hitam.webp' } } });
 const SERAGAM = {
-  'seragam-l-murid': { asas: 'seragam-l-kemas', mat: { baju: { w: '#dedfe2', peta: 'seragam-murid-kemas.webp' }, tali: { w: '#6b1222' } } },
-  'seragam-l-murid-pendek': { asas: 'seragam-l-kemas', pendek: true, mat: { baju: { w: '#dedfe2', peta: 'seragam-murid-kemas.webp' }, tali: { w: '#6b1222' } } },
-  'seragam-l-pengawas': { asas: 'seragam-l-kemas', mat: { baju: { peta: 'seragam-pengawas.webp' }, tali: { w: '#6b1222' } } },
+  'l-formal': { asas: 'seragam-l-kemas', mat: { baju: { peta: 'blender/l-formal.webp' } } },      // kemeja formal guru: masuk dalam seluar, tali pinggang kelihatan
+  'seragam-l-murid': { asas: 'seragam-l-kemas', mat: { baju: { w: '#dedfe2', peta: 'blender/seragam-murid-kemas.webp' }, tali: { w: '#6b1222' } } },
+  'seragam-l-murid-pendek': { asas: 'seragam-l-kemas', pendek: true, mat: { baju: { w: '#dedfe2', peta: 'blender/seragam-murid-kemas.webp' }, tali: { w: '#6b1222' } } },
+  'seragam-l-pengawas': { asas: 'seragam-l-kemas', mat: { baju: { peta: 'blender/seragam-pengawas.webp' }, tali: { w: '#6b1222' } } },
   'seragam-p-murid': KURUNG('#dcdde0', '#4fa3b5'),
   'seragam-p-pengawas': { ...KURUNG('#86b4e4', '#17181b'), tudung: '#86b4e4' },
 };
