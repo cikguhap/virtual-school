@@ -1,5 +1,11 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.17.0 (lobi Pavilion Semporna Blender)
+- Lobi utama menggunakan `semporna-blender.js`, `model-blender.js` dan `aset/lobi-blender.glb` (dijana dengan headless Blender). Telefon mendapat model ringan (nama berakhir `-r`).
+- Avatar lobi menggunakan `avatar-blender.js` (kain kekal satu helaian semasa berjalan dan berlari) dan `aset/blender/b-*.js` (lipatan kain, bayang sentuhan, kolar licin).
+- Penukaran dibuat dalam importmap `index.html` sahaja. `semporna.js`, `avatar.js` dan `aset/b-*.js` asal kekal kerana Bilik PBS, e-RPH dan Disiplin masih menggunakannya. Untuk kembali ke lobi lama, pulangkan baris importmap itu.
+- Diuji dalam Chrome tanpa GPU sahaja oleh pembina.
+
 ## Virtual School 3.16.2 (tudung sekolah paras dada)
 - `tudung-sekolah` dipendekkan ke paras dada; hujungnya melengkung di depan dan belakang, naik ke bahu.
 - Gaya rambut "Ekor kuda" dinamakan "Ponytail".
