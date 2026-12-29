@@ -1,5 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.19.0 (Kampus Malam, Stesen Orbit dan Observatori Terumbu Blender)
+- Kelima-lima tema lobi kini menggunakan model Blender: `<tema>-blender.js` dan `aset/lobi-<tema>.glb`, ditukar melalui importmap `index.html`. Fail asal kekal sebagai sandaran.
+- Papan nama Kampus Malam dinaikkan 0.33 m supaya baris kedua tidak dilindungi hiasan pucuk rebung.
+
 ## Virtual School 3.18.0 (Atrium Blender, kemeja guru, avatar di semua bilik)
 - Atrium Cahaya Siang menggunakan `atrium-blender.js` dan `aset/lobi-atrium.glb`. `model-blender.js` kini menyokong beberapa tema (`TEMA`).
 - `l-formal` (guru) menggunakan potongan `b-seragam-l-kemas.js`: masuk dalam seluar, tali pinggang kelihatan. Gambar pemilih dikemas kini.
