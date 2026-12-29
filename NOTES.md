@@ -1,5 +1,10 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.16.1 (kain baju kurung)
+- Kain lima baju kurung dan kebaya dibentuk bulat penuh (sebelum ini setebal kaki sahaja dari sisi).
+- Necktie uniform dipanjangkan hingga hampir ke kepala tali pinggang.
+- Tudung Labuh dan Sarung dilonggarkan supaya lengan tidak menembusi kain pada postur baharu.
+
 ## Virtual School 3.16.0 (uniform, tudung dan postur)
 - Uniform murid: necktie maroon, baju dalam seluar dengan tali pinggang, lengan pendek atau panjang, kasut dan stokin hitam. Pengawas: kasut dan stokin hitam.
 - Baju uniform lelaki: kolar tertutup, jalur butang, necktie rapat pada baju (`b-seragam-l-kemas.js`).
