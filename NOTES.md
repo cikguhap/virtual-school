@@ -1,5 +1,9 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+## Virtual School 3.16.2 (tudung sekolah paras dada)
+- `tudung-sekolah` dipendekkan ke paras dada; hujungnya melengkung di depan dan belakang, naik ke bahu.
+- Gaya rambut "Ekor kuda" dinamakan "Ponytail".
+
 ## Virtual School 3.16.1 (kain baju kurung)
 - Kain lima baju kurung dan kebaya dibentuk bulat penuh (sebelum ini setebal kaki sahaja dari sisi).
 - Necktie uniform dipanjangkan hingga hampir ke kepala tali pinggang.

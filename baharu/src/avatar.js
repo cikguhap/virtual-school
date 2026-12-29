@@ -12,7 +12,7 @@ export const LAJU_JALAN = 2.5, LAJU_LARI = 4.4, HAD_JALAN = 3.1;
 export const KULIT = ['#f3cfae', '#e0b089', '#c68e62', '#9a6844', '#6b4630'];
 export const KEPALA = {
   tudung: [['tudung-bawal', 'Bawal'], ['tudung-labuh', 'Labuh'], ['tudung-sarung', 'Sarung'], ['tudung-shawl', 'Shawl'], ['tudung-turban', 'Turban']],
-  rambut: [['rambut-panjang', 'Panjang'], ['rambut-bob', 'Pendek'], ['rambut-ekor', 'Ekor kuda'], ['rambut-sanggul', 'Sanggul'], ['rambut-tocang', 'Tocang dua']],
+  rambut: [['rambut-panjang', 'Panjang'], ['rambut-bob', 'Pendek'], ['rambut-ekor', 'Ponytail'], ['rambut-sanggul', 'Sanggul'], ['rambut-tocang', 'Tocang dua']],
   lelaki: [['rambut-pendek', 'Pendek'], ['rambut-tepi', 'Belah tepi'], ['rambut-pacak', 'Berpacak'], ['rambut-keriting', 'Keriting'], ['rambut-topi', 'Bertopi']],
 };
 export const PAKAIAN = {

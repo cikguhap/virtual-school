@@ -9,7 +9,7 @@ export const BAJU = ['#2f5f9e', '#1f7a5a', '#8e3b6e', '#b5562a', '#4b4f63'];
 export const GAYA_RAMBUT_L = ['Pendek', 'Belah tepi', 'Berpacak', 'Kerinting', 'Bertopi'];
 /* 10 aksi lucu untuk "Tarian random" */
 export const LUCU = { l_ayam: 'Tarian Ayam', l_robot: 'Tarian Robot', l_heli: 'Kipas Helikopter', l_bintang: 'Lompat Bintang', l_goyang: 'Goyang Pinggul', l_floss: 'Tarian Floss', l_dab: 'Gaya Dab', l_tepuk: 'Tepuk Atas Kepala', l_angguk: 'Angguk Rock', l_larian: 'Lari Setempat' };
-export const GAYA_RAMBUT_P = ['Panjang lurus', 'Pendek', 'Ekor kuda', 'Sanggul', 'Tocang dua'];
+export const GAYA_RAMBUT_P = ['Panjang lurus', 'Pendek', 'Ponytail', 'Sanggul', 'Tocang dua'];
 export const GAYA_TUDUNG = ['Bawal', 'Labuh', 'Sarung', 'Shawl', 'Turban'];
 export const USIA = { tadika: 'Tadika', rendah: 'Sekolah rendah', menengah: 'Sekolah menengah', dewasa: 'Dewasa', tua: 'Warga emas' };
 const SKALA = { tadika: [0.56, 1.36], rendah: [0.72, 1.2], menengah: [0.9, 1.06], dewasa: [1, 1], tua: [0.96, 1] };
