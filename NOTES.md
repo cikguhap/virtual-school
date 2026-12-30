@@ -1,5 +1,10 @@
 # Status kerja: Sekolah Maya (dikemas kini 10 Disember 2026, Fasa 4 siap)
 
+**Peraturan versi:** sebarang perubahan pada mana-mana bilik (PBS, e-RPH, Disiplin dan lain-lain) mesti disertakan dengan kenaikan versi lobi utama (`index.html` dan `sw.js`).
+
+## Virtual School 3.20.0, e-RPH 2.11.0
+- Pentas konsert Bilik Bahasa (repositori `bilik-erph`) menggunakan model Blender baharu; pancaran lampu sorot dilembutkan.
+
 ## Virtual School 3.19.0 (Kampus Malam, Stesen Orbit dan Observatori Terumbu Blender)
 - Kelima-lima tema lobi kini menggunakan model Blender: `<tema>-blender.js` dan `aset/lobi-<tema>.glb`, ditukar melalui importmap `index.html`. Fail asal kekal sebagai sandaran.
 - Papan nama Kampus Malam dinaikkan 0.33 m supaya baris kedua tidak dilindungi hiasan pucuk rebung.
