@@ -23,7 +23,7 @@ const AKSES = {
   ],
   pengawas: [
     'Anda boleh memasuki semua bilik.',
-    'Bilik Disiplin: Bilik Pengawas dibuka (Unit Pengawas, Laporan Harian, Laporan Mingguan).',
+    'Bilik Disiplin: Bilik Pengawas dibuka (Unit Pengawas, Notis Salah Laku, Laporan Harian, Laporan Mingguan).',
     'Modul Matematik T4 dan T5: dibuka.',
     'Rak Bilik PBS, skrin e-RPH dan Bilik Guru Disiplin memaparkan "MAAF, TIADA AKSES".',
   ],
@@ -46,7 +46,7 @@ export const TOPIK = [
     jawab: () => 'Bilik di Sekolah Maya:\n' + senarai([
       'Bilik PBS: rak fail Pentaksiran Berasaskan Sekolah (PBD, SEGAK, PAJSK, Psikometrik, Peperiksaan Dalaman) dalam Google Sheet.',
       'Bilik e-RPH: skrin hologram setiap subjek untuk folder Rancangan Pengajaran Harian.',
-      'Bilik Disiplin: Bilik Guru Disiplin (Unit Rokok, Ponteng, Gaduh, Sahsiah) dan Bilik Pengawas (Unit Pengawas, Laporan Harian, Laporan Mingguan).',
+      'Bilik Disiplin: Bilik Guru Disiplin (Unit Rokok, Ponteng, Gaduh, Sahsiah) dan Bilik Pengawas (Unit Pengawas, Notis Salah Laku, Laporan Harian, Laporan Mingguan).',
       'Modul Matematik: modul ulang kaji Tingkatan 4 dan Tingkatan 5.',
       'Ruang Masa Nyata dan Portal Pentadbir: akan datang.',
     ]) + '\nTanya saya nama bilik untuk maklumat lanjut.',
@@ -68,7 +68,7 @@ export const TOPIK = [
     id: 'disiplin', kata: ['disiplin', 'pengawas', 'rokok', 'ponteng', 'gaduh', 'sahsiah', 'laporan', 'kesalahan'],
     jawab: (c) => 'Bilik Disiplin ada dua bahagian:\n' + senarai([
       'Bilik Guru Disiplin: Unit Rokok, Unit Ponteng, Unit Gaduh, Unit Sahsiah (guru disiplin dan pentadbir).',
-      'Bilik Pengawas: Unit Pengawas, Laporan Harian, Laporan Mingguan (pengawas, guru disiplin dan pentadbir).',
+      'Bilik Pengawas: Unit Pengawas, Notis Salah Laku, Laporan Harian, Laporan Mingguan (pengawas, guru disiplin dan pentadbir).',
     ]) + '\nSemua pengguna boleh masuk; skrin yang bukan untuk peranan anda memaparkan "MAAF, TIADA AKSES".'
       + (c.peranan ? ' Anda log masuk sebagai ' + NAMA_PERANAN[c.peranan] + '.' : ''),
   },

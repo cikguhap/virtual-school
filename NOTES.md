@@ -2,6 +2,11 @@
 
 **Peraturan versi:** sebarang perubahan pada mana-mana bilik (PBS, e-RPH, Disiplin dan lain-lain) mesti disertakan dengan kenaikan versi lobi utama (`index.html` dan `sw.js`).
 
+## Virtual School 3.21.0, Disiplin 1.12.0, Hologram 2.13.0 (Notis Salah Laku)
+- Bilik Pengawas (3D dan hologram) mendapat skrin ketiga, Notis Salah Laku, mengikut apps Laporan Pengawas. Pautan: `laporan-pengawas/#notis`.
+- Skrin Harian dan Mingguan kini membuka bahagian borang terus. Token sesi tidak lagi dihantar kepada apps Laporan Pengawas.
+- Tiada data murid disimpan atau dipaparkan dalam dunia 3D.
+
 ## Virtual School 3.20.0, e-RPH 2.11.0
 - Pentas konsert Bilik Bahasa (repositori `bilik-erph`) menggunakan model Blender baharu; pancaran lampu sorot dilembutkan.
 

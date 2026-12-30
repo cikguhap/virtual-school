@@ -22,7 +22,7 @@
 
   // Skrin dan rak setiap bilik -> kawasan akses. Akses dihantar oleh pelayan bilik (identiti-bilik.js -> SekolahMaya.akses).
   var UNIT_GURU = ['Unit Rokok', 'Unit Ponteng', 'Unit Gaduh', 'Unit Sahsiah'];
-  var UNIT_PENGAWAS = ['Unit Pengawas', 'Laporan Harian', 'Laporan Mingguan'];
+  var UNIT_PENGAWAS = ['Unit Pengawas', 'Notis Salah Laku', 'Laporan Harian', 'Laporan Mingguan'];
   function bolehBuka(subjek) {
     var a = SM.akses;
     if (a === undefined || a === null) return true;           // pelayan lama: tiada maklumat akses
