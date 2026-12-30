@@ -54,7 +54,7 @@ export async function mula(sesi, kemajuan = () => {}) {
   let siapKira = 0; const siap1 = (p, teks) => p.then((v) => { kemajuan(0.1 + ++siapKira * 0.27, teks); return v; });
   const orang = new T.Group(); s.add(orang); const badan = {};
   const muatBadan = (k) => (badan[k] ??= avatarModular(k));
-  async function sediaAvatar(p) { const a = await muatBadan(p.k); if (await a.pakai([p.kepala, p.baju]) === false) return null; a.kulit(p.kulit); return a; }
+  async function sediaAvatar(p) { const a = await muatBadan(p.k); if (await a.pakai([p.kepala, p.baju], undefined, p.wajah) === false) return null; a.kulit(p.kulit); return a; }
   const [dunia, awal] = await Promise.all([siap1(gaya.muat().then((bina) => bina(s, bilik, { R, ringan: TELEFON || tahap < 2 })), 'Menyediakan avatar…'), siap1(sediaAvatar(pilihan), `Membina ${gaya.nama}…`)]);
   let av = awal; orang.add(av.objek);
   silau.strength = dunia.bloom[0]; silau.radius = dunia.bloom[1]; silau.threshold = dunia.bloom[2]; bingkaiGelap.uniforms.k.value = dunia.cat; R.toneMappingExposure = dunia.dedahan;

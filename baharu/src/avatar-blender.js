@@ -5,6 +5,7 @@ import * as T from 'three';
 import { aset, rawak } from './alat.js';
 import { buatPayung } from './payung.js';
 import { binaKasut, KASUT_BAJU } from './kasut.js';
+import { pasangWajah, wajahBaharu, sahWajah, muatMuka, lapisMuka } from './wajah.js';
 
 /** Tudung uniform: satu fesyen sahaja bagi murid, pengawas dan NPC pengawas. */
 export const TUDUNG_SEKOLAH = [['tudung-sekolah', 'Tudung sekolah']];
@@ -167,14 +168,22 @@ export async function avatarModular(k) {
   const [A, gm] = await Promise.all([muatFail('asas' + k), import('../aset/gerak.js')]), g = new T.Group(), tulang = {}, muka = [], tl = A.tulang.map((b) => { const o = new T.Bone(); o.name = b.n; o.position.fromArray(b.t); o.quaternion.fromArray(b.q); return (tulang[b.n] = o); });
   A.tulang.forEach((b, i) => (b.p ? tulang[b.p] : g).add(tl[i])); g.updateMatrixWorld(true); const rangka = new T.Skeleton(tl); rangka.tempat = { value: -9 }; rangka.duduk = { value: 0 }; rangka.kaki = { value: new T.Vector4(...['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].map((n) => tl.findIndex((b) => b.name === n))) }; g.userData.tempat = rangka.tempat; g.userData.duduk = rangka.duduk; let gigi = null, badan = null, penuh = null;
   for (const e of A.L) { const j = await binaBahagian(e, rangka); g.add(j); if (j.morphTargetInfluences) muka.push(j.morphTargetInfluences); if (e.nama === 'teeth') gigi = j.material; if (e.nama === 'body') { badan = j; penuh = j.geometry.index.array.slice(); } }
+  let wajahKini = wajahBaharu(k), muka_ = null;
+  /** Selepas wajah atau butiran berubah: tampalan muka hanya pada butiran penuh, dan kening lukisannya menggantikan kening model. */
+  const aturMuka = () => { const ada = !jauh && !!muka_?.material.map; if (muka_) muka_.visible = ada; g.children.forEach((j) => { if (j.name === 'eyebrows') j.visible = !ada; }); };
   const h = hidupkan(k === 'L' ? 'lelaki' : 'perempuan', gm.default[k === 'L' ? 'lelaki' : 'perempuan'], g, tulang, muka, gigi), dipakai = new Map(); let versi = 0, jauh = false;
   /** ids: gaya kepala dan pakaian. kasut: 'reka' atau 'reka#warna'; kosong = kasut yang sepadan dengan pakaian. */
-  h.pakai = async (ids, kasut) => {
+  h.pakai = async (ids, kasut, wajah) => {
+    if (sahWajah(wajah, k)) wajahKini = wajah;
     ids = ids.filter(Boolean); kasut = kasut || ids.map((i) => KASUT_BAJU[i]).find(Boolean); if (kasut) ids = [...ids, `kasut:${kasut}`];
+    const petaMuka = muatMuka(wajahKini, k).catch(() => null);      // gagal dimuatkan: kekal dengan muka asal
     const u = ids.find((i) => SERAGAM[i]); if (u) ids = ids.map((i) => (i.startsWith('tudung-') ? `tudung-sekolah+${SERAGAM[u].tudung || '#dedfe2'}` : i));
     const v = ++versi, F = await Promise.all(ids.map((i) => (i.startsWith('kasut:') ? { L: [] } : muatFail(i)))), J = await Promise.all(F.map((f, i) => dipakai.has(ids[i]) ? dipakai.get(ids[i]) : ids[i].startsWith('kasut:') ? binaKasut(ids[i].slice(6), k, badan.userData.asas, rangka, ids.includes('p-martha') ? badan.material : null) : Promise.all(f.L.filter((e) => !(kasut && e.nama === 'kasut')).map((e) => binaBahagian(f.pendek && e.nama === 'baju' ? lenganPendek(e) : e, rangka))))); if (v !== versi) return false;
     for (const [id, l] of dipakai) if (!ids.includes(id)) { l.forEach((j) => { g.remove(j); buangJejaring(j); }); dipakai.delete(id); }
     J.forEach((l, i) => { l.forEach((j) => g.add(j)); dipakai.set(ids[i], l); });
+    const tm = await petaMuka; if (v !== versi) return false;
+    if (tm) { if (!muka_) g.add(muka_ = lapisMuka(badan, k)); if (muka_.material.map !== tm) { muka_.material.map = tm; muka_.material.needsUpdate = true; } } else if (muka_) muka_.material.map = null;
+    g.children.forEach((j) => { if (j.isSkinnedMesh) pasangWajah(j, wajahKini, k); });
     const T_ = F.filter((f) => f.badan).map((f) => ke(f.badan, Uint8Array)), out = [], kulitLengan = F.some((f) => f.pendek) ? sepanjangLengan(badan.userData.asas, rangka) : null; for (let f = 0; f < penuh.length / 3; f++) if (T_.every((b) => (b[f >> 3] >> (7 - (f & 7))) & 1) || (kulitLengan && Math.min(kulitLengan[penuh[f * 3]], kulitLengan[penuh[f * 3 + 1]], kulitLengan[penuh[f * 3 + 2]]) > HUJUNG_LENGAN - 0.2)) out.push(penuh[f * 3], penuh[f * 3 + 1], penuh[f * 3 + 2]);
     const u_ = badan.userData; u_.penuh.setIndex(out); u_.penuh.userData.indeksSendiri = true; if (u_.ringan) { badan.geometry = u_.penuh; buangGeo(u_.ringan); u_.ringan = null; }
     h.R.kain = J.flat().some((j) => j.userData.asas.attributes.kainDuduk);
@@ -183,8 +192,9 @@ export async function avatarModular(k) {
   };
   /** Butiran ringan untuk avatar rakan yang jauh. */
   h.jejaring = () => g.children.filter((j) => j.isSkinnedMesh);
-  h.ringan = (ya) => { jauh = ya; g.children.forEach((j) => { if (j.isSkinnedMesh) tahapButiran(j, ya); }); };
-  h.buang = () => { versi++; g.removeFromParent(); g.children.forEach((j) => { if (j.isSkinnedMesh) buangJejaring(j); }); dipakai.clear(); rangka.dispose(); };
+  h.ringan = (ya) => { jauh = ya; g.children.forEach((j) => { if (j.isSkinnedMesh) { if (j !== muka_) tahapButiran(j, ya); pasangWajah(j, wajahKini, k); } }); aturMuka(); };
+  h.buang = () => { versi++; g.removeFromParent(); if (muka_) { muka_.removeFromParent(); buangGeo(muka_.geometry); muka_.material.dispose(); muka_ = null; }
+    g.children.forEach((j) => { if (j.isSkinnedMesh) buangJejaring(j); }); dipakai.clear(); rangka.dispose(); };
   return h;
 }
 function hidupkan(jenis, D, g, tulang, muka, gigi) {

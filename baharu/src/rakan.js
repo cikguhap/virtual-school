@@ -8,10 +8,10 @@ const MAKS = 12, LARI = 4.4, SAH = { lelaki: 'L', tudung: 'P', rambut: 'P' };
 const nombor = (v, d = 0) => (Number.isFinite(+v) ? +v : d), kecil = (a) => Math.atan2(Math.sin(a), Math.cos(a)), lembut = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k));
 
 /** Watak sebagai rentetan pendek "jenis|kepala|baju|nomborKulit"; hanya bahagian yang dikenali diterima. */
-export const kodWatak = (p) => `${p.jenis}|${p.kepala}|${p.baju}|${Math.max(0, KULIT.indexOf(p.kulit))}`;
+export const kodWatak = (p) => `${p.jenis}|${p.kepala}|${p.baju}|${Math.max(0, KULIT.indexOf(p.kulit))}|${p.wajah ?? ''}`;
 function bacaWatak(k, lama) {
-  const [jenis, kepala, baju, w] = String(k || '').split('|');
-  if (SAH[jenis] && KEPALA[jenis].some((x) => x[0] === kepala) && PAKAIAN[jenis].some((x) => x[0] === baju)) return { k: SAH[jenis], jenis, kepala, baju, kulit: KULIT[+w] || KULIT[1] };
+  const [jenis, kepala, baju, w, j_] = String(k || '').split('|'), wajah = j_ ? +j_ : undefined;
+  if (SAH[jenis] && KEPALA[jenis].some((x) => x[0] === kepala) && PAKAIAN[jenis].some((x) => x[0] === baju)) return { k: SAH[jenis], jenis, kepala, baju, kulit: KULIT[+w] || KULIT[1], wajah };
   const j = lama?.jantina === 'P' ? (lama.gaya === 'tudung' ? 'tudung' : 'rambut') : 'lelaki';
   return { k: SAH[j], jenis: j, kepala: KEPALA[j][0][0], baju: PAKAIAN[j][0][0], kulit: KULIT.includes(lama?.kulit) ? lama.kulit : KULIT[1] };
 }
@@ -50,7 +50,7 @@ export function buatRakan({ adegan, lokasi, saya, kamera, tahap, bilaMula, had =
     giliran = giliran.then(async () => {
       if (r.mati || r.kod !== kod) return; const w = r.d.watak; let a = r.av;
       if (!a || r.k !== w.k) { a = await avatarModular(w.k); if (r.mati) { a.buang(); return; } }
-      a.ringan(true); if (await a.pakai([w.kepala, w.baju]) === false) return; a.kulit(w.kulit); if (r.mati) { if (a !== r.av) a.buang(); return; }
+      a.ringan(true); if (await a.pakai([w.kepala, w.baju], undefined, w.wajah) === false) return; a.kulit(w.kulit); if (r.mati) { if (a !== r.av) a.buang(); return; }
       if (a !== r.av) { r.av?.buang(); r.av = a; r.k = w.k; a.letak(0, 0, 0); r.kump.add(a.objek); } r.dekat = null;
       await new Promise((f) => setTimeout(f, 60));
     }).catch(() => { r.kod = null; });

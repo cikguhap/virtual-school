@@ -2,6 +2,14 @@
 
 **Peraturan versi:** sebarang perubahan pada mana-mana bilik (PBS, e-RPH, Disiplin dan lain-lain) mesti disertakan dengan kenaikan versi lobi utama (`index.html` dan `sw.js`).
 
+## Virtual School 3.22.0, Disiplin 1.13.0, e-RPH 2.12.0, PBS 1.11.0 (wajah berlainan)
+- `baharu/aset/muka-wajah-<L|P>-<n>.webp`: 15 tampalan muka (8 lelaki, 7 perempuan) daripada gambar rujukan pemilik projek, dibake ke UV badan dengan Blender tanpa paparan (skrip `alat/wajah/`).
+- `baharu/src/wajah.js`: memuatkan tampalan sebagai lapisan lut di atas badan, serta mengubah sedikit hidung, mulut, mata, rahang dan dagu. Selepas bake semula, kemas kini `KOTAK`.
+- Tampalan hanya dipaparkan pada butiran penuh; watak jauh (butiran ringan) menggunakan muka asas. Jika tampalan gagal dimuatkan, muka asas dikekalkan.
+- Pemilih watak mendapat baris "Wajah" (8 lelaki; 7 perempuan dan 1 muka asal). Lalai berbeza mengikut ID; dihantar kepada rakan dalam kod watak (medan kelima).
+- NPC menetapkan `watak.wajah` dalam `susun.js` setiap bilik; watak tanpa `wajah` diberi wajah secara bergilir.
+- Bilik Pengawas: tiga pengawas lelaki berambut Pendek, Belah tepi dan Berpacak.
+
 ## Virtual School 3.21.0, Disiplin 1.12.0, Hologram 2.13.0 (Notis Salah Laku)
 - Bilik Pengawas (3D dan hologram) mendapat skrin ketiga, Notis Salah Laku, mengikut apps Laporan Pengawas. Pautan: `laporan-pengawas/#notis`.
 - Skrin Harian dan Mingguan kini membuka bahagian borang terus. Token sesi tidak lagi dihantar kepada apps Laporan Pengawas.

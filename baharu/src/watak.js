@@ -1,5 +1,6 @@
 // Pilihan watak: simpanan bagi setiap ID, had mengikut peranan dan panel pemilih bergambar.
 import { KULIT, KEPALA as SEMUA_KEPALA, PAKAIAN as SEMUA_PAKAIAN, UNIFORM, TUDUNG_SEKOLAH } from './avatar.js';
+import { bilWajah, sahWajah } from './wajah.js';
 import { bunyi } from '../../src/bunyi.js';
 
 const el = (i) => document.getElementById(i);
@@ -16,10 +17,12 @@ const sah = (p) => p && KEPALA[p.jenis]?.some((k) => k[0] === p.kepala) && PAKAI
 /** Watak tersimpan; jika tiada, jantina, gaya, warna kulit dan nama diisi daripada watak lobi lama. */
 export function wataktersimpan(kunci, peranan) {
   ikutPeranan(peranan);
-  try { const p = JSON.parse(localStorage.getItem(kunci)); if (p && p.jenis === 'tudung' && KEPALA.tudung.length === 1) p.kepala = KEPALA.tudung[0][0]; if (sah(p)) return { pilihan: { ...p, k: p.jenis === 'lelaki' ? 'L' : 'P' }, baharu: false }; } catch { /* rosak: mula semula */ }
+  // Wajah lalai berbeza bagi setiap ID; pilihan yang disimpan dikekalkan.
+  const lalai = [...String(kunci)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  try { const p = JSON.parse(localStorage.getItem(kunci)); if (p && p.jenis === 'tudung' && KEPALA.tudung.length === 1) p.kepala = KEPALA.tudung[0][0]; if (sah(p)) return { pilihan: { ...p, wajah: sahWajah(p.wajah, p.jenis === 'lelaki' ? 'L' : 'P') ? p.wajah : lalai % bilWajah(p.jenis === 'lelaki' ? 'L' : 'P'), k: p.jenis === 'lelaki' ? 'L' : 'P' }, baharu: false }; } catch { /* rosak: mula semula */ }
   let l = {}; try { l = JSON.parse(localStorage.getItem('sekolah-maya-watak')) || {}; } catch { /* tiada */ }
   const jenis = l.jantina === 'P' ? (l.gaya === 'tudung' ? 'tudung' : 'rambut') : 'lelaki';
-  return { baharu: true, pilihan: { jenis, k: jenis === 'lelaki' ? 'L' : 'P', kepala: KEPALA[jenis][jenis === 'lelaki' ? 1 : 0][0], baju: (PAKAIAN[jenis][jenis === 'lelaki' ? 1 : 0] || PAKAIAN[jenis][0])[0], kulit: KULIT.includes(l.kulit) ? l.kulit : KULIT[1], nama: String(l.nama || '').slice(0, 20) } };
+  return { baharu: true, pilihan: { wajah: lalai % bilWajah(jenis === 'lelaki' ? 'L' : 'P'), jenis, k: jenis === 'lelaki' ? 'L' : 'P', kepala: KEPALA[jenis][jenis === 'lelaki' ? 1 : 0][0], baju: (PAKAIAN[jenis][jenis === 'lelaki' ? 1 : 0] || PAKAIAN[jenis][0])[0], kulit: KULIT.includes(l.kulit) ? l.kulit : KULIT[1], nama: String(l.nama || '').slice(0, 20) } };
 }
 
 /** Salin jantina, gaya kepala, warna kulit dan nama ke watak yang digunakan oleh bilik (bilik/watak-bilik.js). Turutan gaya kepala sama dengan lobi asal. */
@@ -37,8 +40,16 @@ export function pemilihWatak({ cuba, simpan, tutup }) {
   const kad = (kunci, teks, pilih, buat) => { const b = butang('', pilih, buat), t = document.createElement('span'); t.textContent = teks; if (gambar[kunci]) { const i = document.createElement('img'); i.src = gambar[kunci]; i.alt = ''; b.append(i); } b.append(t); return b; };
   const isi = (id, anak) => { const e = el(id), x = e.scrollLeft; e.replaceChildren(...anak); e.scrollLeft = x; };
   const tukar = (o) => { p = { ...p, ...o }; ingat[p.jenis] = { kepala: p.kepala, baju: p.baju }; lukis(); cuba(p).catch(() => { el('toast').textContent = 'Bahagian watak gagal dimuatkan. Cuba lagi.'; el('toast').hidden = false; setTimeout(() => { el('toast').hidden = true; }, 2600); }); };
+  // Baris "Wajah" dibina di sini supaya semua bilik mendapatnya tanpa mengubah HTML masing-masing.
+  const barisWajah = () => {
+    let e = el('wk-wajah'); if (e) return e;
+    const h = document.createElement('h3'); h.id = 'wk-wajah-l'; h.textContent = 'Wajah'; e = document.createElement('div'); e.id = 'wk-wajah'; e.className = 'kad-pilih'; e.setAttribute('role', 'group'); e.setAttribute('aria-labelledby', 'wk-wajah-l');
+    el('wk-kulit-l').before(h, e); return e;
+  };
+  const kadWajah = (i) => { const b = butang('', p.wajah === i, () => tukar({ wajah: i })), g = document.createElement('img'), t = document.createElement('span'); g.src = new URL(`../aset/wajah-${p.k}-${i}.webp`, import.meta.url).href; g.alt = ''; t.textContent = `Wajah ${i + 1}`; b.append(g, t); return b; };
   function lukis() {
-    el('wk-jenis').replaceChildren(...JENIS.map(([v, t]) => butang(t, p.jenis === v, () => tukar({ jenis: v, k: v === 'lelaki' ? 'L' : 'P', ...(ingat[v] || { kepala: KEPALA[v][0][0], baju: PAKAIAN[v][0][0] }) }))));
+    barisWajah(); isi('wk-wajah', Array.from({ length: bilWajah(p.k) }, (_, i) => kadWajah(i)));
+    el('wk-jenis').replaceChildren(...JENIS.map(([v, t]) => butang(t, p.jenis === v, () => tukar({ jenis: v, k: v === 'lelaki' ? 'L' : 'P', wajah: p.wajah % bilWajah(v === 'lelaki' ? 'L' : 'P'), ...(ingat[v] || { kepala: KEPALA[v][0][0], baju: PAKAIAN[v][0][0] }) }))));
     el('wk-kepala-l').textContent = p.jenis === 'tudung' ? 'Gaya tudung' : 'Gaya rambut';
     isi('wk-kepala', KEPALA[p.jenis].map(([v, t]) => kad(`${p.k}-${v}`, t, p.kepala === v, () => tukar({ kepala: v }))));
     isi('wk-baju', PAKAIAN[p.jenis].map(([v, t]) => kad(`b-${v}${p.k === 'P' && v.startsWith('seragam') ? (p.jenis === 'tudung' ? '-t' : '-r') : ''}`, t, p.baju === v, () => tukar({ baju: v }))));
